@@ -90,20 +90,21 @@ await saved();
 const timeline = await panel();
 await compose('02-timeline', [pickTimeline, checking, timeline]);
 
-// 3. Your own question, its answer, and the history of what was asked.
+// 3. A question asked directly from the home screen, its answer with sources, and the history list.
 await open('scenario=home');
-await page.getByRole('radio', { name: 'Ask your own' }).click();
-await page.locator('#root textarea').fill('Who first said this, and how did it come to be credited to Einstein?');
-await page.waitForTimeout(500);
-const pickOwn = await panel();
-await checkSource();
+const askBox = page.getByRole('textbox', { name: 'Ask a question' });
+await askBox.fill('Did Einstein really say insanity is doing the same thing over and over?');
+await askBox.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+await page.waitForTimeout(300);
+const asking = await panel();
+await page.getByRole('button', { name: /^Ask$/ }).click();
 await saved();
-const own = await panel();
+const answer = await panel();
 await page.getByRole('button', { name: 'History' }).click();
 await page.getByRole('heading', { name: 'History' }).waitFor();
 await page.waitForTimeout(400);
 const history = await panel();
-await compose('03-your-question', [pickOwn, own, history]);
+await compose('03-ask-a-question', [asking, answer, history]);
 
 // 4. An image check, what was read from the file on the device, and a saved page.
 await open('scenario=image');
@@ -114,13 +115,16 @@ await scrollTo('Provenance');
 const provenance = await panel();
 await page.getByRole('button', { name: 'History' }).click();
 await page.getByRole('heading', { name: 'History' }).waitFor();
-await page.locator('button.wys-card').nth(1).click();
+// The first check that has a saved page (earlier images leave several checks in the preview's history).
+await page.getByRole('button', { name: /With snapshot/ }).click();
+await page.waitForTimeout(400);
+await page.locator('button.wys-card').first().click();
 await page.getByRole('tab', { name: /Saved page/ }).click();
 await page.waitForTimeout(900);
 const savedPage = await panel();
 await compose('04-image-and-saved-page', [image, provenance, savedPage]);
 
-// 5. Settings: the ways to check, the default question, and the first-run screen.
+// 5. Settings: the ways to check, the default question and your saved questions, and the first-run screen.
 await open('scenario=local');
 await page.getByRole('button', { name: 'Settings' }).click();
 await page.getByText('How checks are done').waitFor();

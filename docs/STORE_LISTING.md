@@ -63,9 +63,9 @@ Generated at 1280×800 (Chrome, Edge) and reused for AMO by `npm run screenshots
 
 1. `01-fact-check.png` — the home screen with the question picker, a fact-check result, its claims and sources.
 2. `02-timeline.png` — Timeline picked, the check while it runs, the timeline answer.
-3. `03-your-question.png` — a question typed in the user's words, its answer, the history list.
+3. `03-ask-a-question.png`: a question typed into Ask a question on the home screen, its answer with sources, the history list.
 4. `04-image-and-saved-page.png` — an image check, what was read from the file on the device, a saved page.
-5. `05-settings.png` — the ways to check, the default question, the first-run screen.
+5. `05-settings.png`: the ways to check, the default question and your saved questions, the first-run screen.
 
 Promo images (Chrome): small tile 440×280 (`promo-440x280.png`), marquee 1400×560 (`promo-1400x560.png`): the icon and the name, nothing else.
 

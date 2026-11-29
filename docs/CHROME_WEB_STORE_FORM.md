@@ -88,7 +88,7 @@ Open source (MIT): https://github.com/AES256Afro/WhatsYourSource
 | Field | Entry |
 |---|---|
 | **Store icon** (128×128) | *(taken from the manifest)* `public/icon/128.png` if the dashboard asks for it separately |
-| **Screenshots** (1280×800, up to five) | Delete the ones in the listing and upload these five, in this order: `store/01-fact-check.png`, `store/02-timeline.png`, `store/03-your-question.png`, `store/04-image-and-saved-page.png`, `store/05-settings.png`. |
+| **Screenshots** (1280×800, up to five) | Delete the ones in the listing and upload these five, in this order: `store/01-fact-check.png`, `store/02-timeline.png`, `store/03-ask-a-question.png`, `store/04-image-and-saved-page.png`, `store/05-settings.png`. |
 | **Small promo tile** (440×280) | `store/promo-440x280.png` |
 | **Marquee promo tile** (1400×560, optional) | `store/promo-1400x560.png` |
 | **Global promo video** | leave empty |

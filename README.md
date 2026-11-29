@@ -21,11 +21,11 @@ Plain captures of the side panel, three per image.
 
 ![Timeline picked, the check while it runs, the timeline answer](store/02-timeline.png)
 
-![A question in your own words, its answer, the history list](store/03-your-question.png)
+![A question asked from the home screen, its answer with sources, the history list](store/03-ask-a-question.png)
 
 ![An image check, what was read from the file on your device, a saved page](store/04-image-and-saved-page.png)
 
-![Settings: the ways to check, the default question, the first-run screen](store/05-settings.png)
+![Settings: the ways to check, the default question and your saved questions, the first-run screen](store/05-settings.png)
 
 ## Install
 
