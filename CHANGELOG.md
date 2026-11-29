@@ -2,7 +2,7 @@
 
 All notable changes to WhatsYourSource. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [1.3.3] - 2026-11-29
 
 ### Fixed
 - Settings that cannot be read now show an error with Try again in the panel and on the options page, instead of "Loading…" forever. A change that could not be saved says so at the top, and the settings fields go back to what is really stored, so a key that was not saved no longer looks saved. First-run setup stays on screen when its save fails.
