@@ -527,3 +527,7 @@ M1 closes S2-C1 (settings load error with retry, save failures reported, setting
 Verified: compile, lint, format:check, 330 unit tests (10 new, two runs), build:all, web-ext lint 0 errors, 13 Playwright tests (2 new: iframe selection hides the chip; a greyscale page shows the hint and sends nothing). Both new e2e tests fail against the 1.3.2 content script. Fresh-install check in Chromium: settings record and mirror created, chip appears. Not covered: the settings error banners were tested as hook behaviour, not seen in a browser; Firefox not run; menu create failure has no test (no background test harness yet, M3).
 
 Released as 1.3.3 on 2026-11-29 (PR #5 merged; tag v1.3.3).
+
+### 2026-11-29 · Store screenshots regenerated from 1.3.3
+
+The five store screenshots dated from 1.1.0. `npm run screenshots` broke on the Home screen's second text box (Ask a question). Image 3 now shows a question asked from Home, its answer and History (`03-ask-a-question.png` replaces `03-your-question.png`); image 4 picks a history row with a saved page through the With snapshot filter; image 5's middle panel now includes Your questions. Images 1, 2 and 4 show the 1.3.x picker (Summarize, Find more sources, saved questions). Promo tiles came out byte-identical. Not shown anywhere: the right-click menu, the chip on a page, the popup (browser UI the preview cannot render). The first-run panel still says "press Check" (S3-R2, M5).
