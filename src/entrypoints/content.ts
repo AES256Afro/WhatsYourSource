@@ -30,10 +30,13 @@ export default defineContentScript({
     let settings: PublicSettings = readPublicSettings(undefined);
     // The live key binding, as the background last read it (users rebind or remove it); null = unknown, '' = unbound.
     let binding: string | null = null;
-    void browser.storage.local.get([PUBLIC_KEY, SHORTCUT_KEY]).then((r) => {
-      settings = readPublicSettings(r[PUBLIC_KEY]);
-      if (typeof r[SHORTCUT_KEY] === 'string') binding = r[SHORTCUT_KEY];
-    });
+    void browser.storage.local.get([PUBLIC_KEY, SHORTCUT_KEY]).then(
+      (r) => {
+        settings = readPublicSettings(r[PUBLIC_KEY]);
+        if (typeof r[SHORTCUT_KEY] === 'string') binding = r[SHORTCUT_KEY];
+      },
+      () => undefined,
+    ); // an orphaned script (extension updated or disabled) cannot read storage; the defaults stand
     const onStorage = (changes: Record<string, { newValue?: unknown }>, area: string) => {
       if (area !== 'local') return;
       if (changes[PUBLIC_KEY]) settings = readPublicSettings(changes[PUBLIC_KEY].newValue);
@@ -79,7 +82,8 @@ export default defineContentScript({
       () => binding,
       () => {
         const live = window.getSelection();
-        const untouched = sameAsShown(live);
+        // Focus in a frame means the user's latest selection is there, not the one this chip was for.
+        const untouched = sameAsShown(live) && document.hasFocus();
         window.clearTimeout(timer);
         hideChip();
         if (!untouched) return;
@@ -160,7 +164,10 @@ export default defineContentScript({
         const top = selectionTop(range);
         if (top === document || top === document.documentElement || top === document.body) return hideChip();
         if (!likelyLongEnough(range)) return hideChip();
-        if (!chip.show(selectionEndRect(sel, range), settings.askName)) return hideChip();
+        if (!chip.show(selectionEndRect(sel, range), settings.askName)) {
+          shownFor = null; // a hint: nothing to send
+          return;
+        }
         shownFor = { anchor: sel.anchorNode, anchorOffset: sel.anchorOffset, focus: sel.focusNode, focusOffset: sel.focusOffset };
         inputAtShow = lastUserInput;
       }, 220);
@@ -169,6 +176,9 @@ export default defineContentScript({
     on(document, 'selectionchange', schedule);
     on(window, 'scroll', hideChip, { capture: true, passive: true });
     on(window, 'resize', hideChip);
+    // Selecting inside an iframe moves focus into it and leaves this page's selection in place: a chip
+    // still up for that older selection would sit over the new highlight and check the wrong text.
+    on(window, 'blur', hideChip);
     on(document, 'keydown', (e) => {
       if ((e as KeyboardEvent).key === 'Escape') hideChip();
     });
@@ -439,6 +449,7 @@ function createChip(binding: () => string | null, onClick: () => void) {
     btn: HTMLButtonElement;
     kbd: HTMLSpanElement;
     ask: HTMLSpanElement;
+    label: HTMLSpanElement;
     watch: MutationObserver;
     io: IntersectionObserver | null;
   } | null = null;
@@ -446,6 +457,9 @@ function createChip(binding: () => string | null, onClick: () => void) {
   // Where show() put the button, and whether the browser has confirmed it is visible there.
   let placed = { left: 0, top: 0 };
   let seenVisible = false;
+  // The page draws the chip filtered, faded or zoomed (a dark-mode filter, a greyscale page, or an
+  // attempt to hide it): it then shows as a hint that sends nothing and points to the right-click menu.
+  let hinting = false;
   const build = () => {
     const host = document.createElement('div');
     host.setAttribute('data-wys', 'chip');
@@ -476,7 +490,8 @@ function createChip(binding: () => string | null, onClick: () => void) {
     btn.setAttribute('aria-label', 'Check source of selected text');
     const kbd = textSpan('', 'kbd');
     const ask = textSpan('', 'ask');
-    btn.append(logoSvg(), textSpan('Check source'), ask, kbd);
+    const label = textSpan('Check source');
+    btn.append(logoSvg(), label, ask, kbd);
     // Our own code never changes the host after this point, so any attribute change is the page's.
     // Throw the chip away; the next selection builds a fresh one.
     const watch = new MutationObserver(() => api.destroy());
@@ -490,12 +505,14 @@ function createChip(binding: () => string | null, onClick: () => void) {
           { threshold: [0, 1], trackVisibility: true, delay: 100 } as IntersectionObserverInit,
         )
       : null;
-    built = { host, root, btn, kbd, ask, watch, io };
+    built = { host, root, btn, label, kbd, ask, watch, io };
     setKbd(binding());
     btn.addEventListener('pointerdown', (e) => e.preventDefault()); // keep the selection alive
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
+      // The hint only says where to go instead; clicking it puts it away.
+      if (hinting) return api.hide();
       // Only a real click on a chip that looks like one: not a scripted click, and not a chip the
       // page has managed to stretch, move, cover or hide.
       if (!e.isTrusted || !intact()) return;
@@ -524,15 +541,25 @@ function createChip(binding: () => string | null, onClick: () => void) {
   };
 
   const api = {
-    /** False when the page has the chip faded, filtered, zoomed or moved; the caller hides it then. */
+    /** False when the page draws the chip faded, filtered or zoomed: it is shown as a hint that sends nothing. */
     show(rect: DOMRect, askName = ''): boolean {
-      const { btn, host, ask, watch, io } = built ?? build();
-      // The chip says what it will ask when that is not the ordinary fact-check.
-      ask.textContent = askName ? `· ${askName}` : '';
-      btn.setAttribute('aria-label', askName ? `Check source of selected text (${askName})` : 'Check source of selected text');
+      const { btn, host, ask, label, kbd, watch, io } = built ?? build();
       attach(host);
       shown = true;
       btn.classList.add('on');
+      hinting = !drawnAsIs(host);
+      if (hinting) {
+        label.textContent = 'Right-click to check this text';
+        ask.textContent = '';
+        kbd.style.display = 'none';
+        btn.setAttribute('aria-label', 'Check source is not available on this page. Right-click the selection to check it.');
+      } else {
+        label.textContent = 'Check source';
+        setKbd(binding());
+        // The chip says what it will ask when that is not the ordinary fact-check.
+        ask.textContent = askName ? `· ${askName}` : '';
+        btn.setAttribute('aria-label', askName ? `Check source of selected text (${askName})` : 'Check source of selected text');
+      }
       const w = btn.offsetWidth || 180;
       const h = btn.offsetHeight || 32;
       let left = rect.right - w;
@@ -545,13 +572,14 @@ function createChip(binding: () => string | null, onClick: () => void) {
       btn.style.top = `${Math.round(top)}px`;
       placed = { left: Math.round(left), top: Math.round(top) };
       watch.observe(host, { attributes: true });
-      // Without IntersectionObserver v2 the checks at click time are all there is.
+      // Without IntersectionObserver v2 the checks at click time are all there is. A hint is not
+      // watched: the filter that made it a hint also makes the observer call it hidden.
       seenVisible = !io;
       if (io) {
         io.unobserve(btn);
-        io.observe(btn);
+        if (!hinting) io.observe(btn);
       }
-      return drawnAsIs(host);
+      return !hinting;
     },
     hide() {
       if (!shown || !built) return; // scroll fires constantly; nothing to do while hidden

@@ -24,6 +24,7 @@ const Onboarding = lazy(() => import('./components/Onboarding').then((m) => ({ d
 const loading = <div className="p-4 text-[13px] text-ink-2">Loading…</div>;
 import { useCheckRun } from './hooks/useCheckRun';
 import { useSettings } from './hooks/useSettings';
+import { SettingsLoadError, SettingsSaveError } from './components/SettingsErrors';
 
 import type { View } from './views';
 
@@ -35,7 +36,7 @@ function otherAsks(current: Ask | undefined, settings: Settings): Ask[] {
 
 /** The panel: which view is up, and the check run that drives the checking/result/error views. */
 export function App() {
-  const { settings, update } = useSettings();
+  const { settings, update, loadError, retry, saveError, saveFailures, dismissSaveError } = useSettings();
   const [view, setView] = useState<View>('home');
   const [focusProvider, setFocusProvider] = useState<ProviderId | undefined>(undefined);
   const [detailId, setDetailId] = useState<string | null>(null);
@@ -77,7 +78,10 @@ export function App() {
       void start(job.input, { tabId: job.tabId, incognito: job.incognito });
     };
     const off = onJob(handle);
-    void takeJob().then((job) => job && handle(job));
+    takeJob().then(
+      (job) => job && handle(job),
+      (e: unknown) => console.warn('[wys] could not take the job', e),
+    );
     return off;
   }, [ready, start]);
 
@@ -115,13 +119,14 @@ export function App() {
     return () => document.removeEventListener('keydown', onKey);
   }, [view, primary]);
 
-  if (!settings) return <div className="p-4 text-[13px] text-ink-2">Loading…</div>;
+  if (!settings) return loadError ? <SettingsLoadError error={loadError} onRetry={retry} /> : loading;
 
   // The first-run screen only replaces the home view: a check in progress, a result, settings or
   // history must stay visible even before "Finish setup" was pressed.
   if (!settings.onboarded && view === 'home') {
     return (
       <div className="flex h-full flex-col bg-paper">
+        {saveError && <SettingsSaveError error={saveError} onDismiss={dismissSaveError} />}
         <Suspense fallback={loading}>
           <Onboarding settings={settings} update={update} onDone={() => setView('home')} onOpenSettings={(p) => openSettings(p)} />
         </Suspense>
@@ -140,12 +145,13 @@ export function App() {
         return (
           <ResultView
             result={phase.result}
-            onRecheck={() => void start(phase.result.input)}
+            onRecheck={() => void start(phase.result.input, phase.rerun)}
             otherAsks={otherAsks(phase.result.input.ask, settings)}
             onAsk={(ask) =>
               void start(
                 { ...phase.result.input, ask },
                 {
+                  ...phase.rerun,
                   // The earlier answer stays one click away, as with a second opinion.
                   previous: {
                     id: phase.result.id,
@@ -161,6 +167,7 @@ export function App() {
             }))}
             onSecondOpinion={(id) =>
               void start(phase.result.input, {
+                ...phase.rerun,
                 only: id,
                 previous: {
                   id: phase.result.id,
@@ -236,7 +243,7 @@ export function App() {
                 </div>
               </div>
             )}
-            <SettingsView settings={settings} update={update} focusProvider={focusProvider} />
+            <SettingsView key={saveFailures} settings={settings} update={update} focusProvider={focusProvider} />
           </>
         );
       case 'history':
@@ -284,6 +291,7 @@ export function App() {
         onSettings={() => (view === 'settings' ? setView(primary) : openSettings())}
         checking={running}
       />
+      {saveError && <SettingsSaveError error={saveError} onDismiss={dismissSaveError} />}
       <div className="min-h-0 grow overflow-y-auto">
         <ErrorBoundary key={view} onReset={() => setView('home')}>
           <Suspense fallback={loading}>{body}</Suspense>

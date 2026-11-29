@@ -1,4 +1,4 @@
-import { parseSse } from '../util/sse';
+import { eventJson, parseSse } from '../util/sse';
 import { domainOf } from '../util/url';
 import {
   ProviderError,
@@ -82,12 +82,8 @@ export class AnthropicProvider implements LlmProvider {
     let stopReason: string | undefined;
 
     for await (const evt of guardStream(parseSse(res.body))) {
-      let d: AnthropicEvent;
-      try {
-        d = JSON.parse(evt.data) as AnthropicEvent;
-      } catch {
-        continue;
-      }
+      const d = eventJson(evt.data) as AnthropicEvent | null;
+      if (!d) continue;
       switch (d.type) {
         case 'error':
           throw errorFromStreamPayload(d.error, 'Claude returned an error.');

@@ -64,14 +64,24 @@ const instanceId = crypto.randomUUID();
  * wait a beat, and run only if my claim is still the one on record. Both contenders read the same
  * final value, so at most one runs.
  */
+const CLAIM_KEY = 'jobClaim';
+
+interface Claim {
+  jobId: string;
+  instance: string;
+}
+const claimOf = (v: unknown): Claim | null =>
+  v && typeof v === 'object' && typeof (v as Claim).jobId === 'string' && typeof (v as Claim).instance === 'string' ? (v as Claim) : null;
+
+// One key for the latest claim, not one per job: only one job is ever pending, and per-job keys were
+// never removed, so every check left one behind for the rest of the browser session.
 async function claimJob(id: string): Promise<boolean> {
-  const key = `claim:${id}`;
-  const before = (await browser.storage.session.get(key))[key];
-  if (typeof before === 'string' && before !== instanceId) return false;
-  await browser.storage.session.set({ [key]: instanceId });
+  const before = claimOf((await browser.storage.session.get(CLAIM_KEY))[CLAIM_KEY]);
+  if (before?.jobId === id && before.instance !== instanceId) return false;
+  await browser.storage.session.set({ [CLAIM_KEY]: { jobId: id, instance: instanceId } satisfies Claim });
   await new Promise((r) => setTimeout(r, 80));
-  const after = (await browser.storage.session.get(key))[key];
-  return after === instanceId;
+  const after = claimOf((await browser.storage.session.get(CLAIM_KEY))[CLAIM_KEY]);
+  return after?.jobId === id && after.instance === instanceId;
 }
 
 /** A job nobody claimed (the panel closed first, a window failed to open) must not run hours later when a panel next mounts. */
@@ -101,9 +111,9 @@ export function onJob(cb: (job: Job) => void): () => void {
     void (async () => {
       if (!jobIsForPanel(parsed.data, await currentPanel())) return;
       if (!(await claimJob(parsed.data.id))) return;
-      void browser.storage.session.remove(KEY);
+      void browser.storage.session.remove(KEY).catch((e: unknown) => console.warn('[wys] could not clear the job', e));
       cb(parsed.data);
-    })();
+    })().catch((e: unknown) => console.warn('[wys] could not take the job', e));
   };
   browser.storage.onChanged.addListener(listener);
   return () => browser.storage.onChanged.removeListener(listener);

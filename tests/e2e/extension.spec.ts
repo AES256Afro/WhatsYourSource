@@ -412,3 +412,42 @@ test("a forged 'newer script started' event does not switch the chip off", async
   await page.mouse.click(at.x, at.y);
   await expect.poll(async () => (await seen()).length).toBe(1);
 });
+
+test('selecting text in an iframe takes away the chip for the older selection', async ({ context, sw }) => {
+  const seen = await recordChipMessages(sw);
+  const page = await context.newPage();
+  await page.goto('http://example.test/article');
+  await page.evaluate(() => {
+    const f = document.createElement('iframe');
+    f.id = 'embed';
+    f.srcdoc = '<p style="font:16px sans-serif">Comment: the bridge was inspected in 2024 and passed every check.</p>';
+    f.style.cssText = 'width:600px;height:80px;border:0';
+    document.body.append(f);
+  });
+  await page.waitForTimeout(200);
+  await selectWithMouse(page);
+  const at = await waitForChip(page);
+  const box = (await page.locator('#embed').boundingBox())!;
+  await page.mouse.move(box.x + 10, box.y + 25);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 300, box.y + 25, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(() => chipPoint(page)).toBeNull();
+  await page.mouse.click(at.x, at.y);
+  await page.waitForTimeout(800);
+  expect(await seen()).toHaveLength(0);
+});
+
+test('on a page drawn through a filter the chip is a hint that sends nothing', async ({ context, sw }) => {
+  const seen = await recordChipMessages(sw);
+  const page = await context.newPage();
+  await page.goto('http://example.test/article');
+  // A greyscale page, as some sites do for mourning and some dark-mode extensions do for every page.
+  await page.evaluate(() => document.documentElement.style.setProperty('filter', 'grayscale(1)'));
+  await selectWithMouse(page);
+  const at = await waitForChip(page);
+  await page.mouse.click(at.x, at.y);
+  await expect.poll(() => chipPoint(page)).toBeNull();
+  await page.waitForTimeout(800);
+  expect(await seen()).toHaveLength(0);
+});

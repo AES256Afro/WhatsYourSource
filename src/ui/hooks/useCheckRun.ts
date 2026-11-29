@@ -45,7 +45,8 @@ export type PhasePayload =
   | { phase: 'idle' }
   | { phase: 'setup'; input: CheckInput }
   | { phase: 'checking'; run: RunState }
-  | { phase: 'result'; result: CheckResult; save: SaveStatus; previous?: PreviousResult }
+  /** `rerun`: the tab and private-window flag of this check, for the checks started from its result. */
+  | { phase: 'result'; result: CheckResult; save: SaveStatus; previous?: PreviousResult; rerun: Pick<RunOptions, 'tabId' | 'incognito'> }
   | ({ phase: 'error'; input: CheckInput; error: RunError } & Pick<RunOptions, 'only' | 'previous' | 'incognito'>);
 /** `seq` changes on every transition so the view can follow transitions, not re-renders. */
 export type Phase = PhasePayload & { seq: number };
@@ -115,8 +116,11 @@ export function useCheckRun(deps: CheckRunDeps) {
     const incognitoPromise = opts.incognito != null ? Promise.resolve(opts.incognito) : tabIsIncognito(tabId);
     // What "Try again" needs to repeat this run (the second-opinion provider, the earlier answer).
     const retry: Pick<RunOptions, 'only' | 'previous' | 'incognito'> = { only, previous, incognito: opts.incognito };
+    // What a check started from this one's result carries over, so it is never saved from a private window by mistake.
+    const rerun: Pick<RunOptions, 'tabId' | 'incognito'> = { tabId, incognito: opts.incognito };
     void incognitoPromise.then((v) => {
       retry.incognito = v;
+      rerun.incognito = v;
       if (currentInput.current?.input === input) currentInput.current.opts = { ...currentInput.current.opts, incognito: v };
     });
 
@@ -269,7 +273,7 @@ export function useCheckRun(deps: CheckRunDeps) {
 
     // Whatever lookups have resolved go into the first render, so the banner is there when focus lands.
     if (preReady) finished = attachLookups(finished, preReady, { credibility: {}, mixNotes: [] });
-    setPhase({ phase: 'result', result: finished, save: { status: 'pending' }, previous });
+    setPhase({ phase: 'result', result: finished, save: { status: 'pending' }, previous, rerun });
 
     // Save first, enrich later: a result the user has seen is in history even if they start the
     // next check (a second opinion, say) while the slow lookups are still running.
@@ -278,7 +282,7 @@ export function useCheckRun(deps: CheckRunDeps) {
     try {
       if (await incognitoPromise) {
         save = { status: 'private' };
-        setPhase({ phase: 'result', result: finished, save, previous }, { quiet: true });
+        setPhase({ phase: 'result', result: finished, save, previous, rerun }, { quiet: true });
       } else {
         // A tab that never finishes loading never answers; the result is saved without a page copy then.
         snap = await Promise.race([snapshotPromise, new Promise<null>((r) => setTimeout(() => r(null), 4000))]);
@@ -286,12 +290,12 @@ export function useCheckRun(deps: CheckRunDeps) {
         depsRef.current.onSaved();
         enforceSnapshotCap(s.history.maxMb * 1024 * 1024).catch((e: unknown) => console.warn('[wys] could not trim saved pages', e));
         save = { status: 'saved', withSnapshot: !!snap };
-        setPhase({ phase: 'result', result: finished, save, previous }, { quiet: true });
+        setPhase({ phase: 'result', result: finished, save, previous, rerun }, { quiet: true });
       }
     } catch (e) {
       console.warn('[wys] could not save to history', e);
       setPhase(
-        { phase: 'result', result: finished, save: { status: 'failed', message: e instanceof Error ? e.message : String(e) }, previous },
+        { phase: 'result', result: finished, save: { status: 'failed', message: e instanceof Error ? e.message : String(e) }, previous, rerun },
         { quiet: true },
       );
       return;
@@ -307,7 +311,7 @@ export function useCheckRun(deps: CheckRunDeps) {
       );
       if (Object.keys(rated.credibility).length || rated.mixNotes.length) {
         finished = { ...finished, credibility: rated.credibility, mixNotes: rated.mixNotes.length ? rated.mixNotes : undefined };
-        setPhase({ phase: 'result', result: finished, save, previous }, { quiet: true });
+        setPhase({ phase: 'result', result: finished, save, previous, rerun }, { quiet: true });
       }
       const [pre, originalCapture] = await Promise.all([lookups.all, originalSourceCapture(originalUrl, s, lookupsController.signal)]);
       finished = attachLookups(finished, pre, { ...rated, originalCapture });
@@ -315,7 +319,7 @@ export function useCheckRun(deps: CheckRunDeps) {
       // not a second save: a note typed meanwhile is kept and a deleted check stays deleted.
       if (save.status === 'saved') await updateCheckResult(finished);
       if (stale()) return;
-      setPhase({ phase: 'result', result: finished, save, previous }, { quiet: true });
+      setPhase({ phase: 'result', result: finished, save, previous, rerun }, { quiet: true });
     } catch (e) {
       console.warn('[wys] lookups failed', e);
     }

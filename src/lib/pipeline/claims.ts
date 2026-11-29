@@ -52,8 +52,13 @@ export function parseClaims(text: string): string[] {
   return [];
 }
 
-/** Whether a claim-listing pass makes sense for this input: not for an image, nor for a question the user asked directly. */
+/**
+ * Whether a claim-listing pass makes sense for this input: not for an image, nor for a question the
+ * user asked directly, nor for a page with no text of its own (only its address), where
+ * `extractClaims` would list nothing and the panel would show a step that never ran.
+ */
 export function wantsClaimListing(input: CheckInput): boolean {
+  if (input.kind === 'page' && !input.excerpt) return false;
   return input.kind !== 'image' && !isDirectQuestion(input);
 }
 

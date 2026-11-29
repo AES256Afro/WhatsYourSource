@@ -3,7 +3,7 @@ import { formatHits } from '../search/backends';
 import { hasAllUrls } from '../permissions';
 import { fetchPageText } from '../search/fetchPage';
 import type { SearchBackend, SearchHit } from '../search/types';
-import { parseSse } from '../util/sse';
+import { eventJson, parseSse } from '../util/sse';
 import { domainOf, normalizeUrl, truncate } from '../util/url';
 import {
   ProviderError,
@@ -362,16 +362,12 @@ export class OpenAICompatProvider implements LlmProvider {
     }
     for await (const evt of guardStream(parseSse(res.body))) {
       if (evt.data.trim() === '[DONE]') break;
-      let chunk: {
+      const chunk = eventJson(evt.data) as {
         choices?: { delta?: { content?: string | null; refusal?: string | null }; finish_reason?: string | null }[];
         usage?: { prompt_tokens?: number; completion_tokens?: number };
         error?: { message?: string; code?: unknown; type?: string; status?: unknown };
-      };
-      try {
-        chunk = JSON.parse(evt.data) as typeof chunk;
-      } catch {
-        continue;
-      }
+      } | null;
+      if (!chunk) continue;
       if (chunk.error) throw errorFromStreamPayload(chunk.error, 'The model returned an error.');
       const choice = chunk.choices?.[0];
       if (typeof choice?.delta?.refusal === 'string') refusal += choice.delta.refusal;
