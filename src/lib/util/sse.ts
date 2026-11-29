@@ -46,3 +46,17 @@ export function parseBlock(block: string): SseEvent | null {
   if (data.length === 0) return null;
   return { event, data: data.join('\n') };
 }
+
+/**
+ * An event's JSON payload, or null when it is not JSON or not an object. Servers (above all
+ * OpenAI-compatible ones) send keep-alive scalars and `null`; those are skipped, never read as a
+ * chunk, where the first property access would end the check as a provider error.
+ */
+export function eventJson(data: string): object | null {
+  try {
+    const v: unknown = JSON.parse(data);
+    return v !== null && typeof v === 'object' && !Array.isArray(v) ? v : null;
+  } catch {
+    return null;
+  }
+}

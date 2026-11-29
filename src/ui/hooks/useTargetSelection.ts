@@ -8,6 +8,7 @@ export interface TargetTab {
   windowId?: number;
   url: string;
   title: string;
+  incognito?: boolean;
 }
 
 /**
@@ -29,14 +30,20 @@ export function useTargetSelection(watchTabs = false): { tab: TargetTab | null; 
       const current = () => alive && mine === latest;
       const t = await getTargetTab();
       if (!current()) return;
-      setTab(t ? { id: t.id, windowId: t.windowId, url: t.url ?? '', title: t.title ?? '' } : null);
+      setTab(t ? { id: t.id, windowId: t.windowId, url: t.url ?? '', title: t.title ?? '', incognito: t.incognito } : null);
       if (t?.id == null) return setSelection(null);
       try {
         const reply: unknown = await browser.tabs.sendMessage(t.id, { type: 'wys:get-selection' });
         const parsed = SelectionInfoSchema.safeParse(reply);
         if (!current()) return;
         if (parsed.success) {
-          setTab({ id: t.id, windowId: t.windowId, url: parsed.data.pageUrl || t.url || '', title: parsed.data.pageTitle || t.title || '' });
+          setTab({
+            id: t.id,
+            windowId: t.windowId,
+            url: parsed.data.pageUrl || t.url || '',
+            title: parsed.data.pageTitle || t.title || '',
+            incognito: t.incognito,
+          });
           setSelection(parsed.data.text.trim() ? parsed.data : null);
         } else setSelection(null);
       } catch {

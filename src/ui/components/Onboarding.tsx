@@ -84,7 +84,8 @@ export function Onboarding({
     const keepCurrent = !touched && providerReady(settings) && settings.defaultProvider !== choice;
     // Finishing without a key means checks go to Google AI Mode until a key is added; say so on the button.
     const provider: ProviderId = keepCurrent ? settings.defaultProvider : keyMissing ? 'webmode' : choice;
-    await update((s) => ({ ...s, onboarded: true, defaultProvider: provider, privacy: { ...s.privacy, chip, snapshots } }));
+    // A failed save leaves the user here, under the error line, rather than on a screen that assumes it worked.
+    if (!(await update((s) => ({ ...s, onboarded: true, defaultProvider: provider, privacy: { ...s.privacy, chip, snapshots } })))) return;
     if (choice === 'openai-compat' || (choice === 'anthropic' && !keyMissing)) onOpenSettings(choice);
     else onDone();
   };

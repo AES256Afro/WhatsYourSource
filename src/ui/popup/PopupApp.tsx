@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { browser } from 'wxt/browser';
 import { enqueueJob } from '@/lib/jobs';
-import { openPanelSync } from '@/lib/panel';
+import { openPanel } from '@/lib/panel';
 import type { CheckInput } from '@/lib/messaging/protocol';
 import { providerRunLabel } from '@/lib/providers/labels';
 import { googleAiModeUrl } from '@/lib/googleAiMode';
@@ -14,7 +15,8 @@ import { External, Logo, Sliders, Sparkle } from '../components/Icons';
 import { Label } from '../components/common';
 
 export function PopupApp() {
-  const { settings, update } = useSettings();
+  const { settings, update, saveError } = useSettings();
+  const [queueError, setQueueError] = useState<string | null>(null);
   const { tab, selection } = useTargetSelection();
   const shortcut = useShortcutLabel();
 
@@ -34,8 +36,15 @@ export function PopupApp() {
     if (!input) return;
     // Don't close the popup until the panel (or its fallback window) is actually open, or the job
     // would sit in storage until some later panel picks it up.
-    const opened = openPanelSync(tab ?? undefined, () => void browser.runtime.sendMessage({ type: 'wys:open-panel' }));
-    void Promise.all([opened.catch(() => undefined), enqueueJob(input, tab?.id, tab?.windowId)]).then(() => window.close());
+    // The job names the panel that opened, so a panel window left open elsewhere does not take it.
+    const opened = openPanel(tab ?? undefined, () => void browser.runtime.sendMessage({ type: 'wys:open-panel' }));
+    setQueueError(null);
+    opened
+      .then((surface) => enqueueJob(input, tab?.id, tab?.windowId, { surface, incognito: tab?.incognito }))
+      .then(
+        () => window.close(),
+        (e: unknown) => setQueueError(`The check could not be sent to the panel: ${e instanceof Error ? e.message : String(e)}`),
+      );
   };
 
   const openWeb = () => {
@@ -129,6 +138,11 @@ export function PopupApp() {
           </>
         )}
 
+        {(queueError || saveError) && (
+          <p role="alert" className="m-0 px-1 text-[12px] leading-4 text-bad wrap-anywhere">
+            {queueError ?? `Your change was not saved: ${saveError}`}
+          </p>
+        )}
         <div className="h-px bg-line" />
         <div className="flex items-center gap-2">
           <label htmlFor="wys-default-action" className="text-[13px]">

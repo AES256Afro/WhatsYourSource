@@ -50,3 +50,26 @@ export function openPanelSync(tab: { id?: number; windowId?: number } | undefine
   }
   return fallback();
 }
+
+/**
+ * `openPanelSync`, then which panel it was: the side panel/sidebar in the tab's window, or the
+ * fallback `sidepanel.html` window. A job tagged with this goes to the panel that just opened,
+ * never to some other panel window that happens to be open.
+ */
+export function openPanel(tab: { id?: number; windowId?: number } | undefined, onNoApi?: () => void): Promise<'side' | 'window'> {
+  return openPanelSync(tab, onNoApi).then(
+    () => fallbackWindowFocused().then((fallback) => (fallback ? 'window' : 'side')),
+    () => 'side' as const,
+  );
+}
+
+/** The fallback ends with its popup `sidepanel.html` window focused; a side panel leaves the user's window focused. */
+async function fallbackWindowFocused(): Promise<boolean> {
+  try {
+    const win = await browser.windows.getLastFocused({ populate: true });
+    const url = browser.runtime.getURL('/sidepanel.html');
+    return win.type === 'popup' && !!win.tabs?.some((t) => t.url?.startsWith(url));
+  } catch {
+    return false;
+  }
+}

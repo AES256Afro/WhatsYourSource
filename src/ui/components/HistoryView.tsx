@@ -74,7 +74,7 @@ export function HistoryView({ onOpen, refreshKey }: { onOpen: (id: string) => vo
     const seq = filterSeq.current; // the filters this request belongs to
     setLoadingMore(true);
     try {
-      const r = await listChecks({ query: debouncedQuery, kind, withSnapshot, limit: PAGE + 1, before: last.createdAt });
+      const r = await listChecks({ query: debouncedQuery, kind, withSnapshot, limit: PAGE + 1, before: last.createdAt, beforeId: last.id });
       if (seq !== filterSeq.current) return; // filters changed meanwhile; the effect replaced the list
       setHasMore(r.length > PAGE);
       setItems((cur) => [...(cur ?? []), ...r.slice(0, PAGE)]);

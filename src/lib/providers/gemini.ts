@@ -1,4 +1,4 @@
-import { parseSse } from '../util/sse';
+import { eventJson, parseSse } from '../util/sse';
 import { domainOf } from '../util/url';
 import { estimateUsd } from './pricing';
 import {
@@ -122,12 +122,8 @@ export class GeminiProvider implements LlmProvider {
     let finishReason: string | undefined;
 
     for await (const evt of guardStream(parseSse(res.body))) {
-      let chunk: GeminiChunk;
-      try {
-        chunk = JSON.parse(evt.data) as GeminiChunk;
-      } catch {
-        continue;
-      }
+      const chunk = eventJson(evt.data) as GeminiChunk | null;
+      if (!chunk) continue;
       if (chunk.error) throw errorFromStreamPayload(chunk.error, 'Gemini returned an error.');
       if (chunk.promptFeedback?.blockReason) {
         throw new ProviderError('blocked', `Google AI declined this request (${chunk.promptFeedback.blockReason}).`);

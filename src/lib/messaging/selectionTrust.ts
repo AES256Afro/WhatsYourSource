@@ -1,3 +1,4 @@
+import { LIMITS } from './limits';
 import type { SelectionInfo } from './protocol';
 
 /**
@@ -9,10 +10,17 @@ import type { SelectionInfo } from './protocol';
 /** `selectionText` and the DOM's `toString()` differ only in whitespace (line breaks, runs of spaces). */
 const flat = (s: string) => s.replace(/\s+/g, ' ').trim();
 
-/** Same words as the browser reported. Equality, not a prefix: a page can extend a selection past the user's text. */
+/**
+ * Same words as the browser reported. Equality, not a prefix: a page can extend a selection past the
+ * user's text. The one exception is a reply cut at the length limit, which can only be the start of
+ * what the browser reported; nothing past the cut is ever sent, so an extension there changes nothing.
+ */
 export function sameSelection(menuText: string, candidate: string): boolean {
   const want = flat(menuText);
-  return want.length > 0 && flat(candidate) === want;
+  const got = flat(candidate);
+  if (!want || !got) return false;
+  if (got === want) return true;
+  return candidate.length >= LIMITS.text && want.startsWith(got);
 }
 
 /**

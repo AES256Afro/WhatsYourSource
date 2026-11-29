@@ -2,7 +2,7 @@ import { defineBackground } from '#imports';
 import { COMMAND_ID } from '@/lib/shortcut';
 import { browser, type Browser } from 'wxt/browser';
 import { enqueueJob } from '@/lib/jobs';
-import { openPanelSync } from '@/lib/panel';
+import { openPanel } from '@/lib/panel';
 import { clampSelection, LIMITS, MessageSchema, PostInputSchema, SelectionInfoSchema, type CheckInput, type SelectionInfo } from '@/lib/messaging/protocol';
 import {
   DEFAULT_SETTINGS,
@@ -73,12 +73,22 @@ export default defineBackground(() => {
         const builtFrom = [...settings.ask.saved];
         const items = menuItems(builtFrom) as Browser.contextMenus.CreateProperties[];
         // Each create takes a callback that reads lastError: a duplicate id (two registrations in one
-        // worker start) is then a handled condition, not an "Unchecked runtime.lastError" entry.
-        for (const item of items)
-          browser.contextMenus.create(item, () => {
-            // Reading it is what marks the error handled; a duplicate id means the other chain already made the item.
-            if (browser.runtime.lastError) return;
-          });
+        // worker start) means the other chain already made the item. Any other error is logged, and
+        // the menu is not recorded as built, so the next worker start tries again.
+        const failures = (
+          await Promise.all(
+            items.map(
+              (item) =>
+                new Promise<string | null>((resolve) => {
+                  browser.contextMenus.create(item, () => {
+                    const err = browser.runtime.lastError?.message;
+                    resolve(err && !/duplicate id/i.test(err) ? `${String(item.id)}: ${err}` : null);
+                  });
+                }),
+            ),
+          )
+        ).filter((f): f is string => f !== null);
+        if (failures.length) throw new Error(`could not create ${failures.join('; ')}`);
         await writeMenusBuiltFrom(builtFrom);
       })
       .catch((e: unknown) => console.warn('[wys] context menus', e));
@@ -318,29 +328,6 @@ export default defineBackground(() => {
         return false;
     }
   });
-
-  /**
-   * Opens the panel (synchronously, inside the gesture) and resolves to where it went: the window's
-   * side panel, or the fallback popup window `openPanelSync` focuses or opens when the side panel is
-   * refused. The job records it, so a fallback window left open never takes a side panel's job.
-   */
-  function openPanel(tab: MaybeTab): Promise<'side' | 'window'> {
-    return openPanelSync(tab).then(
-      () => fallbackWindowFocused().then((fallback) => (fallback ? 'window' : 'side')),
-      () => 'side' as const,
-    );
-  }
-
-  /** The fallback ends with its popup `sidepanel.html` window focused; a side panel leaves the user's window focused. */
-  async function fallbackWindowFocused(): Promise<boolean> {
-    try {
-      const win = await browser.windows.getLastFocused({ populate: true });
-      const url = browser.runtime.getURL('/sidepanel.html');
-      return win.type === 'popup' && !!win.tabs?.some((t) => t.url?.startsWith(url));
-    } catch {
-      return false;
-    }
-  }
 
   /**
    * Ask the content script for the richer selection (context paragraph); fall back to the menu's text.

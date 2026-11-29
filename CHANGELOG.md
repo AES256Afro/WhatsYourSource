@@ -2,6 +2,20 @@
 
 All notable changes to WhatsYourSource. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Fixed
+- Settings that cannot be read now show an error with Try again in the panel and on the options page, instead of "Loading…" forever. A change that could not be saved says so at the top, and the settings fields go back to what is really stored, so a key that was not saved no longer looks saved. First-run setup stays on screen when its save fails.
+- "Check in side panel" in the toolbar popup runs the check in the panel it just opened. Before, a panel window left open elsewhere (on Firefox, after any chip click) could take it.
+- Check again, Ask instead and Second opinion keep the private-window status of the check they start from, so their results are never saved to history from a private window.
+- The chip goes away when you select text inside an embedded frame. Before, it stayed up for the older selection on the page and checked that text.
+- On pages drawn through a filter or zoom (greyscale pages, dark-mode extensions that filter the page), the chip now shows "Right-click to check this text" instead of not appearing at all. It sends nothing.
+- Right-click checks of selections longer than 12,000 characters keep their line breaks and surrounding paragraph again (lost in 1.3.2).
+- Page checks no longer show a "Listing the claims" step that never ran, or wait longer for fact-check lookups because of it.
+- History's "Load older checks" no longer skips checks saved in the same millisecond.
+- A stream event that is not a JSON object (`null`, a keep-alive scalar) is skipped instead of ending the check as a provider error.
+- Context-menu items that fail to build are logged and rebuilt at the next start, instead of being recorded as built. Checks handed to the panel no longer leave a key behind in session storage, and failures while handing them over are logged.
+
 ## [1.3.2] - 2026-11-27
 
 ### Security
