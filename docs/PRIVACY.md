@@ -20,7 +20,9 @@ Providers you can choose:
 | Provider | Where data goes | Notes |
 |---|---|---|
 | Google AI (Gemini) | `generativelanguage.googleapis.com`, with your own API key | Google's free tier may use prompts to improve its products; a paid key does not. Grounded searches are run by Google. |
-| Google AI Mode (web) | A new tab on `google.com` with your text as the query | Nothing is captured by the extension; this is ordinary browsing. |
+| On the web: Google AI Mode | A new tab on `google.com` with your text as the query | Nothing is captured by the extension; this is ordinary browsing. |
+| On the web: claude.ai | A new tab on `claude.ai` with your text in the message box (in the link) | Nothing is sent to Claude until you press send there. |
+| On the web: Gemini app | A new tab on `gemini.google.com`; the extension types your text into the message box (needs access to that site, asked once) | The text is handed over inside the browser with a one-time token, never in the link. Nothing is sent to Gemini until you press send there. |
 | Anthropic (Claude) | `api.anthropic.com`, with your own key | Web searches are run by Anthropic. |
 | OpenAI-compatible | The endpoint you typed (your own machine for Ollama/LM Studio, or e.g. `api.openai.com`) | A local model never sends anything off your device. If you add a search tool, your search queries go to that tool (SearXNG instance, Brave, Tavily). Pages the model asks to read are fetched by the extension only after you allow the page reader (access to all sites); without it the model works from the search results' snippets. |
 

@@ -3,14 +3,15 @@ import type { CheckInput } from '@/lib/messaging/protocol';
 import type { CheckErrorCode, RunError } from '@/lib/pipeline/runCheck';
 import type { ProviderId } from '@/lib/storage/settings';
 import { hostOf } from '@/lib/util/url';
-import { googleAiModeUrl, type GoogleAiModeVariant } from '@/lib/googleAiMode';
+import { webModeName, type WebModeVariant } from '@/lib/webMode';
+import { openWebMode } from '@/lib/webTab';
 import { localServer } from '@/lib/providers/localModels';
 import { Alert, External, Refresh, Sliders } from './Icons';
 import { InputCard } from './InputCard';
 
 /** What to do next, per error code; `null` when the message says it all. Never repeats the message itself. */
 const HINT: Record<CheckErrorCode, string | null> = {
-  'no-key': 'Add an API key in Settings, or open the check in Google AI Mode instead; that needs no key.',
+  'no-key': 'Add an API key in Settings, or open the check on the web with the button below; that needs no key.',
   auth: 'Check the key in Settings.',
   quota: 'Wait a minute, pick the cheaper model, or try another provider.',
   network: 'Check your connection; a content blocker or proxy can also stop the request.',
@@ -22,7 +23,7 @@ const HINT: Record<CheckErrorCode, string | null> = {
   'image-permission': 'Allow access to that host once and try again, or make sure the image is visible on screen so a screenshot can be used.',
   image: 'Try opening the image in its own tab and checking it from there.',
   'image-page-closed': 'Open the page the image was on, then right-click the image → Fact-check this image.',
-  unknown: 'Try again. If it keeps failing, open Settings and press Verify on the provider, or use Google AI Mode.',
+  unknown: 'Try again. If it keeps failing, open Settings and press Verify on the provider, or open the check on the web below.',
   unsupported: 'Pick a model that can see images (for Ollama or LM Studio a “vision” or “-VL” model), or use Gemini or Claude for image checks.',
 };
 
@@ -49,7 +50,7 @@ export function ErrorView({
 }: {
   input: CheckInput;
   error: RunError;
-  webmodeVariant: GoogleAiModeVariant;
+  webmodeVariant: WebModeVariant;
   onRetry: () => void;
   /** Opens Settings, scrolled to the provider that failed when known. */
   onSettings: (provider?: ProviderId) => void;
@@ -119,9 +120,9 @@ export function ErrorView({
           <Sliders size={15} /> Open Settings
         </button>
       </div>
-      <a href={googleAiModeUrl(input, webmodeVariant)} target="_blank" rel="noopener noreferrer" className="wys-btn no-underline">
-        Open in Google AI Mode instead <External size={14} />
-      </a>
+      <button type="button" className="wys-btn" onClick={() => void openWebMode(input, webmodeVariant)}>
+        Open in {webModeName(webmodeVariant)} instead <External size={14} />
+      </button>
     </div>
   );
 }

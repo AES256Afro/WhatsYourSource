@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { googleAiModeUrl } from '@/lib/googleAiMode';
+import { webModeUrl } from '@/lib/webMode';
 import { checkToStandaloneHtml } from '@/lib/history/export';
 import { resultToRow, TABLE_COLUMNS } from '@/lib/history/row';
 import type { StoredCheck } from '@/lib/history/db';
@@ -139,7 +139,7 @@ describe('direct question: follow-ups', () => {
 
 describe('direct question: Google AI Mode, rows and exports', () => {
   it('opens Google AI Mode with just the question', () => {
-    const url = googleAiModeUrl(direct(), 'ai-mode', { id: 'flaws' });
+    const url = webModeUrl(direct(), 'ai-mode', { id: 'flaws' });
     expect(url).toBe(`https://www.google.com/search?udm=50&q=${encodeURIComponent(Q)}`);
   });
 

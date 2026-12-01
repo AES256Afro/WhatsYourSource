@@ -6,7 +6,7 @@ import { domainOf, truncate } from '../util/url';
 /**
  * The question a check asks is the user's choice (`input.ask`: a preset or their own words). It is
  * put to the model verbatim, leads the search query for backends that search before the model runs,
- * and is what Google AI Mode gets.
+ * and is what web mode (Google AI Mode, claude.ai, Gemini) gets.
  */
 import { cleanCustomQuestion, detailFor, IMAGE_QUESTION, normalizeAsk, PAGE_QUESTION, POST_QUESTION, QUESTION, questionFor, type Ask } from './question';
 export { IMAGE_QUESTION, PAGE_QUESTION, POST_QUESTION, QUESTION };

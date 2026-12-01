@@ -3,7 +3,7 @@
 Browser extension (Chrome + Firefox, Manifest V3) that checks highlighted text, images and posts against sources, with the AI of your choice. You pick the question: **fact-check** it, **explain** it, build a **timeline**, **find the flaws**, or ask **your own**.
 
 - **Google AI (Gemini) with your own free key** — Google Search grounding, answers and sources inside the side panel. Default.
-- **Google AI Mode on the web** — no key, no setup: hands your selection to google.com in a new tab.
+- **On the web, no key**: hands your selection to Google AI Mode, claude.ai or the Gemini app in a new tab. On claude.ai and Gemini the question is filled in and you press send, so it runs on your own Claude or Google plan.
 - **Your own frontier model** — Claude, GPT or any OpenAI-compatible API key.
 - **A local model on your device** — Ollama / LM Studio (e.g. Qwen), paired with a search tool so it can find sources.
 
@@ -34,7 +34,7 @@ Until the store listings are live, install from the [latest GitHub release](http
 - **Chrome, Edge, Brave:** download `whatsyoursource-<version>-chrome.zip`, unzip it, open `chrome://extensions` (or `edge://extensions`), turn on **Developer mode**, press **Load unpacked** and pick the unzipped folder. Updates: download the new zip and load it over the old folder, or press the reload icon on the card.
 - **Firefox:** download `whatsyoursource-<version>-firefox.zip`, open `about:debugging#/runtime/this-firefox`, press **Load Temporary Add-on…** and pick the zip. A temporary add-on is removed when Firefox restarts; the Firefox Add-ons build, once reviewed, installs permanently.
 
-Then open the side panel from the toolbar icon, pick how to check sources (a free Gemini key, Google AI Mode with no key, Claude, or a local model), highlight some text and press **Check source**.
+Then open the side panel from the toolbar icon, pick how to check sources (a free Gemini key, a web page with no key (Google AI Mode, claude.ai or Gemini), Claude, or a local model), highlight some text and press **Check source**.
 
 ## Privacy
 

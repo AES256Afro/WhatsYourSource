@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { browser } from 'wxt/browser';
-import { googleAiModeUrl } from '@/lib/googleAiMode';
+import { webModeName } from '@/lib/webMode';
+import { openWebMode as openWebTab } from '@/lib/webTab';
 import { askLabel, availableAsks, DEFAULT_ASK, normalizeAsk, type Ask, type AskId } from '@/lib/pipeline/question';
 import { onJob, takeJob, type Job } from '@/lib/jobs';
 import type { CheckInput } from '@/lib/messaging/protocol';
@@ -53,17 +53,15 @@ export function App() {
     settingsRef.current = settings;
   }, [settings]);
 
-  const openGoogleAiMode = useCallback((input: CheckInput) => {
-    void browser.tabs.create({
-      url: googleAiModeUrl(input, settingsRef.current?.webmodeVariant ?? 'ai-mode', settingsRef.current ? defaultAsk(settingsRef.current) : undefined),
-    });
+  const openWebMode = useCallback((input: CheckInput) => {
+    void openWebTab(input, settingsRef.current?.webmodeVariant ?? 'ai-mode', settingsRef.current ? defaultAsk(settingsRef.current) : undefined);
   }, []);
 
   const { phase, start, cancel, clearSetup, busy } = useCheckRun({
     settings: () => settingsRef.current,
     // Each transition of the run moves the panel to the matching view (the user may navigate away in between).
     onPhase: (p) => setView(p.phase === 'setup' ? 'settings' : p.phase === 'idle' ? 'home' : p.phase),
-    openGoogleAiMode,
+    openWebMode,
     onOnboarded: () => void update((cur) => ({ ...cur, onboarded: true })),
     onSaved: () => setHistoryTick((t) => t + 1),
   });
@@ -226,15 +224,17 @@ export function App() {
                 <span className="flex items-center gap-1.5 font-semibold text-accent">
                   <Sliders size={15} /> Pick how to check sources
                 </span>
-                <span className="text-ink-2">Add a Gemini API key below (free), or open this check in Google AI Mode instead — no key needed.</span>
+                <span className="text-ink-2">
+                  Add a Gemini API key below (free), or open this check in {webModeName(settings.webmodeVariant)} instead — no key needed.
+                </span>
                 <div className="flex gap-2">
                   {readyProvider ? (
                     <button className="wys-btn wys-btn-primary grow" onClick={() => void start(needsSetup)}>
                       Check now with {providerRunLabel(readyProvider, settings)}
                     </button>
                   ) : (
-                    <button className="wys-btn wys-btn-primary grow" onClick={() => openGoogleAiMode(needsSetup)}>
-                      Open in Google AI Mode <External size={13} />
+                    <button className="wys-btn wys-btn-primary grow" onClick={() => openWebMode(needsSetup)}>
+                      Open in {webModeName(settings.webmodeVariant)} <External size={13} />
                     </button>
                   )}
                   <button className="wys-btn" onClick={clearSetup}>
@@ -269,7 +269,7 @@ export function App() {
           <HomeView
             settings={settings}
             onCheck={(i) => void start(i)}
-            onWebMode={openGoogleAiMode}
+            onWebMode={openWebMode}
             onSettings={() => openSettings()}
             onAskChange={(patch) => void update((cur) => ({ ...cur, ask: { ...cur.ask, ...patch } }))}
             picked={homeAsk}

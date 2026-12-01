@@ -55,7 +55,7 @@ export interface CheckRunDeps {
   settings: () => Settings | null;
   /** Called when the phase changes kind (and when a run starts), so the panel can show the matching view. */
   onPhase: (p: PhasePayload) => void;
-  openGoogleAiMode: (input: CheckInput) => void;
+  openWebMode: (input: CheckInput) => void;
   /** A check with a working provider means the user is set up, whatever the onboarding flag says. */
   onOnboarded: () => void;
   onSaved: () => void;
@@ -94,7 +94,7 @@ export function useCheckRun(deps: CheckRunDeps) {
     const { tabId, only, previous } = opts;
     const s = depsRef.current.settings();
     if (!s) return;
-    // The question travels with the input from here on (prompt, Google AI Mode, history, re-checks):
+    // The question travels with the input from here on (prompt, web mode, history, re-checks):
     // the one picked for this check, else the default from Settings.
     const input: CheckInput = { ...raw, ask: normalizeAsk(raw.ask ?? defaultAsk(s)) };
     const myRun = ++runSeq.current;
@@ -126,7 +126,7 @@ export function useCheckRun(deps: CheckRunDeps) {
 
     const target = decideTarget(s, only);
     if (target.kind === 'webmode') {
-      depsRef.current.openGoogleAiMode(input);
+      depsRef.current.openWebMode(input);
       setPhase({ phase: 'idle' });
       return;
     }

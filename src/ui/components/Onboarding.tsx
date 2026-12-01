@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { webModeName } from '@/lib/webMode';
 import { PROVIDER_LABELS } from '@/lib/providers/registry';
 import { AnthropicProvider } from '@/lib/providers/anthropic';
 import { GeminiProvider } from '@/lib/providers/gemini';
@@ -23,7 +24,7 @@ const CHOICES: { id: ProviderId; title: string; tag: string; tagTone: 'accent' |
     title: PROVIDER_LABELS.webmode,
     tag: 'No setup',
     tagTone: 'muted',
-    blurb: 'No key. Opens google.com in a new tab. Not saved to history.',
+    blurb: 'No key. Opens Google AI Mode in a new tab, or claude.ai or Gemini on your own plan (pick in Settings). Not saved to history.',
     icon: <Globe size={15} />,
   },
   {
@@ -82,7 +83,7 @@ export function Onboarding({
   const finish = async () => {
     // A provider configured in Settings before pressing Finish wins over the untouched radio default.
     const keepCurrent = !touched && providerReady(settings) && settings.defaultProvider !== choice;
-    // Finishing without a key means checks go to Google AI Mode until a key is added; say so on the button.
+    // Finishing without a key means checks go to the web until a key is added; say so on the button.
     const provider: ProviderId = keepCurrent ? settings.defaultProvider : keyMissing ? 'webmode' : choice;
     // A failed save leaves the user here, under the error line, rather than on a screen that assumes it worked.
     if (!(await update((s) => ({ ...s, onboarded: true, defaultProvider: provider, privacy: { ...s.privacy, chip, snapshots } })))) return;
@@ -95,7 +96,7 @@ export function Onboarding({
     choice === 'openai-compat' || (choice === 'anthropic' && !keyMissing)
       ? 'Continue to settings'
       : keyMissing
-        ? 'Finish without a key (use Google AI Mode)'
+        ? `Finish without a key (use ${webModeName(settings.webmodeVariant)})`
         : 'Finish setup';
 
   return (

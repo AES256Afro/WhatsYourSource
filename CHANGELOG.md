@@ -2,6 +2,13 @@
 
 All notable changes to WhatsYourSource. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+- No-key web checks can open on claude.ai or in the Gemini app as well as Google AI Mode (Settings → On the web → Where it opens). The question is filled in and the user presses send, so it runs on their own Claude or Google plan under their own sign-in. Anthropic does not allow third-party apps to sign users in to a Claude subscription, so this handoff is how a Claude plan can be used without an API key.
+- claude.ai takes the question in its link (`claude.ai/new?q=`). Gemini reads nothing from its link, so choosing it asks once for access to gemini.google.com: the extension opens Gemini with a one-time token in the address, and a small script on that site trades the token for the question and types it into the message box. It never presses send. Other sites cannot use the token route to fill in text of their own. gemini.google.com stays an optional permission; the manifest asks for nothing new.
+- Every "Open in …" button, the right-click item, the popup and the result's "Compare in …" link name the site the check opens on.
+
 ## [1.3.3] - 2026-11-29
 
 ### Fixed

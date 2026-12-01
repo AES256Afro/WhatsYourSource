@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
-import { googleAiModeUrl } from '@/lib/googleAiMode';
+import { webModeUrl } from '@/lib/webMode';
 import { getCheck, resetDbForTests, saveCheck, setNote, updateCheckResult, deleteCheck } from '@/lib/history/db';
 import { aiHints } from '@/lib/image/provenance';
 import { extractPost } from '@/lib/post/extract';
@@ -16,14 +16,14 @@ describe('text cut through an emoji', () => {
   });
   it('builds a Google AI Mode address instead of throwing', () => {
     const text = 'a'.repeat(898) + '😀' + 'b'.repeat(50);
-    expect(() => googleAiModeUrl({ kind: 'text', text, pageUrl: '', pageTitle: '' }, 'ai-mode')).not.toThrow();
-    expect(() => googleAiModeUrl({ kind: 'text', text: 'lone \uD800 surrogate here', pageUrl: '', pageTitle: '' }, 'overview')).not.toThrow();
+    expect(() => webModeUrl({ kind: 'text', text, pageUrl: '', pageTitle: '' }, 'ai-mode')).not.toThrow();
+    expect(() => webModeUrl({ kind: 'text', text: 'lone \uD800 surrogate here', pageUrl: '', pageTitle: '' }, 'overview')).not.toThrow();
   });
 });
 
 describe('Google AI Mode query', () => {
   it('never carries a local file path or an extension page', () => {
-    const u = googleAiModeUrl({ kind: 'page', url: 'file:///Users/someone/private.html', title: '' }, 'ai-mode');
+    const u = webModeUrl({ kind: 'page', url: 'file:///Users/someone/private.html', title: '' }, 'ai-mode');
     expect(decodeURIComponent(u)).not.toContain('file:');
     expect(decodeURIComponent(u)).not.toContain('someone');
   });

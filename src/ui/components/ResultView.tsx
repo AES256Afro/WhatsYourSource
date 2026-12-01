@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { CheckResult, TimelineEvent } from '@/lib/pipeline/schema';
 import { localStamp, resultToTsvRow, TABLE_HEADINGS_TSV } from '@/lib/history/row';
 import type { ProviderId, Settings } from '@/lib/storage/settings';
-import { googleAiModeUrl, type GoogleAiModeVariant } from '@/lib/googleAiMode';
+import { webModeName, type WebModeVariant } from '@/lib/webMode';
+import { openWebMode } from '@/lib/webTab';
 import { ClaimList } from './ClaimList';
 import { EvidencePanel, FactCheckBanner, localeDate, WhatWasSent } from './EvidencePanel';
 import { savePageUrl } from '@/lib/lookups/wayback';
@@ -61,8 +62,8 @@ export function ResultView({
   snapshotNote?: string;
   /** Inside the history detail view: no action bar, no own scroll container, the header already names the subject. */
   embedded?: boolean;
-  /** Which Google page "Compare in Google AI Mode" opens. */
-  webmodeVariant: GoogleAiModeVariant;
+  /** Where "Compare in …" opens (settings.webmodeVariant). */
+  webmodeVariant: WebModeVariant;
   /** Name of the local model's search tool, for the transparency block. */
   searchTool?: string;
   /** Other configured providers that could give a second opinion on the same input. */
@@ -119,8 +120,8 @@ export function ResultView({
   // Retrieved by the provider's search, not merely written by the model.
   const originalRetrieved = !!o?.sourceId && result.sources.some((s) => s.id === o.sourceId && s.verified);
   const compare = (
-    <TextAction href={googleAiModeUrl(result.input, webmodeVariant)}>
-      Compare in Google AI Mode <span aria-hidden="true">↗</span>
+    <TextAction onClick={() => void openWebMode(result.input, webmodeVariant)}>
+      Compare in {webModeName(webmodeVariant)} <span aria-hidden="true">↗</span>
     </TextAction>
   );
 

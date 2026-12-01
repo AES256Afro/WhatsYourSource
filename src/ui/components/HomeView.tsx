@@ -5,6 +5,7 @@ import { defaultAsk, providerReady, type Settings } from '@/lib/storage/settings
 import { useShortcutLabel } from '../hooks/useShortcutLabel';
 import { useTargetSelection } from '../hooks/useTargetSelection';
 import { domainOf, truncate } from '@/lib/util/url';
+import { webModeName } from '@/lib/webMode';
 import { askIdLabel, MAX_SAVED_QUESTIONS, normalizeAsk, type Ask, type AskId } from '@/lib/pipeline/question';
 import { AskModelBox } from './AskModelBox';
 import { AskPicker, type AskChoice } from './AskPicker';
@@ -122,12 +123,13 @@ export function HomeView({
   }, [madeDefault]);
   const pickable = !(choice.kind === 'own' && ask.id !== 'custom'); // "Ask your own" with nothing typed yet
   const webmode = settings.defaultProvider === 'webmode';
+  const webName = webModeName(settings.webmodeVariant);
   const ready = providerReady(settings);
   const providerLabel = ready ? providerRunLabel(settings.defaultProvider, settings) : `${PROVIDER_LABELS[settings.defaultProvider]} · no key set`;
 
   const pageInput: CheckInput | null = tab?.url && /^https?:/i.test(tab.url) ? { kind: 'page', url: tab.url, title: tab.title } : null;
 
-  /** With Google AI Mode as the default, every check leaves for a new tab; say so instead of changing nothing. */
+  /** With web mode as the default, every check leaves for a new tab; say so instead of changing nothing. */
   const run = (bare: CheckInput) => {
     const input = { ...bare, ask };
     if (webmode) {
@@ -165,7 +167,7 @@ export function HomeView({
       </div>
       {openedNote && (
         <p role="status" className="m-0 rounded-lg bg-accent-soft px-3 py-2 text-[12px] text-accent">
-          Opened in a new Google AI Mode tab.
+          Opened in a new {webName} tab{settings.webmodeVariant === 'claude' || settings.webmodeVariant === 'gemini' ? '. Press send there.' : '.'}
         </p>
       )}
 
@@ -229,7 +231,7 @@ export function HomeView({
             >
               {webmode ? (
                 <>
-                  Open in Google AI Mode <External size={14} />
+                  Open in {webName} <External size={14} />
                 </>
               ) : (
                 <>
@@ -240,11 +242,11 @@ export function HomeView({
             {!webmode && (
               <button
                 className="wys-btn"
-                title="Open in Google AI Mode (new tab)"
-                aria-label="Open in Google AI Mode"
+                title={`Open in ${webName} (new tab)`}
+                aria-label={`Open in ${webName}`}
                 onClick={() => onWebMode({ kind: 'text', ...selection, ask })}
               >
-                <Globe size={15} /> Google AI Mode <External size={13} />
+                <Globe size={15} /> {webName} <External size={13} />
               </button>
             )}
           </div>
@@ -297,7 +299,7 @@ export function HomeView({
           <span className="flex min-w-0 grow flex-col">
             <span className="text-[13px] font-semibold">This page</span>
             <span className="truncate text-[12px] text-ink-2">
-              {pageInput ? (webmode ? `Opens in Google AI Mode ↗ · ${truncate(pageInput.url, 48)}` : truncate(pageInput.url, 60)) : 'Not available on this tab'}
+              {pageInput ? (webmode ? `Opens in ${webName} ↗ · ${truncate(pageInput.url, 48)}` : truncate(pageInput.url, 60)) : 'Not available on this tab'}
             </span>
           </span>
           <ChevronRight size={16} className="text-ink-3" />
@@ -319,8 +321,8 @@ export function HomeView({
             Paste text or a link
           </label>
           <input id="wys-paste" className="wys-input" placeholder="Paste text or a link…" value={pasted} onChange={(e) => setPasted(e.target.value)} />
-          <button type="submit" className="wys-btn" disabled={!pasted.trim()}>
-            {webmode ? 'Open in AI Mode ↗' : 'Check source'}
+          <button type="submit" className="wys-btn" disabled={!pasted.trim()} aria-label={webmode ? `Open in ${webName}` : undefined}>
+            {webmode ? 'Open ↗' : 'Check source'}
           </button>
         </form>
       </div>

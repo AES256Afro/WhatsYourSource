@@ -69,7 +69,8 @@ export async function installFakes(scenario: string) {
   const b = fakeBrowser as unknown as Record<string, any>;
 
   // Pieces the fake doesn't implement.
-  b.permissions = { contains: async () => true, request: async () => true };
+  const noListeners = { addListener: () => undefined, removeListener: () => undefined };
+  b.permissions = { contains: async () => true, request: async () => true, onAdded: noListeners, onRemoved: noListeners };
   b.runtime.openOptionsPage = async () => alert('(options page)');
   b.runtime.id = 'preview';
   b.tabs.captureVisibleTab = async () => {

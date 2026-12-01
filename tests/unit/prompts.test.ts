@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CheckInput } from '@/lib/messaging/protocol';
 import { QUESTION, SYSTEM_PROMPT, buildRequest, searchHintFor } from '@/lib/pipeline/prompts';
-import { googleAiModeUrl } from '@/lib/googleAiMode';
+import { webModeUrl } from '@/lib/webMode';
 
 const text: CheckInput = {
   kind: 'text',
@@ -66,11 +66,11 @@ describe('the question put to the search engine', () => {
 
   it('is what Google AI Mode receives', () => {
     for (const input of [text, image, page, post]) {
-      const q = decodeURIComponent(googleAiModeUrl(input, 'ai-mode').split('&q=')[1] ?? '');
+      const q = decodeURIComponent(webModeUrl(input, 'ai-mode').split('&q=')[1] ?? '');
       expect(q).toMatch(/^Is .*(accurate|real).*, and where can I find/);
     }
-    expect(decodeURIComponent(googleAiModeUrl(text, 'ai-mode'))).toContain(`${QUESTION} "The definition of insanity`);
-    expect(decodeURIComponent(googleAiModeUrl(post, 'ai-mode'))).toContain('Is this x.com post accurate');
+    expect(decodeURIComponent(webModeUrl(text, 'ai-mode'))).toContain(`${QUESTION} "The definition of insanity`);
+    expect(decodeURIComponent(webModeUrl(post, 'ai-mode'))).toContain('Is this x.com post accurate');
   });
 });
 
