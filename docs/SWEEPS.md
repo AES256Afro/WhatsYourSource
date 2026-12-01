@@ -531,3 +531,13 @@ Released as 1.3.3 on 2026-11-29 (PR #5 merged; tag v1.3.3).
 ### 2026-11-29 · Store screenshots regenerated from 1.3.3
 
 The five store screenshots dated from 1.1.0. `npm run screenshots` broke on the Home screen's second text box (Ask a question). Image 3 now shows a question asked from Home, its answer and History (`03-ask-a-question.png` replaces `03-your-question.png`); image 4 picks a history row with a saved page through the With snapshot filter; image 5's middle panel now includes Your questions. Images 1, 2 and 4 show the 1.3.x picker (Summarize, Find more sources, saved questions). Promo tiles came out byte-identical. Not shown anywhere: the right-click menu, the chip on a page, the popup (browser UI the preview cannot render). The first-run panel still says "press Check" (S3-R2, M5).
+
+### 2026-12-01 · claude.ai and Gemini handoffs (1.4.0)
+
+Owner asked to sign in with a Claude subscription instead of API keys. Not allowed for third-party apps without Anthropic's approval (Agent SDK overview), so no sweep and no sign-in: the no-key web provider instead gained claude.ai (`claude.ai/new?q=`) and the Gemini app beside Google AI Mode, and at the owner's word "Same for Gemini" the Gemini route was built. Gemini reads no prompt from its URL; the question goes through a one-time token in `storage.session` and `gemini-fill.js`, registered only while the optional gemini.google.com origin is granted. The manifest asks for no new permission.
+
+Verified: compile, lint, format:check, 339 unit tests (9 new in `web-handoff.test.ts`), build:all, 13 Playwright tests, CI on PR #7. Gemini fill run once in Chromium against the live site with a test copy that had gemini.google.com granted: question typed in, send not pressed, token spent, hash removed. Settings card and home view checked in the preview harness.
+
+Recorded, not done: the Gemini fill was not tried by hand in Firefox; store screenshots still show Google AI Mode only.
+
+Released as 1.4.0 on 2026-12-01 (PR #7 merged; tag v1.4.0).
