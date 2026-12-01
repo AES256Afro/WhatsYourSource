@@ -3,11 +3,12 @@ import { browser } from 'wxt/browser';
 import { createSettingsRecord, readSettingsRecord, writeSettingsRecord } from './settingsStore';
 import { PUBLIC_KEY, sameMirror, toPublicMirror } from './publicSettings';
 import { ASK_IDS, cleanCustomQuestion, MAX_CUSTOM_QUESTION, normalizeAsk, normalizeAskSettings, type Ask } from '../pipeline/question';
+import { WEB_MODE_VARIANTS } from '../webMode';
 
-/** `'webmode'` is Google AI Mode on google.com: chosen like a provider, but never an LLM call (`createProvider` returns null for it). */
+/** `'webmode'` opens Google AI Mode, claude.ai or Gemini in a tab (lib/webMode.ts): chosen like a provider, but never an LLM call (`createProvider` returns null for it). */
 export const PROVIDER_IDS = ['gemini', 'openai-compat', 'anthropic', 'webmode'] as const;
 export type ProviderId = (typeof PROVIDER_IDS)[number];
-/** The providers that are LLM calls; `'webmode'` opens Google AI Mode in a tab instead. */
+/** The providers that are LLM calls; `'webmode'` opens a web AI page in a tab instead. */
 export const LLM_PROVIDER_IDS = ['gemini', 'anthropic', 'openai-compat'] as const satisfies readonly ProviderId[];
 
 const SEARCH_TOOLS = ['none', 'searxng', 'brave', 'tavily'] as const;
@@ -33,8 +34,8 @@ export const SettingsSchema = z.object({
   fallback: z.boolean(),
   /** What the keyboard shortcut (Alt+Shift+S by default) and the floating chip do. */
   shortcutAction: z.enum(['panel', 'webmode']),
-  /** Google on the web: AI Mode (a conversational answer) or a normal search page with its AI Overview. */
-  webmodeVariant: z.enum(['ai-mode', 'overview']),
+  /** Where web checks open: Google AI Mode, a Google search with its AI Overview, a new claude.ai chat, or the Gemini app (see lib/webMode.ts). */
+  webmodeVariant: z.enum(WEB_MODE_VARIANTS),
   /** The question a check asks unless one is picked for it: a preset, or one of the user's own (`custom`). */
   ask: z.object({
     default: z.enum(ASK_IDS),

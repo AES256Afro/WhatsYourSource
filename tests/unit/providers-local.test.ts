@@ -3,7 +3,7 @@ import { guessVisionFromName, localServer, parseLmStudio, parseOllamaShow, parse
 import { parseClaims, buildClaimsRequest } from '@/lib/pipeline/claims';
 import { pageTriggerTarget, readPublicSettings, toPublicMirror } from '@/lib/storage/publicSettings';
 import { DEFAULT_SETTINGS } from '@/lib/storage/settings';
-import { googleAiModeUrl } from '@/lib/googleAiMode';
+import { webModeUrl } from '@/lib/webMode';
 import { presetFor } from '@/lib/providers/registry';
 
 describe('local model capability detection', () => {
@@ -79,7 +79,7 @@ describe('public settings for the content script', () => {
 describe('Google web variants', () => {
   it('builds AI Mode or a plain search with its AI Overview', () => {
     const input = { kind: 'text' as const, text: 'hello', pageUrl: '', pageTitle: '' };
-    expect(googleAiModeUrl(input, 'ai-mode')).toContain('udm=50&');
-    expect(googleAiModeUrl(input, 'overview')).not.toContain('udm=50');
+    expect(webModeUrl(input, 'ai-mode')).toContain('udm=50&');
+    expect(webModeUrl(input, 'overview')).not.toContain('udm=50');
   });
 });

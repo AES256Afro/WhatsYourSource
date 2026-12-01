@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { googleAiModeUrl } from '@/lib/googleAiMode';
+import { webModeUrl } from '@/lib/webMode';
 import { checksToCsv, checkToRow, resultToTsvRow, TABLE_COLUMNS } from '@/lib/history/export';
 import type { StoredCheck } from '@/lib/history/db';
 import type { CheckInput } from '@/lib/messaging/protocol';
@@ -29,7 +29,7 @@ describe('the question is the user’s choice', () => {
       expect(userText(input)).toContain(q);
       expect(buildRequest(input).system).toContain(`"${q}"`);
       expect(searchHintFor(input).startsWith(q)).toBe(true);
-      expect(decodeURIComponent(googleAiModeUrl(input, 'ai-mode'))).toContain(q);
+      expect(decodeURIComponent(webModeUrl(input, 'ai-mode'))).toContain(q);
     }
   });
 
@@ -47,8 +47,8 @@ describe('the question is the user’s choice', () => {
 
   it('uses the settings default only when the input carries no question of its own', () => {
     const settingsAsk = { id: 'timeline' as const };
-    expect(decodeURIComponent(googleAiModeUrl(text, 'ai-mode', settingsAsk))).toContain(ASK_PRESETS.timeline.question.text);
-    expect(decodeURIComponent(googleAiModeUrl({ ...text, ask: { id: 'flaws' } }, 'ai-mode', settingsAsk))).toContain(ASK_PRESETS.flaws.question.text);
+    expect(decodeURIComponent(webModeUrl(text, 'ai-mode', settingsAsk))).toContain(ASK_PRESETS.timeline.question.text);
+    expect(decodeURIComponent(webModeUrl({ ...text, ask: { id: 'flaws' } }, 'ai-mode', settingsAsk))).toContain(ASK_PRESETS.flaws.question.text);
   });
 
   it('survives the message schema and old settings', () => {

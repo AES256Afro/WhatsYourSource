@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, mergeSettings, providerOrder, providerReady } from '@/lib/storage/settings';
-import { googleAiModeUrl } from '@/lib/googleAiMode';
+import { webModeUrl } from '@/lib/webMode';
 import { domainOf, normalizeUrl } from '@/lib/util/url';
 
 describe('settings', () => {
@@ -26,7 +26,7 @@ describe('settings', () => {
 
 describe('webmode + url helpers', () => {
   it('builds a Google AI Mode URL with the text', () => {
-    const u = googleAiModeUrl({ kind: 'text', text: 'hello world', pageUrl: '', pageTitle: '' }, 'ai-mode');
+    const u = webModeUrl({ kind: 'text', text: 'hello world', pageUrl: '', pageTitle: '' }, 'ai-mode');
     expect(u.startsWith('https://www.google.com/search?udm=50&q=')).toBe(true);
     expect(decodeURIComponent(u)).toContain('"hello world"');
   });

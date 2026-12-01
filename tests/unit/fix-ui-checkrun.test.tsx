@@ -87,7 +87,7 @@ async function setup() {
     hook.current = useCheckRun({
       settings: () => s,
       onPhase: (p) => navigations.push(p.phase),
-      openGoogleAiMode: () => undefined,
+      openWebMode: () => undefined,
       onOnboarded: () => undefined,
       onSaved: () => undefined,
     });

@@ -15,7 +15,8 @@ import {
 } from '@/lib/storage/settings';
 import { createSettingsRecord, readMenusBuiltFrom, writeMenusBuiltFrom } from '@/lib/storage/settingsStore';
 import { PUBLIC_KEY, SHORTCUT_KEY } from '@/lib/storage/publicSettings';
-import { googleAiModeUrl } from '@/lib/googleAiMode';
+import { GEMINI_ORIGIN, webModeName } from '@/lib/webMode';
+import { claimWebPrompt, openWebMode } from '@/lib/webTab';
 import { pickFrameSelection, sameSelection } from '@/lib/messaging/selectionTrust';
 import { askForMenu, MENU_SELECTION_WEB, menuItems, parseMenuId, savedQuestionsChanged } from '@/lib/menus';
 import type { AskId } from '@/lib/pipeline/question';
@@ -54,6 +55,29 @@ export default defineBackground(() => {
     .then((r) => repairPublicMirror(r[PUBLIC_KEY]))
     .catch(() => undefined);
 
+  const webMenuTitle = () => `Open selection in ${webModeName(settings.webmodeVariant)}`;
+
+  /**
+   * The Gemini filler (entrypoints/gemini-fill.ts) runs only while the user has granted gemini.google.com;
+   * it is registered here rather than in the manifest so the site stays an optional permission.
+   */
+  const GEMINI_SCRIPT_ID = 'wys-gemini-fill';
+  async function syncGeminiScript(): Promise<void> {
+    const granted = await browser.permissions.contains({ origins: [GEMINI_ORIGIN] });
+    const registered = (await browser.scripting.getRegisteredContentScripts({ ids: [GEMINI_SCRIPT_ID] })).length > 0;
+    if (granted && !registered) {
+      await browser.scripting.registerContentScripts([
+        { id: GEMINI_SCRIPT_ID, matches: ['https://gemini.google.com/app*'], js: ['/gemini-fill.js'], runAt: 'document_idle' },
+      ]);
+    } else if (!granted && registered) {
+      await browser.scripting.unregisterContentScripts({ ids: [GEMINI_SCRIPT_ID] });
+    }
+  }
+  const syncGemini = () => void syncGeminiScript().catch((e: unknown) => console.warn('[wys] gemini script', e));
+  syncGemini();
+  browser.permissions.onAdded.addListener(syncGemini);
+  browser.permissions.onRemoved.addListener(syncGemini);
+
   // onInstalled and onStartup can both fire in one worker start (an update applied at launch); the
   // second removeAll must wait for the first chain or the creates interleave into duplicate ids.
   let menus: Promise<void> = Promise.resolve();
@@ -68,10 +92,14 @@ export default defineBackground(() => {
       // may still be the defaults when this runs at install or startup).
       .then(() => loadSettingsWithoutSecrets().then(adopt, () => undefined))
       .then(async () => {
-        if (!force && !savedQuestionsChanged(settings.ask.saved, await readMenusBuiltFrom())) return;
+        if (!force && !savedQuestionsChanged(settings.ask.saved, await readMenusBuiltFrom())) {
+          // The web item names where it opens; that follows Settings without rebuilding the rest.
+          await browser.contextMenus.update(MENU_SELECTION_WEB, { title: webMenuTitle() }).catch(() => undefined);
+          return;
+        }
         await browser.contextMenus.removeAll();
         const builtFrom = [...settings.ask.saved];
-        const items = menuItems(builtFrom) as Browser.contextMenus.CreateProperties[];
+        const items = menuItems(builtFrom, undefined, webModeName(settings.webmodeVariant)) as Browser.contextMenus.CreateProperties[];
         // Each create takes a callback that reads lastError: a duplicate id (two registrations in one
         // worker start) means the other chain already made the item. Any other error is logged, and
         // the menu is not recorded as built, so the next worker start tries again.
@@ -123,7 +151,7 @@ export default defineBackground(() => {
   browser.runtime.onStartup.addListener(() => createMenus());
 
   /**
-   * Where a context-menu check goes: the web tab when Google AI Mode is the default provider,
+   * Where a context-menu check goes: the web tab when web mode (Google AI Mode, claude.ai, Gemini) is the default,
    * otherwise the panel (opened synchronously here, while the gesture is fresh) plus a queued job.
    * `resolve` may be slow (asking the page); the panel decision cannot wait for it.
    * `askId` (and `index` for a saved question) is the question the clicked item names: the user's
@@ -141,7 +169,7 @@ export default defineBackground(() => {
       if (!ask) return;
       const input: CheckInput = { ...(resolve ? await resolve() : quick), ask };
       if (settings.defaultProvider === 'webmode') {
-        await browser.tabs.create({ url: googleAiModeUrl(input, settings.webmodeVariant, defaultAsk(settings)) });
+        await openWebMode(input, settings.webmodeVariant, defaultAsk(settings));
         return;
       }
       surface ??= openPanel(tab); // the stale copy said web mode; a late panel is better than a lost check
@@ -164,8 +192,8 @@ export default defineBackground(() => {
       // Re-read first: right after the worker wakes, the in-memory copy may still be the defaults.
       void loadSettingsWithoutSecrets()
         .then(adopt, () => undefined)
-        .then(() => browser.tabs.create({ url: googleAiModeUrl({ kind: 'text', text, pageUrl, pageTitle }, settings.webmodeVariant, defaultAsk(settings)) }))
-        .catch((e: unknown) => console.warn('[wys] could not open Google AI Mode', e));
+        .then(() => openWebMode({ kind: 'text', text, pageUrl, pageTitle }, settings.webmodeVariant, defaultAsk(settings)))
+        .catch((e: unknown) => console.warn('[wys] could not open the web check', e));
       return;
     }
     const item = parseMenuId(info.menuItemId);
@@ -228,7 +256,7 @@ export default defineBackground(() => {
     void (async () => {
       adopt(await loadSettingsWithoutSecrets());
       if (settings.defaultProvider === 'webmode') {
-        await browser.tabs.create({ url: googleAiModeUrl(input, settings.webmodeVariant, defaultAsk(settings)) });
+        await openWebMode(input, settings.webmodeVariant, defaultAsk(settings));
         return;
       }
       const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
@@ -260,7 +288,7 @@ export default defineBackground(() => {
         ? { kind: 'text', text: sel.text, pageUrl: sel.pageUrl, pageTitle: sel.pageTitle, surrounding: sel.surrounding }
         : { kind: 'page', url: pageUrl, title: sel.pageTitle || activeTab?.title || '' };
       if (target === 'webmode') {
-        await browser.tabs.create({ url: googleAiModeUrl(input, settings.webmodeVariant, defaultAsk(settings)) });
+        await openWebMode(input, settings.webmodeVariant, defaultAsk(settings));
       } else {
         await enqueueJob(input, activeTab?.id, activeTab?.windowId, { incognito: activeTab?.incognito, surface: (await surface) ?? undefined });
       }
@@ -311,12 +339,17 @@ export default defineBackground(() => {
         void loadSettingsWithoutSecrets()
           .then((fresh) => {
             adopt(fresh);
-            return browser.tabs.create({ url: googleAiModeUrl(msg.input, settings.webmodeVariant, defaultAsk(settings)) });
+            return openWebMode(msg.input, settings.webmodeVariant, defaultAsk(settings));
           })
           .then(
             () => sendResponse({ ok: true }),
             (e: unknown) => sendResponse({ ok: false, error: String(e) }),
           );
+        return true;
+      }
+      case 'wys:claim-web-prompt': {
+        if (!sender.tab || (sender.frameId ?? 0) !== 0) return false;
+        void claimWebPrompt(msg.token, sender.tab.url ?? sender.url).then(sendResponse, () => sendResponse(null));
         return true;
       }
       case 'wys:open-panel': {

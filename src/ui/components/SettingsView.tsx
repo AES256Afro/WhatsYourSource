@@ -1,5 +1,4 @@
 import { useEffect, useId, useState, useRef } from 'react';
-import { PROVIDER_LABELS } from '@/lib/providers/registry';
 import { searchFactChecks } from '@/lib/lookups/factcheck';
 import type { ProviderId, Settings } from '@/lib/storage/settings';
 import { normalizeSiteEntry } from '@/lib/storage/publicSettings';
@@ -15,12 +14,14 @@ import {
   type PresetAskId,
 } from '@/lib/pipeline/question';
 import { truncate } from '@/lib/util/url';
+import { webModeName } from '@/lib/webMode';
 import { Label, TextAction } from './common';
-import { Globe, Shield } from './Icons';
+import { Shield } from './Icons';
 import { AnthropicCard } from './settings/AnthropicCard';
 import { GeminiCard } from './settings/GeminiCard';
 import { OpenAICompatCard } from './settings/OpenAICompatCard';
-import { CommitInput, DebouncedTextarea, ProviderCard, Row, SecretInput, StatusLine, Toggle, type Status } from './settings/primitives';
+import { WebModeCard } from './settings/WebModeCard';
+import { CommitInput, DebouncedTextarea, Row, SecretInput, StatusLine, Toggle, type Status } from './settings/primitives';
 import { useShortcutLabel } from '../hooks/useShortcutLabel';
 import type { UpdateSettings } from '../hooks/useSettings';
 
@@ -63,32 +64,7 @@ export function SettingsView({
         <p className="m-0 text-[12px] leading-4 text-ink-2">The provider marked Default does your checks. Add a key to the ones you want to use.</p>
       </div>
       <GeminiCard settings={settings} update={update} />
-      <ProviderCard
-        id={PROVIDER_CARD_ID.webmode}
-        icon={<Globe size={16} />}
-        title={PROVIDER_LABELS.webmode}
-        subtitle="No key · opens google.com in a tab · not saved to history"
-        isDefault={settings.defaultProvider === 'webmode'}
-        onMakeDefault={() => update((s) => ({ ...s, defaultProvider: 'webmode' }))}
-      >
-        <Row label="Which Google page" hint="AI Mode answers in a conversation; a normal search shows its AI Overview above the results.">
-          {(id) => (
-            <select
-              aria-labelledby={id}
-              className="wys-input h-8 w-auto text-[12px]"
-              value={settings.webmodeVariant}
-              onChange={(e) => {
-                // Read now: by the time the updater runs, React has put the old value back in the control.
-                const variant = e.target.value as Settings['webmodeVariant'];
-                void update((s) => ({ ...s, webmodeVariant: variant }));
-              }}
-            >
-              <option value="ai-mode">AI Mode</option>
-              <option value="overview">Search with AI Overview</option>
-            </select>
-          )}
-        </Row>
-      </ProviderCard>
+      <WebModeCard id={PROVIDER_CARD_ID.webmode} settings={settings} update={update} />
       <AnthropicCard settings={settings} update={update} />
       <OpenAICompatCard settings={settings} update={update} />
 
@@ -164,7 +140,7 @@ export function SettingsView({
                 }}
               >
                 <option value="panel">Check in the side panel</option>
-                <option value="webmode">Open Google AI Mode</option>
+                <option value="webmode">Open {webModeName(settings.webmodeVariant)}</option>
               </select>
             )}
           </Row>

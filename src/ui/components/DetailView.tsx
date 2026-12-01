@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { GoogleAiModeVariant } from '@/lib/googleAiMode';
+import type { WebModeVariant } from '@/lib/webMode';
 import { browser } from 'wxt/browser';
 import { deleteCheck, getCheck, getSnapshot, setNote, type StoredCheck, type StoredSnapshot } from '@/lib/history/db';
 import { checkToStandaloneHtml, downloadText, safeFilename } from '@/lib/history/export';
@@ -33,7 +33,7 @@ export function DetailView({
   /** The other questions this check's content could be asked. */
   otherAsks?: (input: CheckInput) => Ask[];
   onDeleted: () => void;
-  webmodeVariant: GoogleAiModeVariant;
+  webmodeVariant: WebModeVariant;
   /** With settings, the saved check takes follow-up questions. */
   settings?: Settings;
   onSettings?: () => void;

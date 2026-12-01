@@ -1,5 +1,6 @@
 import type { ProviderId, Settings } from '../storage/settings';
 import { localServer } from './localModels';
+import { webModeName } from '../webMode';
 
 /**
  * Names and labels of the providers, apart from the providers themselves: the popup shows a label and
@@ -39,10 +40,11 @@ export const PROVIDER_LABELS: Record<ProviderId, string> = {
   gemini: 'Gemini (your key)',
   'openai-compat': 'Local or OpenAI-style model',
   anthropic: 'Claude (your key)',
-  webmode: 'Google AI Mode (web)',
+  webmode: 'On the web (no key)',
 };
 
 export function providerDisplayName(id: ProviderId, s: Settings): string {
+  if (id === 'webmode') return `${webModeName(s.webmodeVariant)} (web)`;
   if (id === 'openai-compat') return openaiCompatLabel(s.providers.openaiCompat.baseUrl);
   return PROVIDER_LABELS[id];
 }
@@ -51,13 +53,13 @@ export function providerDisplayName(id: ProviderId, s: Settings): string {
 export function providerShortName(id: ProviderId, s?: Settings): string {
   if (id === 'gemini') return 'Gemini';
   if (id === 'anthropic') return 'Claude';
-  if (id === 'webmode') return 'Google AI Mode';
+  if (id === 'webmode') return webModeName(s?.webmodeVariant);
   return s ? openaiCompatLabel(s.providers.openaiCompat.baseUrl) : PROVIDER_LABELS['openai-compat'];
 }
 
 /** "Gemini · gemini-3.8-flash": the badge wording, the same on home, while checking and under a result. */
 export function providerRunLabel(id: ProviderId, s: Settings): string {
-  if (id === 'webmode') return PROVIDER_LABELS.webmode;
+  if (id === 'webmode') return `${webModeName(s.webmodeVariant)} (web)`;
   const model = id === 'gemini' ? s.providers.gemini.model : id === 'anthropic' ? s.providers.anthropic.model : s.providers.openaiCompat.model || 'no model';
   return `${providerShortName(id, s)} · ${model}`;
 }

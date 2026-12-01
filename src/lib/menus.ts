@@ -162,7 +162,12 @@ export function askForMenu(askId: AskId, saved: readonly string[], index = 0): A
  * of its own on each target; two or more go under a "Your questions about …" item. `presets` says
  * which presets each target offers.
  */
-export function menuItems(saved: readonly string[] | string | undefined, presets: Record<MenuTarget, readonly PresetAskId[]> = MENU_PRESETS): MenuItem[] {
+export function menuItems(
+  saved: readonly string[] | string | undefined,
+  presets: Record<MenuTarget, readonly PresetAskId[]> = MENU_PRESETS,
+  /** Where "Open selection in …" opens: `webModeName(settings.webmodeVariant)`. */
+  webName = 'Google AI Mode',
+): MenuItem[] {
   const own = cleanSavedQuestions(typeof saved === 'string' ? [saved] : (saved ?? []));
   const forTarget = (target: MenuTarget): MenuItem[] => {
     const contexts = [CONTEXT[target]];
@@ -177,7 +182,7 @@ export function menuItems(saved: readonly string[] | string | undefined, presets
   };
   return [
     ...forTarget('selection'),
-    { id: MENU_SELECTION_WEB, title: 'Open selection in Google AI Mode', contexts: ['selection'] },
+    { id: MENU_SELECTION_WEB, title: `Open selection in ${webName}`, contexts: ['selection'] },
     ...forTarget('image'),
     ...forTarget('post'),
     // Post and page share the menu; a line keeps the two groups apart.

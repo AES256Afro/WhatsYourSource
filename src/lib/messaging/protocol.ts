@@ -116,7 +116,7 @@ export type SnapshotPayload = z.infer<typeof SnapshotPayloadSchema>;
 export const MessageSchema = z.discriminatedUnion('type', [
   /** content → background: the user clicked the floating chip. */
   z.object({ type: z.literal('wys:check'), input: CheckInputSchema }),
-  /** content → background: the user's settings send page triggers to Google AI Mode; open it in a tab. */
+  /** content → background: the user's settings send page triggers to the web (Google AI Mode, claude.ai, Gemini); open it in a tab. */
   z.object({ type: z.literal('wys:open-webmode'), input: CheckInputSchema }),
   /** background/popup → content: give me the current selection. */
   z.object({ type: z.literal('wys:get-selection') }),
@@ -126,6 +126,8 @@ export const MessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('wys:locate-image'), srcUrl: z.string() }),
   /** background → content: extract the post under the last right-click. */
   z.object({ type: z.literal('wys:extract-post') }),
+  /** gemini-fill (on gemini.google.com) → background: the question waiting under this one-time token (lib/webTab.ts). */
+  z.object({ type: z.literal('wys:claim-web-prompt'), token: z.string().max(64) }),
 ]);
 export type Message = z.infer<typeof MessageSchema>;
 

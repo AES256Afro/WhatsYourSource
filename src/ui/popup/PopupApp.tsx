@@ -4,7 +4,8 @@ import { enqueueJob } from '@/lib/jobs';
 import { openPanel } from '@/lib/panel';
 import type { CheckInput } from '@/lib/messaging/protocol';
 import { providerRunLabel } from '@/lib/providers/labels';
-import { googleAiModeUrl } from '@/lib/googleAiMode';
+import { webModeName, webModeSite } from '@/lib/webMode';
+import { openWebMode } from '@/lib/webTab';
 import { askLabel, availableAsks, DEFAULT_ASK, questionFor, type AskId } from '@/lib/pipeline/question';
 import { defaultAsk, providerReady } from '@/lib/storage/settings';
 import { useTargetSelection } from '../hooks/useTargetSelection';
@@ -26,6 +27,8 @@ export function PopupApp() {
       ? { kind: 'page', url: tab.url, title: tab.title }
       : null;
   const webmode = settings?.defaultProvider === 'webmode';
+  const variant = settings?.webmodeVariant ?? 'ai-mode';
+  const webName = webModeName(variant);
   const ask = settings ? defaultAsk(settings) : DEFAULT_ASK;
   const saved = settings?.ask.saved ?? [];
   // The select's value: a preset id, or `saved-<index>` for a saved question ('own' for a custom default not in the list).
@@ -49,7 +52,7 @@ export function PopupApp() {
 
   const openWeb = () => {
     if (!input) return;
-    void browser.tabs.create({ url: googleAiModeUrl(input, settings?.webmodeVariant ?? 'ai-mode', ask) }).then(() => window.close());
+    void openWebMode(input, variant, ask).then(() => window.close());
   };
 
   return (
@@ -108,11 +111,11 @@ export function PopupApp() {
         {webmode ? (
           <div className="flex flex-col gap-1.5">
             <button className="wys-btn wys-btn-primary h-11 text-[14px]" disabled={!input} onClick={openWeb}>
-              Open in Google AI Mode <External size={15} />
+              Open in {webName} <External size={15} />
             </button>
             <span className="px-1 text-[11px] leading-[15px] text-ink-2">
-              Your default is Google AI Mode: opens google.com in a new tab, no key needed, not saved to history. Add a key in Settings to get answers inside
-              the panel.
+              Your default is {webName}: opens {webModeSite(variant)} in a new tab, no key needed, not saved to history
+              {variant === 'claude' ? '; you press send there' : ''}. Add a key in Settings to get answers inside the panel.
             </span>
           </div>
         ) : (
@@ -123,16 +126,16 @@ export function PopupApp() {
               </button>
               <span className="px-1 text-[11px] leading-[15px] text-ink-2">
                 {settings && !providerReady(settings)
-                  ? 'No key or model set yet. The panel will ask you to set one up, or use Google AI Mode below (no key).'
+                  ? `No key or model set yet. The panel will ask you to set one up, or use ${webName} below (no key).`
                   : `${settings ? `Uses ${providerRunLabel(settings.defaultProvider, settings)}` : 'Uses your configured provider'} · answer and sources appear in the panel · saved to history`}
               </span>
             </div>
             <div className="flex flex-col gap-1.5">
               <button className="wys-btn h-11 text-[14px]" disabled={!input} onClick={openWeb}>
-                Open in Google AI Mode <External size={15} />
+                Open in {webName} <External size={15} />
               </button>
               <span className="px-1 text-[11px] leading-[15px] text-ink-2">
-                Opens google.com in a new tab with your text · no API key needed · not saved to history
+                Opens {webModeSite(variant)} in a new tab with your text · no API key needed · not saved to history
               </span>
             </div>
           </>
@@ -159,7 +162,7 @@ export function PopupApp() {
             }}
           >
             <option value="panel">Check in the side panel</option>
-            <option value="webmode">Open Google AI Mode</option>
+            <option value="webmode">Open {webName}</option>
           </select>
         </div>
       </div>

@@ -15,7 +15,7 @@ export interface PendingFollowUp {
 
 /**
  * The model a follow-up goes to: the one that answered the check, while it is still set up; else
- * the provider checks use now. Null when nothing is set up (Google AI Mode is not a model we can ask).
+ * the provider checks use now. Null when nothing is set up (a web page is not a model we can ask).
  */
 export function followUpProvider(result: CheckResult, s: Settings): ProviderId | null {
   const own = LLM_PROVIDER_IDS.find((id) => id === result.provider.id);
