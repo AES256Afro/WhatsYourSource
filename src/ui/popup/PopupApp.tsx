@@ -4,8 +4,8 @@ import { enqueueJob } from '@/lib/jobs';
 import { openPanel } from '@/lib/panel';
 import type { CheckInput } from '@/lib/messaging/protocol';
 import { providerRunLabel } from '@/lib/providers/labels';
-import { webModeName, webModeSite } from '@/lib/webMode';
-import { openWebMode } from '@/lib/webTab';
+import { isChatVariant, webModeName, webModeSite, type WebModeVariant } from '@/lib/webMode';
+import { openWebFromPage } from '../webOpen';
 import { askLabel, availableAsks, DEFAULT_ASK, questionFor, type AskId } from '@/lib/pipeline/question';
 import { defaultAsk, providerReady } from '@/lib/storage/settings';
 import { useTargetSelection } from '../hooks/useTargetSelection';
@@ -16,7 +16,7 @@ import { External, Logo, Sliders, Sparkle } from '../components/Icons';
 import { Label } from '../components/common';
 
 export function PopupApp() {
-  const { settings, update, saveError } = useSettings();
+  const { settings, update, saveError, loadError } = useSettings();
   const [queueError, setQueueError] = useState<string | null>(null);
   const { tab, selection } = useTargetSelection();
   const shortcut = useShortcutLabel();
@@ -52,8 +52,11 @@ export function PopupApp() {
 
   const openWeb = () => {
     if (!input) return;
-    void openWebMode(input, variant, ask).then(() => window.close());
+    setQueueError(null);
+    void openWebFromPage(input, variant, ask, tab ?? undefined).then((r) => (r.ok ? window.close() : setQueueError(r.note)));
   };
+  // Without settings the defaults would send a claude.ai or Gemini user to Google; say so and wait.
+  const blocked = !input || !!loadError;
 
   return (
     <div className="flex w-[340px] flex-col bg-paper">
@@ -110,18 +113,17 @@ export function PopupApp() {
 
         {webmode ? (
           <div className="flex flex-col gap-1.5">
-            <button className="wys-btn wys-btn-primary h-11 text-[14px]" disabled={!input} onClick={openWeb}>
+            <button className="wys-btn wys-btn-primary h-11 text-[14px]" disabled={blocked} onClick={openWeb}>
               Open in {webName} <External size={15} />
             </button>
             <span className="px-1 text-[11px] leading-[15px] text-ink-2">
-              Your default is {webName}: opens {webModeSite(variant)} in a new tab, no key needed, not saved to history
-              {variant === 'claude' ? '; you press send there' : ''}. Add a key in Settings to get answers inside the panel.
+              Your default is {webName}. {webHint(variant)} Add a key in Settings to get answers inside the panel.
             </span>
           </div>
         ) : (
           <>
             <div className="flex flex-col gap-1.5">
-              <button className="wys-btn wys-btn-primary h-11 text-[14px]" disabled={!input} onClick={checkInPanel}>
+              <button className="wys-btn wys-btn-primary h-11 text-[14px]" disabled={blocked} onClick={checkInPanel}>
                 <Sparkle size={15} /> Check in side panel
               </button>
               <span className="px-1 text-[11px] leading-[15px] text-ink-2">
@@ -131,19 +133,17 @@ export function PopupApp() {
               </span>
             </div>
             <div className="flex flex-col gap-1.5">
-              <button className="wys-btn h-11 text-[14px]" disabled={!input} onClick={openWeb}>
+              <button className="wys-btn h-11 text-[14px]" disabled={blocked} onClick={openWeb}>
                 Open in {webName} <External size={15} />
               </button>
-              <span className="px-1 text-[11px] leading-[15px] text-ink-2">
-                Opens {webModeSite(variant)} in a new tab with your text · no API key needed · not saved to history
-              </span>
+              <span className="px-1 text-[11px] leading-[15px] text-ink-2">{webHint(variant)}</span>
             </div>
           </>
         )}
 
-        {(queueError || saveError) && (
+        {(queueError || saveError || loadError) && (
           <p role="alert" className="m-0 px-1 text-[12px] leading-4 text-bad wrap-anywhere">
-            {queueError ?? `Your change was not saved: ${saveError}`}
+            {queueError ?? (loadError ? `Settings could not be read: ${loadError}. Open the panel to try again.` : `Your change was not saved: ${saveError}`)}
           </p>
         )}
         <div className="h-px bg-line" />
@@ -168,4 +168,12 @@ export function PopupApp() {
       </div>
     </div>
   );
+}
+
+/** What a web check does with the text, for the line under its button. */
+function webHint(variant: WebModeVariant): string {
+  const parts = [`Opens ${webModeSite(variant)} in a new tab`, 'no key needed', "not saved to this extension's history"];
+  if (variant === 'claude') parts.push('the text goes in the link, so your browser history keeps it');
+  if (isChatVariant(variant)) parts.push('you press send there');
+  return `${parts.join(' · ')}.`;
 }

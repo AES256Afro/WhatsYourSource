@@ -4,7 +4,6 @@ import type { CheckErrorCode, RunError } from '@/lib/pipeline/runCheck';
 import type { ProviderId } from '@/lib/storage/settings';
 import { hostOf } from '@/lib/util/url';
 import { webModeName, type WebModeVariant } from '@/lib/webMode';
-import { openWebMode } from '@/lib/webTab';
 import { localServer } from '@/lib/providers/localModels';
 import { Alert, External, Refresh, Sliders } from './Icons';
 import { InputCard } from './InputCard';
@@ -47,10 +46,13 @@ export function ErrorView({
   onAllowHost,
   onNewCheck,
   webmodeVariant,
+  onWebMode,
 }: {
   input: CheckInput;
   error: RunError;
   webmodeVariant: WebModeVariant;
+  /** Opens a web check and reports how it went (App's status line). */
+  onWebMode: (input: CheckInput) => Promise<void>;
   onRetry: () => void;
   /** Opens Settings, scrolled to the provider that failed when known. */
   onSettings: (provider?: ProviderId) => void;
@@ -120,7 +122,7 @@ export function ErrorView({
           <Sliders size={15} /> Open Settings
         </button>
       </div>
-      <button type="button" className="wys-btn" onClick={() => void openWebMode(input, webmodeVariant)}>
+      <button type="button" className="wys-btn" onClick={() => void onWebMode(input)}>
         Open in {webModeName(webmodeVariant)} instead <External size={14} />
       </button>
     </div>

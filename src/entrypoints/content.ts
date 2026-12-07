@@ -164,7 +164,7 @@ export default defineContentScript({
         const top = selectionTop(range);
         if (top === document || top === document.documentElement || top === document.body) return hideChip();
         if (!likelyLongEnough(range)) return hideChip();
-        if (!chip.show(selectionEndRect(sel, range), settings.askName)) {
+        if (!chip.show(selectionEndRect(sel, range), settings.askName, settings.trigger === 'webmode')) {
           shownFor = null; // a hint: nothing to send
           return;
         }
@@ -542,7 +542,7 @@ function createChip(binding: () => string | null, onClick: () => void) {
 
   const api = {
     /** False when the page draws the chip faded, filtered or zoomed: it is shown as a hint that sends nothing. */
-    show(rect: DOMRect, askName = ''): boolean {
+    show(rect: DOMRect, askName = '', opensTab = false): boolean {
       const { btn, host, ask, label, kbd, watch, io } = built ?? build();
       attach(host);
       shown = true;
@@ -554,11 +554,13 @@ function createChip(binding: () => string | null, onClick: () => void) {
         kbd.style.display = 'none';
         btn.setAttribute('aria-label', 'Check source is not available on this page. Right-click the selection to check it.');
       } else {
-        label.textContent = 'Check source';
+        // In web mode the click opens another site in a new tab; the arrow says so, as on the panel's buttons.
+        label.textContent = opensTab ? 'Check source ↗' : 'Check source';
         setKbd(binding());
         // The chip says what it will ask when that is not the ordinary fact-check.
         ask.textContent = askName ? `· ${askName}` : '';
-        btn.setAttribute('aria-label', askName ? `Check source of selected text (${askName})` : 'Check source of selected text');
+        const where = opensTab ? ' in a new tab' : '';
+        btn.setAttribute('aria-label', askName ? `Check source of selected text${where} (${askName})` : `Check source of selected text${where}`);
       }
       const w = btn.offsetWidth || 180;
       const h = btn.offsetHeight || 32;
