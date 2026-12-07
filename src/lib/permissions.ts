@@ -32,6 +32,18 @@ export async function requestOrigin(url: string): Promise<boolean> {
   }
 }
 
+/** Gives back one optional origin; true when it is no longer granted. */
+export async function removeOrigin(url: string): Promise<boolean> {
+  const p = originPattern(url);
+  if (!p) return false;
+  try {
+    await browser.permissions.remove({ origins: [p] });
+  } catch {
+    /* reported through the re-read below */
+  }
+  return !(await hasOrigin(url));
+}
+
 export async function hasAllUrls(): Promise<boolean> {
   try {
     return await browser.permissions.contains({ origins: ['<all_urls>'] });

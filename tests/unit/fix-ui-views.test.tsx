@@ -87,7 +87,9 @@ describe('C1-02 / B1-02: Export HTML includes follow-ups asked since the saved c
     const { saveCheck, appendFollowUp } = await import('@/lib/history/db');
     await saveCheck(result('d1'));
     const { DetailView } = await import('@/ui/components/DetailView');
-    await act(async () => root.render(<DetailView id="d1" onRecheck={() => undefined} onDeleted={() => undefined} webmodeVariant="ai-mode" />));
+    await act(async () =>
+      root.render(<DetailView id="d1" onRecheck={() => undefined} onDeleted={() => undefined} webmodeVariant="ai-mode" onWebMode={async () => undefined} />),
+    );
     await wait();
     const fu: FollowUp = {
       id: 'f',

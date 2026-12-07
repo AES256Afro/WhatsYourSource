@@ -25,6 +25,7 @@ export function DetailView({
   otherAsks,
   onDeleted,
   webmodeVariant,
+  onWebMode,
   settings,
   onSettings,
 }: {
@@ -34,6 +35,7 @@ export function DetailView({
   otherAsks?: (input: CheckInput) => Ask[];
   onDeleted: () => void;
   webmodeVariant: WebModeVariant;
+  onWebMode: (input: CheckInput) => Promise<void>;
   /** With settings, the saved check takes follow-up questions. */
   settings?: Settings;
   onSettings?: () => void;
@@ -164,6 +166,7 @@ export function DetailView({
             <ResultView
               result={check.result}
               webmodeVariant={webmodeVariant}
+              onWebMode={onWebMode}
               onRecheck={() => onRecheck(check.result.input)}
               otherAsks={otherAsks?.(check.result.input)}
               note={note}

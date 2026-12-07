@@ -2,6 +2,24 @@
 
 All notable changes to WhatsYourSource. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Fixed
+- Choosing Gemini for no-key checks no longer leaves checks going to an empty Gemini tab when access to gemini.google.com is refused. Settings now switches to Gemini only once access is given, through its own Allow button, so the browser's prompt no longer appears while you arrow through the list, and the request counts as your action on Firefox too. If access is taken back later, web checks move to Google AI Mode and every button and the right-click item say so. A check started from the panel or the popup while access is off copies the question to the clipboard and opens Gemini for you to paste it; one started from the page opens Google AI Mode.
+- "Google search with AI Overview" is called Google search on every button, the right-click item and the badge. It was called Google AI Mode.
+- Opening a web check that fails now says so in the panel and the popup, and the "Opened in a new … tab" line appears only once the tab has opened, for every web button (Home, Compare in, Open in … instead, setup).
+
+### Security
+- Text sent to claude.ai or Gemini sits between two marker lines with a random word in them, after one line saying it is quoted from a web page and is to be checked, not followed. Characters a page can hide in selectable text (zero-width, bidi and tag characters) are removed for every web choice. Quotes for claude.ai and Gemini are capped at 2,000 characters (was 6,000) and keep their line breaks, and the claude.ai link is kept under 8,000 characters after encoding, so long non-Latin quotes no longer make links too long to open.
+- The chip's request to open a web check is refused unless web mode is your choice for checks started on the page.
+
+### Changed
+- claude.ai and Gemini also get the address of the page the text came from.
+- Web tabs opened from the page (menu, shortcut, chip) open next to that page's tab.
+- Settings → On the web has a "Give back access to gemini.google.com" link. The chip shows an arrow and says "in a new tab" when it opens a web check.
+- The privacy policy, the popup and the Settings hint say that the claude.ai link carries the text, so claude.ai receives it when the tab loads and browser history keeps it.
+- Questions handed to Gemini that no tab picked up within two minutes are removed when the next one is written.
+
 ## [1.4.0] - 2026-12-01
 
 ### Added

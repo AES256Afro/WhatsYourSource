@@ -3,13 +3,12 @@ import type { CheckResult, TimelineEvent } from '@/lib/pipeline/schema';
 import { localStamp, resultToTsvRow, TABLE_HEADINGS_TSV } from '@/lib/history/row';
 import type { ProviderId, Settings } from '@/lib/storage/settings';
 import { webModeName, type WebModeVariant } from '@/lib/webMode';
-import { openWebMode } from '@/lib/webTab';
 import { ClaimList } from './ClaimList';
 import { EvidencePanel, FactCheckBanner, localeDate, WhatWasSent } from './EvidencePanel';
 import { savePageUrl } from '@/lib/lookups/wayback';
 import { requestOrigin } from '@/lib/permissions';
 import { Cite, Count, Label, ProviderBadge, TextAction, formatUsd, timeAgo } from './common';
-import { isDirectQuestion } from '@/lib/messaging/protocol';
+import { isDirectQuestion, type CheckInput } from '@/lib/messaging/protocol';
 import { askLabel, normalizeAsk, questionFor, type Ask } from '@/lib/pipeline/question';
 import { Check, Copy, External, Logo, Refresh } from './Icons';
 import { InputCard } from './InputCard';
@@ -40,6 +39,7 @@ export function ResultView({
   snapshotNote,
   embedded,
   webmodeVariant,
+  onWebMode,
   searchTool,
   secondOpinions,
   onSecondOpinion,
@@ -64,6 +64,8 @@ export function ResultView({
   embedded?: boolean;
   /** Where "Compare in …" opens (settings.webmodeVariant). */
   webmodeVariant: WebModeVariant;
+  /** Opens a web check and reports how it went (App's status line). */
+  onWebMode: (input: CheckInput) => Promise<void>;
   /** Name of the local model's search tool, for the transparency block. */
   searchTool?: string;
   /** Other configured providers that could give a second opinion on the same input. */
@@ -120,7 +122,7 @@ export function ResultView({
   // Retrieved by the provider's search, not merely written by the model.
   const originalRetrieved = !!o?.sourceId && result.sources.some((s) => s.id === o.sourceId && s.verified);
   const compare = (
-    <TextAction onClick={() => void openWebMode(result.input, webmodeVariant)}>
+    <TextAction onClick={() => void onWebMode(result.input)}>
       Compare in {webModeName(webmodeVariant)} <span aria-hidden="true">↗</span>
     </TextAction>
   );

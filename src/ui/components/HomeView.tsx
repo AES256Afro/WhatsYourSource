@@ -41,7 +41,6 @@ export function HomeView({
 }) {
   const { tab, selection } = useTargetSelection(true);
   const [pasted, setPasted] = useState('');
-  const [openedNote, setOpenedNote] = useState(false);
   const shortcut = useShortcutLabel();
   // Arriving here (New check, Finish setup, Escape) must not drop keyboard focus on <body>.
   const landing = useRef<HTMLElement>(null);
@@ -132,21 +131,15 @@ export function HomeView({
   /** With web mode as the default, every check leaves for a new tab; say so instead of changing nothing. */
   const run = (bare: CheckInput) => {
     const input = { ...bare, ask };
-    if (webmode) {
-      onWebMode(input);
-      setOpenedNote(true);
-      setTimeout(() => setOpenedNote(false), 4000);
-    } else onCheck(input);
+    if (webmode) onWebMode(input);
+    else onCheck(input);
   };
 
   /** A question asked directly: the question is both the text and the ask, whatever the picker shows. */
   const askModel = (text: string) => {
     const input: CheckInput = { kind: 'text', text, pageUrl: '', pageTitle: '', question: true, ask: { id: 'custom', custom: text } };
-    if (webmode) {
-      onWebMode(input);
-      setOpenedNote(true);
-      setTimeout(() => setOpenedNote(false), 4000);
-    } else onCheck(input);
+    if (webmode) onWebMode(input);
+    else onCheck(input);
   };
 
   const submitPasted = () => {
@@ -165,11 +158,6 @@ export function HomeView({
         <span className="grow" />
         <TextAction onClick={onSettings}>{ready ? 'Change' : 'Set up'}</TextAction>
       </div>
-      {openedNote && (
-        <p role="status" className="m-0 rounded-lg bg-accent-soft px-3 py-2 text-[12px] text-accent">
-          Opened in a new {webName} tab{settings.webmodeVariant === 'claude' || settings.webmodeVariant === 'gemini' ? '. Press send there.' : '.'}
-        </p>
-      )}
 
       <div ref={pickerRef} className="flex flex-col gap-1.5">
         <Label>Question</Label>

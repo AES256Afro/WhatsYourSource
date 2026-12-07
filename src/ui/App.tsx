@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { webModeName } from '@/lib/webMode';
-import { openWebMode as openWebTab } from '@/lib/webTab';
+import { openWebFromPage } from './webOpen';
 import { askLabel, availableAsks, DEFAULT_ASK, normalizeAsk, type Ask, type AskId } from '@/lib/pipeline/question';
 import { onJob, takeJob, type Job } from '@/lib/jobs';
 import type { CheckInput } from '@/lib/messaging/protocol';
@@ -53,15 +53,23 @@ export function App() {
     settingsRef.current = settings;
   }, [settings]);
 
-  const openWebMode = useCallback((input: CheckInput) => {
-    void openWebTab(input, settingsRef.current?.webmodeVariant ?? 'ai-mode', settingsRef.current ? defaultAsk(settingsRef.current) : undefined);
+  // What the last web check did ("Opened in a new claude.ai tab", or why it could not), shown above every view.
+  const [webNote, setWebNote] = useState<{ ok: boolean; note: string } | null>(null);
+  const openWebMode = useCallback(async (input: CheckInput) => {
+    const s = settingsRef.current;
+    setWebNote(await openWebFromPage(input, s?.webmodeVariant ?? 'ai-mode', s ? defaultAsk(s) : undefined));
   }, []);
+  useEffect(() => {
+    if (!webNote?.ok) return;
+    const t = setTimeout(() => setWebNote(null), 8000);
+    return () => clearTimeout(t);
+  }, [webNote]);
 
   const { phase, start, cancel, clearSetup, busy } = useCheckRun({
     settings: () => settingsRef.current,
     // Each transition of the run moves the panel to the matching view (the user may navigate away in between).
     onPhase: (p) => setView(p.phase === 'setup' ? 'settings' : p.phase === 'idle' ? 'home' : p.phase),
-    openWebMode,
+    openWebMode: (input) => void openWebMode(input),
     onOnboarded: () => void update((cur) => ({ ...cur, onboarded: true })),
     onSaved: () => setHistoryTick((t) => t + 1),
   });
@@ -180,6 +188,7 @@ export function App() {
             onSettings={() => openSettings()}
             onNewCheck={() => setView('home')}
             webmodeVariant={settings.webmodeVariant}
+            onWebMode={openWebMode}
             searchTool={settings.providers.openaiCompat.searchTool !== 'none' ? settings.providers.openaiCompat.searchTool : undefined}
             saved={phase.save.status === 'saved'}
             saveError={phase.save.status === 'failed' ? phase.save.message : null}
@@ -199,6 +208,7 @@ export function App() {
             onNewCheck={() => setView('home')}
             onSettings={openSettings}
             webmodeVariant={settings.webmodeVariant}
+            onWebMode={openWebMode}
             onAllowHost={
               phase.error.code === 'image-permission' && phase.input.kind === 'image'
                 ? async () => {
@@ -233,7 +243,7 @@ export function App() {
                       Check now with {providerRunLabel(readyProvider, settings)}
                     </button>
                   ) : (
-                    <button className="wys-btn wys-btn-primary grow" onClick={() => openWebMode(needsSetup)}>
+                    <button className="wys-btn wys-btn-primary grow" onClick={() => void openWebMode(needsSetup)}>
                       Open in {webModeName(settings.webmodeVariant)} <External size={13} />
                     </button>
                   )}
@@ -256,6 +266,7 @@ export function App() {
             onRecheck={(input) => void start({ ...input, ask: input.ask ?? DEFAULT_ASK })}
             otherAsks={(input) => otherAsks(input.ask, settings)}
             webmodeVariant={settings.webmodeVariant}
+            onWebMode={openWebMode}
             settings={settings}
             onSettings={() => openSettings()}
             onDeleted={() => {
@@ -269,7 +280,7 @@ export function App() {
           <HomeView
             settings={settings}
             onCheck={(i) => void start(i)}
-            onWebMode={openWebMode}
+            onWebMode={(input) => void openWebMode(input)}
             onSettings={() => openSettings()}
             onAskChange={(patch) => void update((cur) => ({ ...cur, ask: { ...cur.ask, ...patch } }))}
             picked={homeAsk}
@@ -292,6 +303,11 @@ export function App() {
         checking={running}
       />
       {saveError && <SettingsSaveError error={saveError} onDismiss={dismissSaveError} />}
+      {webNote && (
+        <p role="status" className={`m-0 px-3.5 py-2 text-[12px] ${webNote.ok ? 'bg-accent-soft text-accent' : 'bg-bad-soft text-bad'}`}>
+          {webNote.note}
+        </p>
+      )}
       <div className="min-h-0 grow overflow-y-auto">
         <ErrorBoundary key={view} onReset={() => setView('home')}>
           <Suspense fallback={loading}>{body}</Suspense>

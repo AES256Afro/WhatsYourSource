@@ -11,12 +11,13 @@ import {
   pageTriggerTarget,
   repairPublicMirror,
   serveSettingsMessage,
+  updateSettings,
   type Settings,
 } from '@/lib/storage/settings';
 import { createSettingsRecord, readMenusBuiltFrom, writeMenusBuiltFrom } from '@/lib/storage/settingsStore';
 import { PUBLIC_KEY, SHORTCUT_KEY } from '@/lib/storage/publicSettings';
-import { GEMINI_ORIGIN, webModeName } from '@/lib/webMode';
-import { claimWebPrompt, openWebMode } from '@/lib/webTab';
+import { webModeName } from '@/lib/webMode';
+import { claimWebPrompt, openWebMode, syncGeminiAccess } from '@/lib/webTab';
 import { pickFrameSelection, sameSelection } from '@/lib/messaging/selectionTrust';
 import { askForMenu, MENU_SELECTION_WEB, menuItems, parseMenuId, savedQuestionsChanged } from '@/lib/menus';
 import type { AskId } from '@/lib/pipeline/question';
@@ -57,26 +58,18 @@ export default defineBackground(() => {
 
   const webMenuTitle = () => `Open selection in ${webModeName(settings.webmodeVariant)}`;
 
-  /**
-   * The Gemini filler (entrypoints/gemini-fill.ts) runs only while the user has granted gemini.google.com;
-   * it is registered here rather than in the manifest so the site stays an optional permission.
-   */
-  const GEMINI_SCRIPT_ID = 'wys-gemini-fill';
-  async function syncGeminiScript(): Promise<void> {
-    const granted = await browser.permissions.contains({ origins: [GEMINI_ORIGIN] });
-    const registered = (await browser.scripting.getRegisteredContentScripts({ ids: [GEMINI_SCRIPT_ID] })).length > 0;
-    if (granted && !registered) {
-      await browser.scripting.registerContentScripts([
-        { id: GEMINI_SCRIPT_ID, matches: ['https://gemini.google.com/app*'], js: ['/gemini-fill.js'], runAt: 'document_idle' },
-      ]);
-    } else if (!granted && registered) {
-      await browser.scripting.unregisterContentScripts({ ids: [GEMINI_SCRIPT_ID] });
-    }
+  /** Access to gemini.google.com was refused or taken back while Gemini was the web choice. */
+  async function leaveGemini(): Promise<void> {
+    if ((await loadSettingsWithoutSecrets()).webmodeVariant !== 'gemini') return;
+    await updateSettings((s) => (s.webmodeVariant === 'gemini' ? { ...s, webmodeVariant: 'ai-mode' } : s));
   }
-  const syncGemini = () => void syncGeminiScript().catch((e: unknown) => console.warn('[wys] gemini script', e));
+  const syncGemini = () => void syncGeminiAccess(leaveGemini).catch((e: unknown) => console.warn('[wys] gemini access', e));
   syncGemini();
   browser.permissions.onAdded.addListener(syncGemini);
   browser.permissions.onRemoved.addListener(syncGemini);
+
+  /** A web check from the background, next to the tab it came from. */
+  const openWeb = (input: CheckInput, tab?: MaybeTab) => openWebMode(input, settings.webmodeVariant, defaultAsk(settings), { sourceTab: tab });
 
   // onInstalled and onStartup can both fire in one worker start (an update applied at launch); the
   // second removeAll must wait for the first chain or the creates interleave into duplicate ids.
@@ -169,7 +162,7 @@ export default defineBackground(() => {
       if (!ask) return;
       const input: CheckInput = { ...(resolve ? await resolve() : quick), ask };
       if (settings.defaultProvider === 'webmode') {
-        await openWebMode(input, settings.webmodeVariant, defaultAsk(settings));
+        await openWeb(input, tab);
         return;
       }
       surface ??= openPanel(tab); // the stale copy said web mode; a late panel is better than a lost check
@@ -192,7 +185,7 @@ export default defineBackground(() => {
       // Re-read first: right after the worker wakes, the in-memory copy may still be the defaults.
       void loadSettingsWithoutSecrets()
         .then(adopt, () => undefined)
-        .then(() => openWebMode({ kind: 'text', text, pageUrl, pageTitle }, settings.webmodeVariant, defaultAsk(settings)))
+        .then(() => openWeb({ kind: 'text', text, pageUrl, pageTitle }, tab))
         .catch((e: unknown) => console.warn('[wys] could not open the web check', e));
       return;
     }
@@ -256,7 +249,7 @@ export default defineBackground(() => {
     void (async () => {
       adopt(await loadSettingsWithoutSecrets());
       if (settings.defaultProvider === 'webmode') {
-        await openWebMode(input, settings.webmodeVariant, defaultAsk(settings));
+        await openWeb(input);
         return;
       }
       const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
@@ -288,7 +281,7 @@ export default defineBackground(() => {
         ? { kind: 'text', text: sel.text, pageUrl: sel.pageUrl, pageTitle: sel.pageTitle, surrounding: sel.surrounding }
         : { kind: 'page', url: pageUrl, title: sel.pageTitle || activeTab?.title || '' };
       if (target === 'webmode') {
-        await openWebMode(input, settings.webmodeVariant, defaultAsk(settings));
+        await openWeb(input, activeTab);
       } else {
         await enqueueJob(input, activeTab?.id, activeTab?.windowId, { incognito: activeTab?.incognito, surface: (await surface) ?? undefined });
       }
@@ -339,7 +332,9 @@ export default defineBackground(() => {
         void loadSettingsWithoutSecrets()
           .then((fresh) => {
             adopt(fresh);
-            return openWebMode(msg.input, settings.webmodeVariant, defaultAsk(settings));
+            // The chip sends this only when the user made web mode the page trigger; a page that forges it otherwise gets nothing.
+            if (pageTriggerTarget(settings) !== 'webmode') throw new Error('Web mode is not the page trigger');
+            return openWeb(msg.input, sender.tab);
           })
           .then(
             () => sendResponse({ ok: true }),
