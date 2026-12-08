@@ -5,6 +5,7 @@ import type { CheckInput, SelectionInfo, TextInput } from './protocol';
  * Size limits and clamps for page-derived input. Kept zod-free so the always-on content script can
  * import them without pulling the schema library into every page.
  */
+
 /** Inline (`data:`) images too big to carry in a job are replaced by this; the screenshot path locates the element. */
 export const INLINE_IMAGE_SENTINEL = 'inline:oversize';
 export const MAX_INLINE_IMAGE_URL = 1_500_000;

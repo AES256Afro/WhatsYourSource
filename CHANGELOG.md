@@ -28,6 +28,12 @@ All notable changes to WhatsYourSource. The format follows [Keep a Changelog](ht
 - Settings → On the web has a "Give back access to gemini.google.com" link. The chip shows an arrow and says "in a new tab" when it opens a web check.
 - The privacy policy, the popup and the Settings hint say that the claude.ai link carries the text, so claude.ai receives it when the tab loads and browser history keeps it.
 - Questions handed to Gemini that no tab picked up within two minutes are removed when the next one is written.
+- The manifest description says checks also work with no key: "Your AI key, a local model or no key."
+- The page-copy setting says what the copy holds: what the page showed you, signed-in content included. It stays on the device and is never saved in private windows.
+- History's empty screen says which checks are saved: those run with a key or a local model, not those opened on the web.
+- Onboarding, the privacy policy and the README say a check starts when you start one or ask a question; there is no Check button.
+- Status lines, copy notices and the Markdown and HTML exports use plain punctuation in place of dashes.
+- The permission notes, the store listing and the Chrome store form now list every right-click item, the Gemini question in session storage, the Gemini fill script, gemini.google.com among the optional sites and the no-key route in the single-purpose statement. The storage justification no longer says API keys are in extension storage (they have been in IndexedDB since 1.3.1).
 
 ## [1.4.0] - 2026-12-01
 

@@ -160,7 +160,10 @@ export function SettingsView({
             >
               {(id) => <Toggle checked disabled labelledBy={id} />}
             </Row>
-            <Row label="Save a copy of the page with each check" hint="Stays on this device.">
+            <Row
+              label="Save a copy of the page with each check"
+              hint="Stays on this device and is never sent. The copy holds what the page showed you, signed-in content included. Never saved in private windows."
+            >
               {(id) => (
                 <Toggle
                   checked={settings.privacy.snapshots}

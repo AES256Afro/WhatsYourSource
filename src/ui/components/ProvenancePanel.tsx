@@ -66,7 +66,7 @@ export function ProvenancePanel({
           </div>
         )}
         <span className="text-[11px] leading-[15px] text-ink-2">
-          Missing credentials don’t mean the image is fake — most platforms strip metadata on upload.
+          Missing credentials don’t mean the image is fake: most platforms strip metadata on upload.
         </span>
       </div>
       <div className="flex flex-col gap-1.5">

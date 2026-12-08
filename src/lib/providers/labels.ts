@@ -6,6 +6,7 @@ import { webModeName } from '../webMode';
  * Names and labels of the providers, apart from the providers themselves: the popup shows a label and
  * must not load every provider implementation to do it.
  */
+
 /**
  * Servers that speak the OpenAI chat API. `local` ones run on this machine; `jsonMode` marks hosted
  * APIs known to honour `response_format: json_object` (local servers vary, so they get the fenced

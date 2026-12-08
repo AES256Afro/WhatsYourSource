@@ -201,7 +201,6 @@ export async function getCheck(id: string): Promise<StoredCheck | undefined> {
   return c ? upgradeStoredCheck(c) : undefined;
 }
 
-/** Rows written by older builds may lack fields added since; fill them so views never dereference undefined. */
 /** Rows written before the result carried a provider id only have the label; guess the id from it. */
 function providerIdFromLabel(label: string): ProviderId {
   if (/gemini|google/i.test(label)) return 'gemini';
@@ -209,6 +208,7 @@ function providerIdFromLabel(label: string): ProviderId {
   return 'openai-compat';
 }
 
+/** Rows written by older builds may lack fields added since; fill them so views never dereference undefined. */
 export function upgradeStoredCheck(c: StoredCheck): StoredCheck {
   const legacy = c as StoredCheck & { provider?: string };
   if (!c.providerLabel && legacy.provider) c = { ...c, providerLabel: legacy.provider };
@@ -310,18 +310,19 @@ export async function storageStats(): Promise<{ checks: number; snapshots: numbe
   }
   return { checks, snapshots, snapshotBytes };
 }
-/**
- * Drop the oldest snapshots (never the results) until snapshot storage fits under the cap.
- * IndexedDB auto-commits a transaction the moment control leaves it, so the cursor pass below only
- * collects ids; every other read and write happens afterwards in its own transaction. (fake-indexeddb
- * does not enforce this, so a unit test cannot catch an interleaved await; keep the passes separate.)
- */
+
 /**
  * Runs one at a time (two panels can finish checks together): a pass that read the total before the
  * other pass deleted anything would otherwise evict the same excess a second time.
  */
 let capRun: Promise<unknown> = Promise.resolve();
 
+/**
+ * Drop the oldest snapshots (never the results) until snapshot storage fits under the cap.
+ * IndexedDB auto-commits a transaction the moment control leaves it, so the cursor pass below only
+ * collects ids; every other read and write happens afterwards in its own transaction. (fake-indexeddb
+ * does not enforce this, so a unit test cannot catch an interleaved await; keep the passes separate.)
+ */
 export function enforceSnapshotCap(maxBytes: number): Promise<number> {
   const run = capRun.then(() => capPass(maxBytes));
   capRun = run.catch(() => undefined);

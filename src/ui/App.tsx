@@ -236,7 +236,7 @@ export function App() {
                   <Sliders size={15} /> Pick how to check sources
                 </span>
                 <span className="text-ink-2">
-                  Add a Gemini API key below (free), or open this check in {webModeName(settings.webmodeVariant)} instead — no key needed.
+                  Add a Gemini API key below (free), or open this check in {webModeName(settings.webmodeVariant)} instead. No key needed.
                 </span>
                 <div className="flex gap-2">
                   {readyProvider ? (

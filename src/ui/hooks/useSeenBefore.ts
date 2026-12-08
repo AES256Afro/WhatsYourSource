@@ -7,10 +7,6 @@ import type { CheckResult } from '@/lib/pipeline/schema';
 const SAME_IMAGE = 10;
 
 /**
- * An earlier check of the same image, by perceptual hash: the fingerprint is computed on the device
- * for every image check, so a photo seen under a new caption is recognised without any network call.
- */
-/**
  * A hash two images can be matched on, or null. A missing hash (none computed, or a blank or
  * one-colour image, which has no usable fingerprint) and the all-zero hash older builds stored for
  * such images match nothing: every blank image would otherwise be "the same picture".
@@ -19,6 +15,10 @@ export function usableHash(h: string | null | undefined): string | null {
   return typeof h === 'string' && h && !/^0+$/.test(h) ? h : null;
 }
 
+/**
+ * An earlier check of the same image, by perceptual hash: the fingerprint is computed on the device
+ * for every image check, so a photo seen under a new caption is recognised without any network call.
+ */
 export function useSeenBefore(result: CheckResult): Pick<StoredCheck, 'id' | 'createdAt' | 'verdictLabel'> | null {
   const [hit, setHit] = useState<Pick<StoredCheck, 'id' | 'createdAt' | 'verdictLabel'> | null>(null);
   const phash = result.input.kind === 'image' ? usableHash(result.provenance?.phash) : null;

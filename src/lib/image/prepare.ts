@@ -48,8 +48,8 @@ async function prepareImage(input: ImageInput, tabId: number | undefined, status
     needsAccessHost = err.noAccessHost;
     status(
       needsAccessHost
-        ? `No access to ${needsAccessHost} — using a screenshot of the image instead`
-        : 'Direct download blocked — using a screenshot of the image instead',
+        ? `No access to ${needsAccessHost}, so using a screenshot of the image instead`
+        : 'Direct download blocked, so using a screenshot of the image instead',
     );
     try {
       img = await screenshotImage(tabId, input.srcUrl);
