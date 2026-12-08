@@ -101,7 +101,7 @@ describe('history db', () => {
     const big = 'x'.repeat(10_000);
     const ids: string[] = [];
     for (let i = 0; i < 4; i++) {
-      const c = await saveCheck(fakeResult({ createdAt: 1000 + i }), { url: 'u', title: 't', html: big, capturedAt: 1 });
+      const c = await saveCheck(fakeResult({ createdAt: 1000 + i }), { url: 'u', title: 't', html: big, capturedAt: 1000 + i });
       ids.push(c.id);
     }
     const before = await storageStats();
@@ -113,6 +113,60 @@ describe('history db', () => {
     expect(after.checks).toBe(4);
     expect((await getCheck(ids[0]!))?.hasSnapshot).toBe(false);
     expect((await getCheck(ids[3]!))?.hasSnapshot).toBe(true);
+  });
+});
+
+describe('S5-C24 / S5-C22: what a history row keeps', () => {
+  it('drops the raw model reply and a large inline image, keeping small ones', async () => {
+    const big = `data:image/png;base64,${'A'.repeat(100_000)}`;
+    const small = 'data:image/png;base64,AAAA';
+    const image = (srcUrl: string) => ({ kind: 'image' as const, srcUrl, pageUrl: 'https://a.example/', pageTitle: 'A' });
+    const a = await saveCheck(fakeResult({ rawText: 'long reply', input: image(big) }));
+    const b = await saveCheck(fakeResult({ input: image(small) }));
+    const ra = (await getCheck(a.id))!.result;
+    expect(ra.rawText).toBe('');
+    expect(ra.input.kind === 'image' && ra.input.srcUrl).toBe('inline:oversize');
+    const rb = (await getCheck(b.id))!.result;
+    expect(rb.input.kind === 'image' && rb.input.srcUrl).toBe(small);
+  });
+});
+
+describe('S3-O11: database version 3', () => {
+  it('indexes the snapshots a version 2 database already holds, so the cap can evict them', async () => {
+    resetDbForTests();
+    globalThis.indexedDB = new IDBFactory();
+    // A version 2 database as 1.4.0 left it: two checks with snapshots, no capture-time index.
+    await new Promise<void>((resolve, reject) => {
+      const req = indexedDB.open('whatsyoursource', 2);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        db.createObjectStore('checks', { keyPath: 'id' }).createIndex('by-created', 'createdAt');
+        db.createObjectStore('snapshots', { keyPath: 'checkId' }).createIndex('by-bytes', 'bytes');
+        const tx = req.transaction!;
+        for (const [id, at] of [
+          ['old', 1],
+          ['new', 2],
+        ] as const) {
+          tx.objectStore('checks').put({
+            ...fakeResult({ id, createdAt: at }),
+            id,
+            createdAt: at,
+            hasSnapshot: true,
+            note: '',
+            result: fakeResult({ id, createdAt: at }),
+          });
+          tx.objectStore('snapshots').put({ checkId: id, url: 'u', title: 't', html: 'x'.repeat(1000), capturedAt: at, bytes: 1000 });
+        }
+      };
+      req.onsuccess = () => {
+        req.result.close();
+        resolve();
+      };
+      req.onerror = () => reject(new Error(String(req.error)));
+    });
+    expect(await enforceSnapshotCap(1000)).toBe(1);
+    expect(await getSnapshot('old')).toBeUndefined();
+    expect(await getSnapshot('new')).toBeDefined();
   });
 });
 

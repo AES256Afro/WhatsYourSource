@@ -5,6 +5,11 @@ All notable changes to WhatsYourSource. The format follows [Keep a Changelog](ht
 ## [Unreleased]
 
 ### Fixed
+- History in a Firefox private window says it can't be shown there, instead of looking empty.
+- History rows no longer keep the model's raw reply (about 16 KB each, never read) or an inline image over 2 KB (up to 1.5 MB each, outside the saved-page limit). Re-check finds such an image on the page again.
+- Freeing space for saved pages reads only the saved-page index, not every check in History. The history database moves to version 3 to add that index.
+- A PNG or WebP made of many empty chunks no longer takes many times its size in memory while it is read for provenance; reading stops after 20,000 chunks.
+- History and Settings no longer redraw many times a second while a check is streaming.
 - A saved page in History no longer takes Tab focus: its links came before Re-check, Export and Delete, and Escape stopped working inside it. A "Move keyboard focus into the saved page" button goes in on purpose.
 - Links inside text (Undo, Always ask, Get a key, the Wayback lines, cited follow-up sources) are underlined, not told apart by colour alone.
 - The primary button's hover colour in dark mode is darker, so its white text reads at 6.5:1 (was 4.16:1). The chip's keyboard focus ring is dark blue inside light blue, visible on light and dark pages (was 1.9:1 on white).
@@ -29,6 +34,7 @@ All notable changes to WhatsYourSource. The format follows [Keep a Changelog](ht
 - The chip's request to open a web check is refused unless web mode is your choice for checks started on the page.
 
 ### Changed
+- `docs/FIREFOX_CHECKLIST.md`: a manual pass for Firefox before an AMO upload (first run, Gemini access, chip, menu, image access, handoffs, private window, History, popup).
 - Settings → On the web → Longest quote sets how much selected text goes to claude.ai or Gemini: 2,000 characters (default), 4,000 or 6,000. claude.ai still shortens a quote that would make its link longer than 8,000 characters.
 - claude.ai and Gemini also get the address of the page the text came from.
 - Web tabs opened from the page (menu, shortcut, chip) open next to that page's tab.

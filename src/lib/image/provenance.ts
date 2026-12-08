@@ -192,8 +192,14 @@ export function aiHints(fields: Record<string, string>): string[] {
  * `caBX` chunk, WebP in a `C2PA` chunk, HEIF/AVIF in a `jumb`/`uuid` box. Verification is a later step.
  */
 export function detectC2PA(b: Uint8Array, mime: string): boolean {
-  if (mime === 'image/png') return pngChunks(b).some((c) => c.type === 'caBX');
-  if (mime === 'image/webp') return riffChunks(b).some((c) => c === 'C2PA');
+  if (mime === 'image/png') {
+    for (const c of pngChunks(b)) if (c.type === 'caBX') return true;
+    return false;
+  }
+  if (mime === 'image/webp') {
+    for (const c of riffChunks(b)) if (c === 'C2PA') return true;
+    return false;
+  }
   if (mime === 'image/jpeg') {
     let i = 2;
     while (i + 4 < b.length && b[i] === 0xff) {
@@ -217,19 +223,23 @@ export function detectC2PA(b: Uint8Array, mime: string): boolean {
   return indexOfAscii(b, 'c2pa.manifest') !== -1 || (indexOfAscii(b, 'jumb') !== -1 && indexOfAscii(b, 'c2pa') !== -1);
 }
 
-export function pngChunks(b: Uint8Array): { type: string; data: Uint8Array }[] {
-  const out: { type: string; data: Uint8Array }[] = [];
-  if (b.length < 8) return out;
+/**
+ * More chunks than any real image carries. A file of empty chunks costs 12 bytes each, so without a
+ * bound a 24 MB file is two million entries.
+ */
+const MAX_CHUNKS = 20_000;
+
+/** The chunks one at a time, so nothing is held for chunks already passed. */
+export function* pngChunks(b: Uint8Array): Generator<{ type: string; data: Uint8Array }> {
+  if (b.length < 8) return;
   let i = 8;
-  while (i + 8 <= b.length) {
+  for (let n = 0; n < MAX_CHUNKS && i + 8 <= b.length; n++) {
     const len = ((b[i]! << 24) | (b[i + 1]! << 16) | (b[i + 2]! << 8) | b[i + 3]!) >>> 0;
     const type = String.fromCharCode(b[i + 4]!, b[i + 5]!, b[i + 6]!, b[i + 7]!);
-    const data = b.subarray(i + 8, Math.min(b.length, i + 8 + len));
-    out.push({ type, data });
-    if (type === 'IEND') break;
+    yield { type, data: b.subarray(i + 8, Math.min(b.length, i + 8 + len)) };
+    if (type === 'IEND') return;
     i += 12 + len;
   }
-  return out;
 }
 
 /** tEXt / iTXt chunks (uncompressed) as [keyword, text]. This is where Stable Diffusion writes its "parameters". */
@@ -257,17 +267,15 @@ export function pngTextChunks(b: Uint8Array): [string, string][] {
   return out;
 }
 
-function riffChunks(b: Uint8Array): string[] {
-  const out: string[] = [];
-  if (b.length < 12) return out;
+function* riffChunks(b: Uint8Array): Generator<string> {
+  if (b.length < 12) return;
   let i = 12;
-  while (i + 8 <= b.length) {
+  for (let n = 0; n < MAX_CHUNKS && i + 8 <= b.length; n++) {
     const type = String.fromCharCode(b[i]!, b[i + 1]!, b[i + 2]!, b[i + 3]!);
     const len = (b[i + 4]! | (b[i + 5]! << 8) | (b[i + 6]! << 16) | (b[i + 7]! << 24)) >>> 0;
-    out.push(type);
+    yield type;
     i += 8 + len + (len & 1);
   }
-  return out;
 }
 
 function indexOfAscii(b: Uint8Array, s: string): number {

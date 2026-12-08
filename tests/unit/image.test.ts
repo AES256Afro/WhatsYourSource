@@ -35,7 +35,7 @@ describe('PNG chunks and AI hints', () => {
       ['tEXt', new Uint8Array([...ascii('parameters'), 0, ...ascii('a cat\nSteps: 20, Sampler: Euler, CFG scale: 7, Seed: 1')])],
       ['IEND', new Uint8Array(0)],
     ]);
-    const chunks = pngChunks(png).map((c) => c.type);
+    const chunks = [...pngChunks(png)].map((c) => c.type);
     expect(chunks).toEqual(['IHDR', 'tEXt', 'IEND']);
     const text = pngTextChunks(png);
     expect(text[0]?.[0]).toBe('parameters');
@@ -97,5 +97,18 @@ describe('provenance summary', () => {
     expect(s).toContain('10x20 image/jpeg');
     expect(s).toContain('no C2PA');
     expect(s).toContain('no EXIF');
+  });
+});
+
+describe('S5-C25: PNG parsing is bounded', () => {
+  it('stops after a fixed number of chunks on a file of empty chunks', () => {
+    const n = 200_000;
+    const png = new Uint8Array(8 + n * 12);
+    png.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    for (let k = 0; k < n; k++) png.set([0, 0, 0, 0, 0x74, 0x45, 0x58, 0x74], 8 + k * 12); // empty tEXt
+    let count = 0;
+    for (const _ of pngChunks(png)) count++;
+    expect(count).toBe(20_000);
+    expect(detectC2PA(png, 'image/png')).toBe(false);
   });
 });
