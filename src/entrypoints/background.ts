@@ -40,7 +40,7 @@ export default defineBackground(() => {
   const adopt = (s: Settings) => {
     settings = s;
   };
-  void loadSettingsWithoutSecrets().then(adopt, (e: unknown) => console.warn('[wys] settings unreadable', e));
+  const initialLoad = loadSettingsWithoutSecrets().then(adopt, (e: unknown) => console.warn('[wys] settings unreadable', e));
   // Every save rewrites the public mirror in storage.local; that change (which also wakes this worker)
   // is the signal to reload from the database. The mirror's content is never trusted: a page can
   // write it too, which only costs a reload, and it is put back to what the database says.
@@ -59,14 +59,20 @@ export default defineBackground(() => {
   const webMenuTitle = () => `Open selection in ${webModeName(settings.webmodeVariant)}`;
 
   /** Access to gemini.google.com was refused or taken back while Gemini was the web choice. */
-  async function leaveGemini(): Promise<void> {
-    if ((await loadSettingsWithoutSecrets()).webmodeVariant !== 'gemini') return;
+  async function leaveGemini(current: Settings): Promise<void> {
+    if (current.webmodeVariant !== 'gemini') return;
     await updateSettings((s) => (s.webmodeVariant === 'gemini' ? { ...s, webmodeVariant: 'ai-mode' } : s));
   }
-  const syncGemini = () => void syncGeminiAccess(leaveGemini).catch((e: unknown) => console.warn('[wys] gemini access', e));
-  syncGemini();
-  browser.permissions.onAdded.addListener(syncGemini);
-  browser.permissions.onRemoved.addListener(syncGemini);
+  const syncGemini = (startup: boolean) =>
+    void syncGeminiAccess(async () => {
+      // At startup, reuse the first load: a second database read here could run a settings
+      // migration late, after other code has started using the database.
+      if (startup) await initialLoad;
+      await leaveGemini(startup ? settings : await loadSettingsWithoutSecrets());
+    }).catch((e: unknown) => console.warn('[wys] gemini access', e));
+  syncGemini(true);
+  browser.permissions.onAdded.addListener(() => syncGemini(false));
+  browser.permissions.onRemoved.addListener(() => syncGemini(false));
 
   /** A web check from the background, next to the tab it came from. */
   const openWeb = (input: CheckInput, tab?: MaybeTab) => openWebMode(input, settings.webmodeVariant, defaultAsk(settings), { sourceTab: tab });
