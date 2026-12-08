@@ -345,6 +345,11 @@ function writeMirror(s: Settings, rev: number): Promise<void> {
  * and serves its own database) instead. In Chrome this is never true for our pages.
  */
 function viaBackground(): boolean {
+  return inPrivateExtensionPage();
+}
+
+/** An extension page in a Firefox private window, with its own empty in-memory IndexedDB. */
+export function inPrivateExtensionPage(): boolean {
   try {
     return (browser.extension as { inIncognitoContext?: boolean } | undefined)?.inIncognitoContext === true;
   } catch {

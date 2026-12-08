@@ -1,5 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { askLabel, normalizeAsk } from '../pipeline/question';
+import { INLINE_IMAGE_SENTINEL } from '../messaging/limits';
 import type { CheckInput } from '../messaging/protocol';
 import type { ProviderId } from '../storage/settings';
 import type { CheckResult, FollowUp, VerdictKind } from '../pipeline/schema';
@@ -45,13 +46,13 @@ export type SnapshotInput = Omit<StoredSnapshot, 'checkId' | 'bytes'>;
 
 interface WysDB extends DBSchema {
   checks: { key: string; value: StoredCheck; indexes: { 'by-created': number } };
-  snapshots: { key: string; value: StoredSnapshot; indexes: { 'by-bytes': number } };
+  snapshots: { key: string; value: StoredSnapshot; indexes: { 'by-bytes': number; 'by-captured': number } };
 }
 
 let dbPromise: Promise<IDBPDatabase<WysDB>> | null = null;
 
 function getDb(): Promise<IDBPDatabase<WysDB>> {
-  dbPromise ??= openDB<WysDB>('whatsyoursource', 2, {
+  dbPromise ??= openDB<WysDB>('whatsyoursource', 3, {
     upgrade(db, oldVersion, _newVersion, tx) {
       if (oldVersion < 1) {
         const checks = db.createObjectStore('checks', { keyPath: 'id' });
@@ -61,6 +62,10 @@ function getDb(): Promise<IDBPDatabase<WysDB>> {
       if (oldVersion < 2) {
         // Byte totals come from this index's keys, so the stats never deserialise a snapshot.
         tx.objectStore('snapshots').createIndex('by-bytes', 'bytes');
+      }
+      if (oldVersion < 3) {
+        // The cap finds the oldest snapshots from this index's keys instead of reading every check row.
+        tx.objectStore('snapshots').createIndex('by-captured', 'capturedAt');
       }
     },
   }).catch((e: unknown) => {
@@ -104,7 +109,7 @@ export async function saveCheck(result: CheckResult, snapshot?: SnapshotInput | 
     model: result.provider.model,
     hasSnapshot: !!snapshot,
     note: '',
-    result,
+    result: forHistory(result),
   };
   try {
     const tx = db.transaction(['checks', 'snapshots'], 'readwrite');
@@ -122,6 +127,21 @@ export async function saveCheck(result: CheckResult, snapshot?: SnapshotInput | 
     await db.put('checks', bare);
     return bare;
   }
+}
+
+/** Inline (`data:`) image addresses longer than this are not kept in a history row. */
+const MAX_STORED_INLINE_IMAGE = 2048;
+
+/**
+ * The result as a history row keeps it. The model's raw reply is never read back, and an inline image
+ * can be over a megabyte held outside the snapshot cap and stats; Re-check finds the image on the page
+ * again through the sentinel, as for an image too large to hand over.
+ */
+function forHistory(result: CheckResult): CheckResult {
+  const { input } = result;
+  if (input.kind === 'image' && input.srcUrl.startsWith('data:') && input.srcUrl.length > MAX_STORED_INLINE_IMAGE)
+    return { ...result, rawText: '', input: { ...input, srcUrl: INLINE_IMAGE_SENTINEL } };
+  return { ...result, rawText: '' };
 }
 
 /** A write refused for lack of space (the error itself, or the transaction it aborted). */
@@ -335,11 +355,11 @@ async function capPass(maxBytes: number): Promise<number> {
   if (snapshotBytes <= maxBytes) return 0;
   let excess = snapshotBytes - maxBytes;
 
-  // Pass 1: candidate ids, oldest first (one transaction, no foreign awaits).
+  // Pass 1: snapshot ids, oldest capture first, from index keys only (one transaction, no foreign awaits).
   const candidates: string[] = [];
-  let cursor = await db.transaction('checks').store.index('by-created').openCursor(null, 'next');
+  let cursor = await db.transaction('snapshots').store.index('by-captured').openKeyCursor(null, 'next');
   while (cursor) {
-    if (cursor.value.hasSnapshot) candidates.push(cursor.value.id);
+    candidates.push(cursor.primaryKey);
     cursor = await cursor.continue();
   }
 

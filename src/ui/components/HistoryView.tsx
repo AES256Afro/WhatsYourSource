@@ -8,6 +8,7 @@ import type { CheckInput } from '@/lib/messaging/protocol';
 import { Label } from './common';
 import { HistoryRow } from './HistoryRow';
 import { Camera } from './Icons';
+import { inPrivateExtensionPage } from '@/lib/storage/settings';
 
 type KindFilter = CheckInput['kind'] | 'all';
 const PAGE = 100;
@@ -25,6 +26,7 @@ export function HistoryView({ onOpen, refreshKey }: { onOpen: (id: string) => vo
   const [stats, setStats] = useState<{ checks: number; snapshotBytes: number } | null>(null);
   const [tick, setTick] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
+  const [privateWindow] = useState(inPrivateExtensionPage);
   useEffect(() => {
     heading.current?.focus();
   }, []);
@@ -166,7 +168,11 @@ export function HistoryView({ onOpen, refreshKey }: { onOpen: (id: string) => vo
           </button>
         </div>
 
-        {loadError && items === null ? (
+        {privateWindow ? (
+          <div className="rounded-xl border border-dashed border-line-strong p-4 text-center text-[13px] text-ink-2">
+            History is kept in your regular windows and can’t be shown in a private window. Checks made here are not saved.
+          </div>
+        ) : loadError && items === null ? (
           <div role="alert" className="flex items-center gap-2 text-[13px] text-bad">
             <span className="grow">{loadError}</span>
             <button className="wys-btn h-8 px-3 text-[12px]" onClick={() => setTick((t) => t + 1)}>

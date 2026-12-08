@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, memo, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { webModeName } from '@/lib/webMode';
 import { openWebFromPage } from './webOpen';
 import { askLabel, availableAsks, DEFAULT_ASK, normalizeAsk, type Ask, type AskId } from '@/lib/pipeline/question';
@@ -17,8 +17,9 @@ import { ResultView } from './components/ResultView';
 import { TopBar } from './components/TopBar';
 
 // Views a cold start does not need load on first use, keeping the panel's first paint small.
-const SettingsView = lazy(() => import('./components/SettingsView').then((m) => ({ default: m.SettingsView })));
-const HistoryView = lazy(() => import('./components/HistoryView').then((m) => ({ default: m.HistoryView })));
+// memo: a streaming check re-renders App every 40 ms, and these two have nothing to do with it.
+const SettingsView = memo(lazy(() => import('./components/SettingsView').then((m) => ({ default: m.SettingsView }))));
+const HistoryView = memo(lazy(() => import('./components/HistoryView').then((m) => ({ default: m.HistoryView }))));
 const DetailView = lazy(() => import('./components/DetailView').then((m) => ({ default: m.DetailView })));
 const Onboarding = lazy(() => import('./components/Onboarding').then((m) => ({ default: m.Onboarding })));
 const loading = <div className="p-4 text-[13px] text-ink-2">Loading…</div>;
@@ -91,10 +92,10 @@ export function App() {
     return off;
   }, [ready, start]);
 
-  const openDetail = (id: string) => {
+  const openDetail = useCallback((id: string) => {
     setDetailId(id);
     setView('detail');
-  };
+  }, []);
   const openSettings = (provider?: ProviderId) => {
     setFocusProvider(provider);
     setView('settings');
