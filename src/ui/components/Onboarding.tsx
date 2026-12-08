@@ -258,17 +258,17 @@ export function Onboarding({
           </div>
           {privacyOpen ? (
             <div className="wys-card flex flex-col px-3">
-              <Row label="Send text or images only when I press Check" hint="Always">
+              <Row label="Send text or images only when I start a check" hint="Always">
                 {(id) => <Toggle checked disabled labelledBy={id} />}
               </Row>
-              <Row label="Save a copy of the page with each check (local only)">
+              <Row label="Save a copy of the page with each check (stays on this device, includes signed-in content)">
                 {(id) => <Toggle checked={snapshots} onChange={setSnapshots} labelledBy={id} />}
               </Row>
               <Row label="Show the floating “Check source” chip on selection">{(id) => <Toggle checked={chip} onChange={setChip} labelledBy={id} />}</Row>
             </div>
           ) : (
             <p className="m-0 text-[12px] leading-4 text-ink-2">
-              Nothing is sent until you press Check. Page copies for history: {snapshots ? 'on' : 'off'}. Floating chip: {chip ? 'on' : 'off'}.
+              Nothing is sent until you start a check. Page copies for history: {snapshots ? 'on' : 'off'}. Floating chip: {chip ? 'on' : 'off'}.
             </p>
           )}
         </div>

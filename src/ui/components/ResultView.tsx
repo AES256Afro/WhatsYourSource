@@ -100,11 +100,11 @@ export function ResultView({
     setTimeout(() => setCopyNote(null), ms);
   };
   // Plain text only, and no NUL characters (some applications stop reading a paste at the first one).
-  const copy = () => copyText(toMarkdown(result, thread.items).replaceAll('\0', ''), 'Copied as Markdown', 'Couldn’t copy — select the text instead', 2500);
+  const copy = () => copyText(toMarkdown(result, thread.items).replaceAll('\0', ''), 'Copied as Markdown', 'Couldn’t copy. Select the text instead', 2500);
   // One tab-separated row, in the columns of the History export: paste it under the last row of a
   // sheet in Excel, Google Sheets or Numbers to add this check to a log you already keep.
-  const copyRow = () => copyText(resultToTsvRow(result, note ?? ''), 'Row copied — paste it under the last row of your sheet', 'Couldn’t copy the row');
-  const copyHeadings = () => copyText(TABLE_HEADINGS_TSV, 'Headings copied — paste them into row 1 of a new sheet', 'Couldn’t copy the headings');
+  const copyRow = () => copyText(resultToTsvRow(result, note ?? ''), 'Row copied. Paste it under the last row of your sheet', 'Couldn’t copy the row');
+  const copyHeadings = () => copyText(TABLE_HEADINGS_TSV, 'Headings copied. Paste them into row 1 of a new sheet', 'Couldn’t copy the headings');
   const usd = formatUsd(result.usage?.estUsd);
   const verdictRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -265,7 +265,7 @@ export function ResultView({
           <p className="m-0 text-[12px] leading-4 text-ink-2">
             {result.pageCapture.firstCaptured && result.pageCapture.archiveUrl ? (
               <>
-                Wayback Machine: first archived {localeDate(result.pageCapture.firstCaptured)} —{' '}
+                Wayback Machine: first archived {localeDate(result.pageCapture.firstCaptured)} ·{' '}
                 <a href={result.pageCapture.archiveUrl} target="_blank" rel="noopener noreferrer" className="font-medium no-underline">
                   view that copy ↗
                 </a>{' '}
@@ -419,7 +419,7 @@ function toMarkdown(r: CheckResult, followUps: FollowUp[] = r.followUps ?? []): 
         : r.input.kind === 'post'
           ? `Post on ${r.input.site}${r.input.author ? ` by ${r.input.author}` : ''}${r.input.permalink ? ` (${r.input.permalink})` : ''}:\n> ${r.input.text.replace(/\n/g, '\n> ')}`
           : `Page: ${r.input.url}`;
-  lines.push(`**${r.verdict.label}** (${r.verdict.confidence} confidence) — ${r.verdict.summary}`, '', subject, '');
+  lines.push(`**${r.verdict.label}** (${r.verdict.confidence} confidence): ${r.verdict.summary}`, '', subject, '');
   if (!direct) lines.push(`Question: ${questionFor(r.input.ask, r.input.kind)}`, '');
   lines.push(r.narrative, '');
   if (r.timeline?.length) {
@@ -429,27 +429,27 @@ function toMarkdown(r: CheckResult, followUps: FollowUp[] = r.followUps ?? []): 
   }
   if (r.factChecks?.length) {
     lines.push('**Already fact-checked**');
-    for (const f of r.factChecks.slice(0, 4)) lines.push(`- ${f.publisher}: ${f.rating}${f.reviewDate ? ` (${f.reviewDate.slice(0, 10)})` : ''} — ${f.url}`);
+    for (const f of r.factChecks.slice(0, 4)) lines.push(`- ${f.publisher}: ${f.rating}${f.reviewDate ? ` (${f.reviewDate.slice(0, 10)})` : ''} · ${f.url}`);
     lines.push('');
   }
   if (r.originalSource) {
     lines.push(
-      `**Likely original source:** ${r.originalSource.title}${r.originalSource.publisher ? ` — ${r.originalSource.publisher}` : ''}${r.originalSource.date ? ` (${r.originalSource.date})` : ''}${r.originalSource.url ? ` ${r.originalSource.url}` : ''}`,
+      `**Likely original source:** ${r.originalSource.title}${r.originalSource.publisher ? ` · ${r.originalSource.publisher}` : ''}${r.originalSource.date ? ` (${r.originalSource.date})` : ''}${r.originalSource.url ? ` ${r.originalSource.url}` : ''}`,
       '',
     );
   }
   if (r.claims.length) {
     lines.push('**Claims**');
-    for (const c of r.claims) lines.push(`- ${c.text} — ${c.status}${c.note ? `: ${c.note}` : ''}${c.sourceIds.length ? ` [${c.sourceIds.join(', ')}]` : ''}`);
+    for (const c of r.claims) lines.push(`- ${c.text} · ${c.status}${c.note ? `: ${c.note}` : ''}${c.sourceIds.length ? ` [${c.sourceIds.join(', ')}]` : ''}`);
     lines.push('');
   }
   if (r.sources.length) {
     lines.push('**Sources**');
     for (const s of r.sources) {
       // Grounding links are opaque redirects; the domain says more than the redirect URL does.
-      const where = !s.verified ? `${s.domain} (unverified)` : s.url.includes('grounding-api-redirect') ? `${s.domain} — ${s.url}` : s.url;
+      const where = !s.verified ? `${s.domain} (unverified)` : s.url.includes('grounding-api-redirect') ? `${s.domain} · ${s.url}` : s.url;
       const rating = ratingFor(r.credibility, s);
-      lines.push(`${s.id}. ${s.title} — ${where}${rating ? ` [Wikipedia: ${rating.statusLabel}]` : ''}`);
+      lines.push(`${s.id}. ${s.title} · ${where}${rating ? ` [Wikipedia: ${rating.statusLabel}]` : ''}`);
     }
     lines.push('');
   }

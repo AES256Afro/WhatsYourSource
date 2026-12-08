@@ -71,14 +71,14 @@ async function tabIsIncognito(tabId: number | undefined): Promise<boolean> {
   }
 }
 
+/** How long the claim-listing pass may take before the check goes ahead without it. */
+const CLAIMS_BUDGET_MS = 10_000;
+
 /**
  * Runs a check end to end: target decision, two-pass claim listing, lookups, image prep, the
  * provider loop with fallback, lookups folded into the result, history save. Every state write is
  * guarded by a run token so a superseded run can never overwrite the current one.
  */
-/** How long the claim-listing pass may take before the check goes ahead without it. */
-const CLAIMS_BUDGET_MS = 10_000;
-
 export function useCheckRun(deps: CheckRunDeps) {
   const [phase, setPhaseState] = useState<Phase>({ phase: 'idle', seq: 0 });
   const seq = useRef(0);

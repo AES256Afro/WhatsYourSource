@@ -251,7 +251,7 @@ export function HomeView({
               {shortcut ? (
                 <>
                   {' '}
-                  — or press <kbd className="rounded bg-surface-2 px-1 font-semibold text-ink">{shortcut}</kbd>
+                  or press <kbd className="rounded bg-surface-2 px-1 font-semibold text-ink">{shortcut}</kbd>
                 </>
               ) : null}
               .

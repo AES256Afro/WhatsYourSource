@@ -1,4 +1,4 @@
-# Chrome Web Store developer dashboard — every field, ready to paste (1.4.0)
+# Chrome Web Store developer dashboard: every field, ready to paste (1.4.0)
 
 Dashboard: https://chrome.google.com/webstore/devconsole → your item → **Package** → *Upload new package* for an update (**New item** the first time). Files come from the [v1.4.0 release](https://github.com/AES256Afro/WhatsYourSource/releases/tag/v1.4.0) and the `store/` folder of this repo. Work through the tabs in the order below; the dashboard will not let you submit until every tab shows a tick.
 
@@ -21,12 +21,12 @@ The dashboard reads the name, version (1.4.0), description and icon from the man
 | Field | Entry |
 |---|---|
 | **Title** | *(from the manifest)* WhatsYourSource |
-| **Summary** | *(from the manifest, 123 characters)* Fact-check, explain or build a timeline for highlighted text, images and posts, with sources. Your AI key or a local model. |
+| **Summary** | *(from the manifest, 131 characters)* Fact-check, explain or build a timeline for highlighted text, images and posts, with sources. Your AI key, a local model or no key. |
 | **Description** | *(paste the block below; 16,000-character limit, plain text with line breaks)* |
 | **Category** | Productivity → **Tools** |
 | **Language** | English |
 
-**Description — paste exactly this:**
+**Description: paste exactly this:**
 
 ```
 WhatsYourSource checks what you read online against sources. You pick the question, and the AI you chose searches the web and answers it with the links it read.
@@ -66,7 +66,7 @@ YOU CHOOSE THE AI
 You can set a default and a fallback, ask a second provider for a second opinion, and switch any time.
 
 YOUR HISTORY, ON YOUR DEVICE
-Every check is saved locally. Checks started from the right-click menu or the keyboard shortcut also keep a copy of the page as it was when you checked it, with your highlight marked. Search your history, add notes, re-check when sources change.
+Checks run with your key or a local model are saved on this device; checks opened on the web and checks from private windows are not. Checks started from the right-click menu or the keyboard shortcut also keep a copy of the page as it was when you checked it, with your highlight marked. Search your history, add notes, re-check when sources change.
 
 KEEP A LOG
 • Export your history as a spreadsheet (CSV): one row per check, with the title, topic, question, verdict, answer, timeline, sources and your note. It opens in Excel, Google Sheets and Numbers.
@@ -110,7 +110,7 @@ Open source (MIT): https://github.com/AES256Afro/WhatsYourSource
 ### Single purpose
 
 ```
-WhatsYourSource has one purpose: to check content the user explicitly selects (highlighted text, an image, a social post, a link or the current page) against sources: it sends the selection and the question the user chose (fact-check, explain, timeline, find the flaws, or their own) to the AI provider the user configured with the user's own key, and shows the answer, a verdict, the likely original source and the sources that were read. It does not read pages on its own, does not modify pages beyond its own selection chip, and collects no data for the developer.
+WhatsYourSource has one purpose: to check content the user explicitly selects (highlighted text, an image, a social post, a link or the current page) against sources: it sends the selection and the question the user chose (fact-check, explain, timeline, find the flaws, or their own) to the AI provider the user configured with the user's own key, and shows the answer, a verdict, the likely original source and the sources that were read; with no key, it opens the question instead in the web AI the user picked (Google AI Mode or AI Overview, claude.ai or Gemini) in a new tab. It does not read pages on its own, does not modify pages beyond its own selection chip, and collects no data for the developer.
 ```
 
 ### Permission justifications
@@ -123,7 +123,7 @@ Paste one per box; the dashboard lists exactly the permissions in the manifest.
 | **contextMenus** | Adds the right-click items "Fact-check", "Explain", "Summarize", "Timeline behind", "Find flaws and inaccuracies in", "Find more sources for" and the user's saved questions for the selection, the image, the post, the page or the linked page (plus your own question when you have written one), and "Open selection in …" naming the web page the user picked (Google AI Mode, claude.ai or Gemini). |
 | **scripting** | Injects a one-off script into the tab a check was started from, at the moment of the check, to produce the sanitised copy of the page that is saved locally with the result, and to read the selection on pages that were open before the extension was installed. Never runs without a user-initiated check on that tab. If the user picks the Gemini app for no-key checks and grants gemini.google.com, it also registers a small script on gemini.google.com/app that types the user's question into Gemini's message box when the extension opened that tab for a check; it never sends the message. |
 | **sidePanel** | The results, settings and history live in the side panel. |
-| **storage** | Settings and the user's own API keys (stored locally, never synced) and the hand-off of a pending check between the background worker and the side panel (storage.session). |
+| **storage** | storage.local: a small copy of the chip settings for the script on pages (the settings and the user's API keys themselves are in the extension's IndexedDB on this device, never synced). storage.session: the hand-off of a pending check between the background worker and the side panel, and the one-time question waiting for a Gemini tab (two minutes at most, spent on first use). |
 | **unlimitedStorage** | The local history keeps a copy of each checked page in IndexedDB; a few hundred checks with page copies exceed the default quota. The user sets the cap and can clear it. |
 | **Host permissions** (generativelanguage.googleapis.com, api.anthropic.com, api.openai.com, api.search.brave.com, api.tavily.com, factchecktools.googleapis.com, web.archive.org, localhost, 127.0.0.1) | Direct calls, with the user's own key, to the AI or search provider the user picked (Google Gemini, Anthropic, OpenAI, Brave Search, Tavily); the Google Fact Check Tools index for published fact-checks of the claim; the Wayback Machine for the first-archived date of the page and the original source; localhost / 127.0.0.1 for a local model server (Ollama, LM Studio). Each is contacted only during a check the user started, and only when that provider or lookup is configured. |
 | **<all_urls>** (optional host permission) and the content script on all sites | The content script is declared for all sites so the "Check source" chip can appear on any page; this is why the browser shows site access at install. It shows the chip when text is selected, answers "what is selected?" when the panel asks, and extracts the post under the cursor; it does not read or send page content on its own, modifies nothing on the page, and can be turned off globally or per site. The extension itself downloads a page or image file only from the page the user started the check on, or from a site the user allowed; the code checks the grant before each download. The optional permission is requested inside a click, with an explanation, for four cases: per site, gemini.google.com, when the user picks the Gemini app for no-key checks, so the question can be typed into it; per site, downloading an image the user right-clicked that is on another site than the page; all sites, letting a local model read the pages its own search returned; per site, a custom API endpoint or self-hosted search server the user typed. Without the grant the extension uses a screenshot of the image or search snippets. |
@@ -137,7 +137,7 @@ Paste one per box; the dashboard lists exactly the permissions in the manifest.
 
 ### Data usage
 
-**What user data do you plan to collect?** — owner's decision (2026-11-07): leave every box unticked.
+**What user data do you plan to collect?** Owner's decision (2026-11-07): leave every box unticked.
 
 The developer receives no data: there are no servers, no analytics, and the history stays on the device. Nothing is collected *by the developer*, which is what a visitor reads these boxes as, and the owner does not want the listing to suggest otherwise.
 
@@ -155,7 +155,7 @@ Known risk, so it is not a surprise later: Chrome's user-data policy counts "tra
 | User activity | ☐ |
 | Website content | ☐ |
 
-**Certifications** — tick all three:
+**Certifications:** tick all three:
 
 - ✅ I do not sell or transfer user data to third parties, outside of the approved use cases
 - ✅ I do not use or transfer user data for purposes that are unrelated to my item's single purpose
@@ -191,7 +191,7 @@ Known risk, so it is not a surprise later: Chrome's user-data policy counts "tra
 ## 6. If the dashboard shows a "Notes for reviewer" or test-instructions field
 
 ```
-The developer collects nothing: no servers, no analytics; settings, keys and history stay on the device. When the user picks a hosted AI provider, the text they selected is sent to that provider with the user's own key, as the privacy policy describes. No account is needed. To test a full check: Settings → Gemini (your key) → paste any free Google AI Studio key (https://aistudio.google.com/apikey), press Verify, then highlight text on any article and press the "Check source" chip or Alt+Shift+S. Without a key, choose "On the web (no key)" on the first-run screen: a check then opens Google AI Mode in a new tab (claude.ai or the Gemini app can be picked in Settings). The optional <all_urls> permission is only requested, inside a click: per site for an image on another site than the page, or all sites for a local model's page reader; without it the extension uses a screenshot or search snippets. Nothing is sent before the user presses Check; every result shows "What was sent, and to whom".
+The developer collects nothing: no servers, no analytics; settings, keys and history stay on the device. When the user picks a hosted AI provider, the text they selected is sent to that provider with the user's own key, as the privacy policy describes. No account is needed. To test a full check: Settings → Gemini (your key) → paste any free Google AI Studio key (https://aistudio.google.com/apikey), press Verify, then highlight text on any article and press the "Check source" chip or Alt+Shift+S. Without a key, choose "On the web (no key)" on the first-run screen: a check then opens Google AI Mode in a new tab (claude.ai or the Gemini app can be picked in Settings). The optional <all_urls> permission is only requested, inside a click: per site for an image on another site than the page or for gemini.google.com, or all sites for a local model's page reader; without it the extension uses a screenshot, search snippets, or the clipboard for Gemini. Nothing is sent before the user starts a check; every result shows "What was sent, and to whom".
 ```
 
 ---

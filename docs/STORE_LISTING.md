@@ -10,7 +10,7 @@ Copy and assets for the Chrome Web Store, Firefox Add-ons (AMO) and Microsoft Ed
 
 Chrome (≤132 characters), also used for Edge:
 
-> Fact-check, explain or build a timeline for highlighted text, images and posts, with sources. Your AI key or a local model.
+> Fact-check, explain or build a timeline for highlighted text, images and posts, with sources. Your AI key, a local model or no key.
 
 AMO summary (≤250 characters):
 
@@ -18,7 +18,7 @@ AMO summary (≤250 characters):
 
 ## Detailed description
 
-The text for every store is the block in `docs/CHROME_WEB_STORE_FORM.md` ("Description — paste exactly this"); AMO takes the same text.
+The text for every store is the block in `docs/CHROME_WEB_STORE_FORM.md` ("Description: paste exactly this"); AMO takes the same text.
 
 ## Category and tags
 
@@ -28,27 +28,27 @@ The text for every store is the block in `docs/CHROME_WEB_STORE_FORM.md` ("Descr
 
 ## Single-purpose statement (Chrome)
 
-WhatsYourSource has one purpose: to check the origin and reliability of content the user explicitly selects (text, an image, a post or the current page) by sending it to the AI provider the user configured and showing the sources found. It does not read pages on its own, does not modify pages beyond its own selection chip, and collects no data.
+WhatsYourSource has one purpose: to check the origin and reliability of content the user explicitly selects (text, an image, a post or the current page) by sending it to the AI provider the user configured and showing the sources found, or, with no key, by opening the question in a web AI (Google AI Mode or AI Overview, claude.ai, Gemini) in a new tab. It does not read pages on its own, does not modify pages beyond its own selection chip, and collects no data.
 
 ## Permission justifications (Chrome "Privacy practices" tab)
 
 See `docs/PERMISSIONS.md` for the full table. Short forms:
 
-- `contextMenus`: adds "Fact-check / Explain / Summarize / Timeline behind / Find flaws and inaccuracies in / Find more sources for" items and the user's saved questions for the selection, image, post, page or link to the right-click menu.
-- `storage` + `unlimitedStorage`: settings and API keys (local only, never synced); the local history of checks with page snapshots can exceed the default quota.
-- `activeTab` + `scripting`: read the current selection (in the frame the user right-clicked, or on pages opened before the extension was installed) and, when a check starts from the menu or shortcut, inject the script that makes the saved copy of the page and take a visible-area screenshot of that tab.
+- `contextMenus`: adds "Fact-check / Explain / Summarize / Timeline behind / Find flaws and inaccuracies in / Find more sources for" items, the user's saved questions and "Open selection in" the chosen web AI for the selection, image, post, page or link to the right-click menu.
+- `storage` + `unlimitedStorage`: a small copy of the chip settings for the script on pages, the hand-off of a started check to the side panel, and a one-time question for a Gemini tab (settings and API keys are in the extension's IndexedDB on this device, never synced); the local history of checks with page snapshots can exceed the default quota.
+- `activeTab` + `scripting`: read the current selection (in the frame the user right-clicked, or on pages opened before the extension was installed) and, when a check starts from the menu or shortcut, inject the script that makes the saved copy of the page and take a visible-area screenshot of that tab; while the user allows gemini.google.com, register the script that types the question into Gemini.
 - `sidePanel`: the results UI.
 - Host permissions for `generativelanguage.googleapis.com`, `api.anthropic.com`, `api.openai.com`, `api.search.brave.com`, `api.tavily.com`: direct calls to the provider the user picked, with the user's own key. `factchecktools.googleapis.com`, `web.archive.org`: the two optional evidence lookups (published fact-checks, first-archived dates). `localhost` / `127.0.0.1`: local models.
 - Content script on all sites: declared for all sites so the chip can appear on any page, which is why the browser shows site access at install.
-- Optional `<all_urls>` (requested in a click, with an explanation): per site, to download the file of an image on another site than the page; all sites, so a local model can read the pages its search found. The extension downloads a page or image file only from the page the check started on or from a site the user allowed; without that it uses a screenshot or search snippets.
+- Optional `<all_urls>` (requested in a click, with an explanation): per site, to download the file of an image on another site than the page; all sites, so a local model can read the pages its search found; gemini.google.com, so the question can be typed into Gemini. The extension downloads a page or image file only from the page the check started on or from a site the user allowed; without that it uses a screenshot or search snippets, and Gemini gets the question on the clipboard to paste.
 
-Data-use disclosures: the extension does not collect or transmit user data to the developer. Website content the user selects is sent to the third-party AI provider the user configured, using the user's own credentials, only when the user starts a check. Not sold, not used for unrelated purposes, not used for creditworthiness or lending.
+Data-use disclosures: the extension does not collect or transmit user data to the developer. Website content the user selects is sent to the third-party AI provider the user configured, using the user's own credentials, or opened in the web AI the user chose when no key is set, only when the user starts a check. Not sold, not used for unrelated purposes, not used for creditworthiness or lending.
 
 ## AMO specifics
 
 - License: MIT.
 - Source code: submit the repository tarball; build instructions in README (Node 22.12+, 24 or 26+, `npm ci`, `npm run build:firefox`, output in `.output/firefox-mv3`). The published zip is produced by `npm run zip:firefox`.
-- Data collection disclosure: `websiteContent` (required) — declared in the manifest. No other category.
+- Data collection disclosure: `websiteContent` (required), declared in the manifest. No other category.
 - Privacy policy URL: https://github.com/AES256Afro/WhatsYourSource/blob/main/docs/PRIVACY.md
 - Support URL: https://github.com/AES256Afro/WhatsYourSource/issues
 - Reviewer notes (`web-ext lint` reports 0 errors, 9 warnings, all from libraries or feature detection):
@@ -61,10 +61,10 @@ Data-use disclosures: the extension does not collect or transmit user data to th
 
 Generated at 1280×800 (Chrome, Edge) and reused for AMO by `npm run screenshots`. Each is three captures of the panel side by side, as it runs, on a plain background: no scene, no captions, no slogans.
 
-1. `01-fact-check.png` — the home screen with the question picker, a fact-check result, its claims and sources.
-2. `02-timeline.png` — Timeline picked, the check while it runs, the timeline answer.
+1. `01-fact-check.png`: the home screen with the question picker, a fact-check result, its claims and sources.
+2. `02-timeline.png`: Timeline picked, the check while it runs, the timeline answer.
 3. `03-ask-a-question.png`: a question typed into Ask a question on the home screen, its answer with sources, the history list.
-4. `04-image-and-saved-page.png` — an image check, what was read from the file on the device, a saved page.
+4. `04-image-and-saved-page.png`: an image check, what was read from the file on the device, a saved page.
 5. `05-settings.png`: the ways to check, the default question and your saved questions, the first-run screen.
 
 Promo images (Chrome): small tile 440×280 (`promo-440x280.png`), marquee 1400×560 (`promo-1400x560.png`): the icon and the name, nothing else.

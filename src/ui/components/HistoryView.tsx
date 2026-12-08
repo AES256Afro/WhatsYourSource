@@ -177,7 +177,9 @@ export function HistoryView({ onOpen, refreshKey }: { onOpen: (id: string) => vo
           <div className="text-[13px] text-ink-2">Loading…</div>
         ) : items.length === 0 ? (
           <div className="rounded-xl border border-dashed border-line-strong p-4 text-center text-[13px] text-ink-2">
-            {debouncedQuery || kind !== 'all' || withSnapshot ? 'Nothing matches.' : 'No checks yet. Highlight some text and press Check source.'}
+            {debouncedQuery || kind !== 'all' || withSnapshot
+              ? 'Nothing matches.'
+              : 'No saved checks yet. Checks you run with a key or local model appear here; checks opened on the web are not saved.'}
           </div>
         ) : (
           groups.map((g) => (

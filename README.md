@@ -2,14 +2,14 @@
 
 Browser extension (Chrome + Firefox, Manifest V3) that checks highlighted text, images and posts against sources, with the AI of your choice. You pick the question: **fact-check** it, **explain** it, build a **timeline**, **find the flaws**, or ask **your own**.
 
-- **Google AI (Gemini) with your own free key** — Google Search grounding, answers and sources inside the side panel. Default.
+- **Google AI (Gemini) with your own free key**: Google Search grounding, answers and sources inside the side panel. Default.
 - **On the web, no key**: hands your selection to Google AI Mode, claude.ai or the Gemini app in a new tab. On claude.ai and Gemini the question is filled in and you press send, so it runs on your own Claude or Google plan.
-- **Your own frontier model** — Claude, GPT or any OpenAI-compatible API key.
-- **A local model on your device** — Ollama / LM Studio (e.g. Qwen), paired with a search tool so it can find sources.
+- **Your own API key**: Anthropic (Claude), OpenAI (GPT) or any OpenAI-compatible service.
+- **A local model on your device**: Ollama / LM Studio (e.g. Qwen), paired with a search tool so it can find sources.
 
 Beside the AI, every check can also show **published fact-checks** (PolitiFact, Snopes, AFP, Full Fact and others via Google's Fact Check Tools index, free key), **Wayback Machine dates** for the page and the original source, and **outlet reputation** from Wikipedia's perennial-sources list (shipped offline). Type `wys <text or link>` in the address bar to check without leaving the keyboard.
 
-Every in-panel check is kept in a local history (with a saved copy of the page when it was started from the right-click menu or the shortcut). The history exports as a spreadsheet (CSV), and any result can be copied as one spreadsheet row. Nothing leaves the browser until you press **Check**.
+Every in-panel check is kept in a local history (with a saved copy of the page when it was started from the right-click menu or the shortcut); web checks and checks from private windows are not saved. The history exports as a spreadsheet (CSV), and any result can be copied as one spreadsheet row. Nothing leaves the browser until you start a check or ask a question.
 
 **What you can check:** highlighted text (floating chip, right-click, or `Alt+Shift+S`), an image (right-click → *Fact-check this image*; EXIF, Content Credentials and a perceptual hash are read on your device first), a social post (right-click anywhere in it → *Fact-check this post*), or the whole page. The right-click menu offers every question for whatever is under the cursor (fact-check, explain, summarize, timeline, find flaws and inaccuracies, find more sources, or one of up to eight questions you save in Settings), and every result has a box at the bottom for follow-up questions to the same model. You can also ask the model a question directly from the side panel's home screen, with nothing selected. Source links are shown without tracking parameters.
 
@@ -54,8 +54,8 @@ npm run build:all      # .output/chrome-mv3 and .output/firefox-mv3
 npm test               # unit tests (vitest)
 npm run test:e2e       # loads .output/chrome-mv3 into Chromium/Edge with Playwright and runs a mocked check end to end
 npm run preview        # side panel + popup in a plain browser tab against a fake browser API
-                       # (?scenario=fresh|home|popup|local|image) — handy for UI work without reloading the extension
-npm run lint           # ESLint (type-aware) · npm run format — Prettier
+                       # (?scenario=fresh|home|popup|local|image), handy for UI work without reloading the extension
+npm run lint           # ESLint (type-aware) · npm run format: Prettier
 npm run screenshots    # replaces store/*.png with plain captures of the panel (needs `npm run preview` running;
                        # store/ is left as it was if the run fails)
 npm run notices        # regenerates public/THIRD_PARTY_NOTICES.txt after a dependency change
@@ -88,7 +88,7 @@ tests/unit/        vitest
 
 ### Local model + private search
 
-A local model can't search by itself. The quickest private search backend is SearXNG in Docker: `docker/searxng/` has a ready `compose.yml` and a `settings.yml` with the JSON API enabled — set a `secret_key`, run `docker compose up -d` in that folder, then pick **SearXNG** with URL `http://localhost:8888` in the add-on's Local model card.
+A local model can't search by itself. The quickest private search backend is SearXNG in Docker: `docker/searxng/` has a ready `compose.yml` and a `settings.yml` with the JSON API enabled: set a `secret_key`, run `docker compose up -d` in that folder, then pick **SearXNG** with URL `http://localhost:8888` in the add-on's Local model card.
 
 ### Settings and keys
 

@@ -81,7 +81,7 @@ export const MAX_TOOL_CALLS = 12;
 const TOOL_LIMIT_REPLY = 'Tool call limit reached for this check. Answer now with what you have.';
 
 /** Shown while a local model answers without a search tool; the action is in Settings. */
-export const NO_SEARCH_TOOL_STATUS = 'No search tool configured — answering from the model alone. Pick one in Settings to get sources.';
+export const NO_SEARCH_TOOL_STATUS = 'No search tool configured, so the model answers without sources. Pick one in Settings to get sources.';
 
 /** Enough for the longest answer plus the JSON block; without it some servers stop mid-JSON and the result degrades. */
 const MAX_TOKENS = 4096;
@@ -149,7 +149,7 @@ export class OpenAICompatProvider implements LlmProvider {
 
     yield { type: 'status', message: `Asking ${this.label} (search via ${search.label})…` };
     if (this.cfg.tools === false) {
-      yield { type: 'status', message: 'Model has no tool calling — searching up front instead' };
+      yield { type: 'status', message: 'Model has no tool calling, so searching up front instead' };
       yield* this.presearch(req, userContent, search, signal);
       return;
     }
@@ -159,7 +159,7 @@ export class OpenAICompatProvider implements LlmProvider {
       const err = toProviderError(e);
       if (err.code === 'bad-request' && /tool/i.test(err.details ?? '')) {
         // The model doesn't do function calling: search once ourselves and hand the results over.
-        yield { type: 'status', message: 'Model has no tool calling — searching up front instead' };
+        yield { type: 'status', message: 'Model has no tool calling, so searching up front instead' };
         yield* this.presearch(req, userContent, search, signal);
         return;
       }

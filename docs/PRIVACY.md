@@ -1,6 +1,6 @@
-# WhatsYourSource — Privacy
+# WhatsYourSource: Privacy
 
-**Short version:** nothing leaves your browser until you press *Check*, and then only what you asked about goes to the AI provider *you* configured. The extension has no servers of its own and collects no telemetry.
+**Short version:** nothing leaves your browser until you start a check or ask a question, and then only what you asked about goes to the AI provider *you* configured or, with no key, to the web AI you chose, opened in a new tab. The extension has no servers of its own and collects no telemetry.
 
 ## What is sent, and to whom
 
@@ -39,8 +39,8 @@ The extension never sends data to any other party on its own. Links you click in
 
 ## What is stored, and where
 
-- **Settings and API keys** — the extension's own database (IndexedDB) on this device, which web pages and the script that runs in them cannot open. Never synced through your browser account. The script on pages gets a small copy of the chip settings only (whether the chip is on, the sites where it is off, whether a check opens the panel or Google, and the name of the default question), kept in `browser.storage.local`. Keys are only ever sent to the provider they belong to.
-- **History** — IndexedDB on this device: each result card and, if enabled, a sanitized copy of the page's main content plus a screenshot of the visible area at the time of the check. Snapshots are capped (default 200 MB; oldest removed first). You can delete single checks or clear everything from the History screen. Nothing in history leaves your device unless you export it.
+- **Settings and API keys:** the extension's own database (IndexedDB) on this device, which web pages and the script that runs in them cannot open. Never synced through your browser account. The script on pages gets a small copy of the chip settings only (whether the chip is on, the sites where it is off, whether a check opens the panel or the web, and the name of the default question), kept in `browser.storage.local`. Keys are only ever sent to the provider they belong to.
+- **History:** IndexedDB on this device: each result card and, if enabled, a sanitized copy of the page's main content plus a screenshot of the visible area at the time of the check. The copy holds what the page showed you, signed-in content included, and is never sent anywhere. Checks opened on the web and checks from private windows are not saved. Snapshots are capped (default 200 MB; oldest removed first). You can delete single checks or clear everything from the History screen. Nothing in history leaves your device unless you export it.
 - Saved pages are shown in a sandboxed frame with scripts blocked and images disabled by default; turning images on fetches them from their original hosts, which reveals your IP address to those hosts like normal browsing would.
 
 ## What the extension can see

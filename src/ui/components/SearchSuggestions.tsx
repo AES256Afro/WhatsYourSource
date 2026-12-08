@@ -1,11 +1,6 @@
 import { useMemo } from 'react';
 import { Label } from './common';
 
-/**
- * Gemini's grounding ToS asks that the Search Suggestions it returns are shown with the answer.
- * The HTML is Google's; we render it in a sandboxed frame so it can't touch the panel. Google's
- * markup is one horizontally scrolling row of chips, so the frame is one row tall and scrolls sideways.
- */
 /** Google's markup carries a script tag; the frame's CSP blocks it anyway, but silently is better than a console error per result. */
 function withoutScripts(html: string): string {
   const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -13,6 +8,11 @@ function withoutScripts(html: string): string {
   return doc.body.innerHTML;
 }
 
+/**
+ * Gemini's grounding ToS asks that the Search Suggestions it returns are shown with the answer.
+ * The HTML is Google's; we render it in a sandboxed frame so it can't touch the panel. Google's
+ * markup is one horizontally scrolling row of chips, so the frame is one row tall and scrolls sideways.
+ */
 export function SearchSuggestions({ html }: { html: string }) {
   const srcdoc = useMemo(
     () =>
