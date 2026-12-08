@@ -148,11 +148,12 @@ export function ResultView({
                   type="button"
                   className="wys-btn h-7 max-w-[220px] px-2 text-[12px]"
                   title={questionFor(a, result.input.kind)}
-                  aria-label={`Ask instead: ${questionFor(a, result.input.kind)}`}
                   onClick={() => onAsk(a)}
                 >
-                  {/* Saved questions are all "Your question"; their own words tell them apart. */}
+                  {/* Saved questions are all "Your question"; their own words tell them apart. The name starts
+                      with the visible words, so speech control can say what it sees. */}
                   <span className="truncate">{a.id === 'custom' && a.custom ? a.custom : askLabel(a)}</span>
+                  {a.id !== 'custom' && <span className="wys-sr-only">: {questionFor(a, result.input.kind)}</span>}
                 </button>
               ))}
             </div>
@@ -202,7 +203,7 @@ export function ResultView({
                     {result.originalCapture?.firstCaptured && result.originalCapture.archiveUrl && (
                       <>
                         {o.publisher || o.date ? ' · ' : ''}
-                        <a href={result.originalCapture.archiveUrl} target="_blank" rel="noopener noreferrer" className="no-underline">
+                        <a href={result.originalCapture.archiveUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
                           first archived {localeDate(result.originalCapture.firstCaptured)} ↗
                         </a>
                       </>
@@ -266,18 +267,18 @@ export function ResultView({
             {result.pageCapture.firstCaptured && result.pageCapture.archiveUrl ? (
               <>
                 Wayback Machine: first archived {localeDate(result.pageCapture.firstCaptured)} ·{' '}
-                <a href={result.pageCapture.archiveUrl} target="_blank" rel="noopener noreferrer" className="font-medium no-underline">
+                <a href={result.pageCapture.archiveUrl} target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-2">
                   view that copy ↗
                 </a>{' '}
                 ·{' '}
-                <a href={savePageUrl(result.pageCapture.url)} target="_blank" rel="noopener noreferrer" className="font-medium no-underline">
+                <a href={savePageUrl(result.pageCapture.url)} target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-2">
                   save today’s version ↗
                 </a>
               </>
             ) : (
               <>
                 The Wayback Machine has no copy of this page.{' '}
-                <a href={savePageUrl(result.pageCapture.url)} target="_blank" rel="noopener noreferrer" className="font-medium no-underline">
+                <a href={savePageUrl(result.pageCapture.url)} target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-2">
                   Save one now ↗
                 </a>
               </>
@@ -335,8 +336,8 @@ export function ResultView({
             )}
             {!copyNote && notSaved && <span className="font-medium">{notSaved}</span>}
             {saveError && (
-              <span className="font-semibold text-bad" title={saveError}>
-                Couldn’t save to history
+              <span className="text-bad">
+                <span className="font-semibold">Couldn’t save to history:</span> {saveError}
               </span>
             )}
           </span>

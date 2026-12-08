@@ -202,11 +202,11 @@ export function OpenAICompatCard({ settings, update }: { settings: Settings; upd
       {isLocal && (
         <span className="text-[11px] leading-[15px] text-ink-2">
           Download a model with{' '}
-          <a href="https://ollama.com/download" target="_blank" rel="noopener noreferrer" className="font-semibold no-underline">
+          <a href="https://ollama.com/download" target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">
             Ollama
           </a>{' '}
           or{' '}
-          <a href="https://lmstudio.ai" target="_blank" rel="noopener noreferrer" className="font-semibold no-underline">
+          <a href="https://lmstudio.ai" target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">
             LM Studio
           </a>
           , start its server, then press Verify. Ollama works as is; in LM Studio turn on “Enable CORS” in the server settings.

@@ -28,7 +28,11 @@ export function TopBar({
           <ArrowLeft size={18} />
         </button>
       ) : (
-        <button className="flex h-9 shrink-0 items-center gap-2 rounded-lg border-0 bg-transparent px-1 text-ink" onClick={onHome} aria-label="Home">
+        <button
+          className="flex h-9 shrink-0 items-center gap-2 rounded-lg border-0 bg-transparent px-1 text-ink"
+          onClick={onHome}
+          aria-label="WhatsYourSource home"
+        >
           <Logo size={22} className="shrink-0 text-accent" />
           <span className="text-[14px] font-semibold tracking-tight max-[379px]:hidden">WhatsYourSource</span>
         </button>

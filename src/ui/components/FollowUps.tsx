@@ -36,7 +36,7 @@ export function FollowUpList({ thread }: { thread: FollowUpThread }) {
             {f.sources.length > 0 && (
               <span className="flex flex-wrap gap-x-2.5 gap-y-0.5 text-[11px] leading-4 text-ink-2">
                 {f.sources.map((s) => (
-                  <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer" className="no-underline hover:underline" title={s.title}>
+                  <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2" title={s.title}>
                     {s.domain || s.title} ↗
                   </a>
                 ))}

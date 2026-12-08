@@ -206,8 +206,8 @@ export function HistoryView({ onOpen, refreshKey }: { onOpen: (id: string) => vo
           className="wys-btn h-8 px-3 text-[12px]"
           onClick={exportCsv}
           disabled={!items?.length}
-          title="One row per check, for Excel, Google Sheets or Numbers. Exports the checks that match the search and filter above."
           aria-label="Export the matching checks as a spreadsheet (CSV)"
+          aria-describedby="wys-export-note"
         >
           Spreadsheet
         </button>
@@ -215,14 +215,18 @@ export function HistoryView({ onOpen, refreshKey }: { onOpen: (id: string) => vo
           className="wys-btn h-8 px-3 text-[12px]"
           onClick={exportJson}
           disabled={!(stats?.checks ?? items?.length)}
-          title="Every saved check, with the text of its saved page, as one JSON file. Screenshots and settings are not included, and the file can’t be imported back yet."
           aria-label="Export all checks as JSON"
+          aria-describedby="wys-export-note"
         >
           Export all (JSON)
         </button>
         <button className="wys-btn h-8 px-3 text-[12px] text-bad" onClick={clearAll} disabled={!(stats?.checks ?? items?.length)}>
           Clear all
         </button>
+        <p id="wys-export-note" className="m-0 basis-full text-[11px] leading-4 text-ink-2">
+          Spreadsheet: one row per check shown above, for Excel, Google Sheets or Numbers. JSON: every saved check with the text of its saved page; no
+          screenshots or settings, and it can’t be imported back yet.
+        </p>
       </div>
     </div>
   );

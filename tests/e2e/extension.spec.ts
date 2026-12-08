@@ -1,5 +1,6 @@
 import path from 'node:path';
-import { chromium, expect, test as base, type BrowserContext, type Worker } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { chromium, expect, test as base, type BrowserContext, type Page, type Worker } from '@playwright/test';
 
 /**
  * Loads .output/chrome-mv3 into Chromium and exercises the real wiring:
@@ -450,4 +451,48 @@ test('on a page drawn through a filter the chip is a hint that sends nothing', a
   await expect.poll(() => chipPoint(page)).toBeNull();
   await page.waitForTimeout(800);
   expect(await seen()).toHaveLength(0);
+});
+
+/** Serious and critical WCAG 2 A/AA problems axe finds on the page as it is now, one line each. */
+async function axeProblems(page: Page): Promise<string[]> {
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  return violations
+    .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+    .map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.html.slice(0, 160)).join(' | ')}`);
+}
+
+test('Home, a result, History and Settings have no serious axe findings', async ({ context, sw, extensionId }) => {
+  const page = await context.newPage();
+  await page.goto('http://example.test/article');
+  const tabId = await sw.evaluate(async () => (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0]!.id!);
+
+  const panel = await context.newPage();
+  await panel.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  await expect(panel.getByRole('button', { name: 'Settings' })).toBeVisible();
+  expect(await axeProblems(panel), 'Home').toEqual([]);
+
+  await sw.evaluate(
+    async ({ tabId }) => {
+      await chrome.storage.session.set({
+        pendingJob: {
+          id: 'e2e-axe',
+          createdAt: Date.now(),
+          tabId,
+          input: { kind: 'text', text: 'the definition of insanity', pageUrl: 'http://example.test/article', pageTitle: 'Why we keep repeating ourselves' },
+        },
+      });
+    },
+    { tabId },
+  );
+  await expect(panel.getByText('Misattributed', { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(panel.getByText(/Saved/)).toBeVisible();
+  expect(await axeProblems(panel), 'result').toEqual([]);
+
+  await panel.getByRole('button', { name: 'History' }).click();
+  await expect(panel.getByRole('heading', { name: 'History' })).toBeVisible();
+  expect(await axeProblems(panel), 'History').toEqual([]);
+
+  await panel.getByRole('button', { name: 'Settings' }).click();
+  await expect(panel.getByText('Privacy', { exact: true })).toBeVisible();
+  expect(await axeProblems(panel), 'Settings').toEqual([]);
 });

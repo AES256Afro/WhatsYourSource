@@ -78,7 +78,9 @@ describe('C3-01 / B9-02: a failed history read is reported, with a retry', () =>
     await act(async () => root.render(<HistoryView onOpen={() => undefined} />));
     await wait();
     const btn = [...el.querySelectorAll('button')].find((b) => b.textContent === 'Export all (JSON)')!;
-    expect(btn.title).toMatch(/Screenshots.*not included/);
+    // S3-U11: said in visible text the button points to, not in a hover tooltip.
+    const note = el.querySelector(`#${btn.getAttribute('aria-describedby')}`);
+    expect(note?.textContent).toMatch(/no screenshots or settings/);
   });
 });
 
@@ -104,6 +106,26 @@ describe('C1-02 / B1-02: Export HTML includes follow-ups asked since the saved c
     await act(async () => btn.click());
     await wait();
     expect(G.downloads[0]).toContain('Who built it?');
+  });
+});
+
+describe('S3-U10: the saved page is out of the Tab order until entered', () => {
+  it('gives the frame tabIndex -1 and a button that moves focus into it', async () => {
+    const { saveCheck } = await import('@/lib/history/db');
+    await saveCheck(result('p1'), { url: 'https://a.example/', title: 't', html: '<p><a href="https://b.example/">x</a></p>', capturedAt: 1 });
+    const { DetailView } = await import('@/ui/components/DetailView');
+    await act(async () =>
+      root.render(<DetailView id="p1" onRecheck={() => undefined} onDeleted={() => undefined} webmodeVariant="ai-mode" onWebMode={async () => undefined} />),
+    );
+    await wait();
+    const tab = [...el.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((b) => b.textContent?.includes('Saved page'))!;
+    await act(async () => tab.click());
+    await wait();
+    const frame = el.querySelector<HTMLIFrameElement>('iframe[title="Saved page"]')!;
+    expect(frame.tabIndex).toBe(-1);
+    const enter = [...el.querySelectorAll('button')].find((b) => b.textContent === 'Move keyboard focus into the saved page')!;
+    await act(async () => enter.click());
+    expect(document.activeElement).toBe(frame);
   });
 });
 

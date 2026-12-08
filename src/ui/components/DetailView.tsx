@@ -47,6 +47,7 @@ export function DetailView({
   const [note, setNoteText] = useState('');
   const { error: actionError, guard } = useActionError();
   const title = useRef<HTMLHeadingElement>(null);
+  const frameRef = useRef<HTMLIFrameElement>(null);
   // Escape or a tab switch unmounts the textarea without a blur event; save whatever was typed.
   const latest = useRef<{ id: string; note: string; saved: string } | null>(null);
   useEffect(() => {
@@ -225,13 +226,24 @@ export function DetailView({
                 </div>
                 {snapshot.screenshot && <Screenshot blob={snapshot.screenshot} />}
                 <div className="rounded-xl bg-surface-2 p-1">
+                  {/* Out of the Tab order: a page's own links would otherwise come before Re-check, and the
+                      sandboxed frame (no scripts) cannot hand Escape back to the panel. */}
                   <iframe
+                    ref={frameRef}
                     title="Saved page"
+                    tabIndex={-1}
                     sandbox="allow-popups allow-popups-to-escape-sandbox"
                     srcDoc={srcdoc}
                     className="block h-[520px] w-full rounded-lg border border-line-2 bg-white"
                   />
                 </div>
+                <button
+                  type="button"
+                  className="self-start border-0 bg-transparent p-0 text-[12px] font-semibold text-accent"
+                  onClick={() => frameRef.current?.focus()}
+                >
+                  Move keyboard focus into the saved page
+                </button>
               </>
             ) : (
               <div className="rounded-xl border border-dashed border-line-strong p-4 text-center text-[13px] text-ink-2">

@@ -4,7 +4,7 @@ import { useSettings } from '../hooks/useSettings';
 import { SettingsLoadError, SettingsSaveError } from '../components/SettingsErrors';
 
 export function OptionsApp() {
-  const { settings, update, loadError, retry, saveError, saveFailures, dismissSaveError } = useSettings();
+  const { settings, update, loadError, retry, saveError, saveFailures, dismissSaveError, retrySave } = useSettings();
   return (
     <div className="min-h-full bg-surface">
       <div className="flex h-14 items-center gap-2.5 border-b border-line bg-paper px-6">
@@ -16,7 +16,7 @@ export function OptionsApp() {
         </a>
       </div>
       <div className="mx-auto my-6 max-w-[760px] rounded-xl border border-line bg-paper">
-        {saveError && <SettingsSaveError error={saveError} onDismiss={dismissSaveError} />}
+        {saveError && <SettingsSaveError error={saveError} onDismiss={dismissSaveError} onRetry={retrySave} />}
         {settings ? (
           <SettingsView settings={settings} update={update} wide saveFailures={saveFailures} />
         ) : loadError ? (

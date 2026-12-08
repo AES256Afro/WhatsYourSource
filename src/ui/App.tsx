@@ -36,7 +36,7 @@ function otherAsks(current: Ask | undefined, settings: Settings): Ask[] {
 
 /** The panel: which view is up, and the check run that drives the checking/result/error views. */
 export function App() {
-  const { settings, update, loadError, retry, saveError, saveFailures, dismissSaveError } = useSettings();
+  const { settings, update, loadError, retry, saveError, saveFailures, dismissSaveError, retrySave } = useSettings();
   const [view, setView] = useState<View>('home');
   const [focusProvider, setFocusProvider] = useState<ProviderId | undefined>(undefined);
   const [detailId, setDetailId] = useState<string | null>(null);
@@ -132,7 +132,7 @@ export function App() {
   if (!settings.onboarded && view === 'home') {
     return (
       <div className="flex h-full flex-col bg-paper">
-        {saveError && <SettingsSaveError error={saveError} onDismiss={dismissSaveError} />}
+        {saveError && <SettingsSaveError error={saveError} onDismiss={dismissSaveError} onRetry={retrySave} />}
         <Suspense fallback={loading}>
           <Onboarding settings={settings} update={update} onDone={() => setView('home')} onOpenSettings={(p) => openSettings(p)} />
         </Suspense>
@@ -303,7 +303,7 @@ export function App() {
         onSettings={() => (view === 'settings' ? setView(primary) : openSettings())}
         checking={running}
       />
-      {saveError && <SettingsSaveError error={saveError} onDismiss={dismissSaveError} />}
+      {saveError && <SettingsSaveError error={saveError} onDismiss={dismissSaveError} onRetry={retrySave} />}
       {webNote && (
         <p role="status" className={`m-0 px-3.5 py-2 text-[12px] ${webNote.ok ? 'bg-accent-soft text-accent' : 'bg-bad-soft text-bad'}`}>
           {webNote.note}

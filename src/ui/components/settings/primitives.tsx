@@ -50,8 +50,8 @@ export function ProviderCard({
         ) : (
           onMakeDefault &&
           !disabled && (
-            <button className="wys-btn h-[30px] px-2.5 text-[12px]" onClick={onMakeDefault} aria-label={`Make ${title} the default`}>
-              Make default
+            <button className="wys-btn h-[30px] px-2.5 text-[12px]" onClick={onMakeDefault}>
+              Make default<span className="wys-sr-only">: {title}</span>
             </button>
           )
         )}
