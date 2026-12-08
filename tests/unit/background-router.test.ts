@@ -15,6 +15,8 @@ vi.mock('@/lib/webTab', () => ({ openWebMode: M.openWebMode, claimWebPrompt: M.c
 type Listener = (raw: unknown, sender: unknown, sendResponse: (r: unknown) => void) => boolean | undefined;
 let onMessage: Listener;
 let onMenu: (info: object, tab?: object) => void;
+let onOmnibox: (text: string) => void;
+let onCommand: (command: string, tab?: object) => void;
 
 /** Sends one message to the background's listener; resolves to what it answered, or 'ignored'. */
 function send(raw: unknown, sender: object): Promise<unknown> {
@@ -39,8 +41,8 @@ beforeEach(async () => {
       removeAll: vi.fn(async () => undefined),
       onClicked: { ...stub, addListener: (l: typeof onMenu) => void (onMenu = l) },
     },
-    omnibox: { onInputEntered: stub, setDefaultSuggestion: vi.fn(async () => undefined) },
-    commands: { onCommand: stub, getAll: vi.fn(async () => []) },
+    omnibox: { onInputEntered: { ...stub, addListener: (l: typeof onOmnibox) => void (onOmnibox = l) }, setDefaultSuggestion: vi.fn(async () => undefined) },
+    commands: { onCommand: { ...stub, addListener: (l: typeof onCommand) => void (onCommand = l) }, getAll: vi.fn(async () => []) },
   });
   const listeners: Listener[] = [];
   vi.spyOn(browser.runtime.onMessage, 'addListener').mockImplementation((l) => void listeners.push(l as unknown as Listener));
@@ -118,6 +120,94 @@ describe('S5-C1: right-click menu routing', () => {
     onMenu({ menuItemId: 'wys-selection:factcheck', selectionText: 'x', pageUrl: `${own}sidepanel.html` }, tab(22));
     onMenu({ menuItemId: 'someone-else:thing', selectionText: 'x', pageUrl: 'https://a.example/' }, tab(22));
     await new Promise((r) => setTimeout(r, 20));
+    expect(M.enqueueJob).not.toHaveBeenCalled();
+    expect(M.openPanel).not.toHaveBeenCalled();
+  });
+});
+
+/** Turns web mode on as the user's default, through the same settings module the background reads. */
+async function useWebMode(): Promise<void> {
+  const { saveSettings, DEFAULT_SETTINGS } = await import('@/lib/storage/settings');
+  await saveSettings({ ...DEFAULT_SETTINGS, defaultProvider: 'webmode' });
+}
+
+/** Lets the listener's async work finish when the expected outcome is that nothing happens. */
+const settle = () => new Promise((r) => setTimeout(r, 30));
+
+describe('S5-C1: address bar ("wys …")', () => {
+  const firstJob = async () => {
+    await vi.waitFor(() => expect(M.enqueueJob).toHaveBeenCalled());
+    return (M.enqueueJob.mock.calls[0] as unknown as [{ kind: string; url?: string; text?: string; pageUrl?: string }])[0];
+  };
+
+  it('checks a bare domain or a web address as a page', async () => {
+    onOmnibox('  example.com/post  ');
+    expect(await firstJob()).toEqual({ kind: 'page', url: 'https://example.com/post', title: '' });
+    M.enqueueJob.mockClear();
+    onOmnibox('http://b.example/x?y=1');
+    expect(await firstJob()).toMatchObject({ kind: 'page', url: 'http://b.example/x?y=1' });
+  });
+
+  it('checks anything else as text with no page, a non-web scheme included', async () => {
+    onOmnibox('javascript:alert(1)');
+    expect(await firstJob()).toEqual({ kind: 'text', text: 'javascript:alert(1)', pageUrl: '', pageTitle: '' });
+    M.enqueueJob.mockClear();
+    onOmnibox('The bridge opened in 1932.');
+    expect(await firstJob()).toMatchObject({ kind: 'text', text: 'The bridge opened in 1932.' });
+  });
+
+  it('ignores blank input', async () => {
+    onOmnibox('   ');
+    await settle();
+    expect(M.enqueueJob).not.toHaveBeenCalled();
+    expect(M.openPanel).not.toHaveBeenCalled();
+  });
+
+  it('opens a web check instead of a job when web mode is the default', async () => {
+    await useWebMode();
+    onOmnibox('example.com/post');
+    await vi.waitFor(() => expect(M.openWebMode).toHaveBeenCalled());
+    expect((M.openWebMode.mock.calls[0] as unknown as [object])[0]).toMatchObject({ kind: 'page', url: 'https://example.com/post' });
+    expect(M.enqueueJob).not.toHaveBeenCalled();
+  });
+});
+
+describe('S5-C1: keyboard shortcut', () => {
+  const selection = (text: string) => vi.spyOn(browser.tabs, 'sendMessage').mockResolvedValue({ text, pageUrl: 'https://a.example/', pageTitle: 'A' } as never);
+
+  it('checks the selection in the tab it was pressed in', async () => {
+    selection('The bridge opened in 1932.');
+    onCommand('check-selection', tab(30));
+    await vi.waitFor(() => expect(M.enqueueJob).toHaveBeenCalled());
+    const [input, tabId] = M.enqueueJob.mock.calls[0] as unknown as [{ kind: string; text?: string }, number];
+    expect(input).toMatchObject({ kind: 'text', text: 'The bridge opened in 1932.', pageUrl: 'https://a.example/' });
+    expect(tabId).toBe(30);
+    expect(M.openPanel).toHaveBeenCalled();
+  });
+
+  it('with nothing selected, opens the panel but spends no check', async () => {
+    selection('');
+    onCommand('check-selection', tab(31));
+    await settle();
+    expect(M.openPanel).toHaveBeenCalled();
+    expect(M.enqueueJob).not.toHaveBeenCalled();
+  });
+
+  it('with nothing selected in web mode, checks the page only when it is a web page', async () => {
+    await useWebMode();
+    selection('');
+    onCommand('check-selection', { ...tab(32), url: 'file:///Users/me/notes.html' });
+    await settle();
+    expect(M.openWebMode).not.toHaveBeenCalled();
+    onCommand('check-selection', tab(33));
+    await vi.waitFor(() => expect(M.openWebMode).toHaveBeenCalled());
+    expect((M.openWebMode.mock.calls[0] as unknown as [object])[0]).toMatchObject({ kind: 'page', url: 'https://a.example/' });
+  });
+
+  it('ignores commands that are not its own', async () => {
+    selection('The bridge opened in 1932.');
+    onCommand('_execute_action', tab(34));
+    await settle();
     expect(M.enqueueJob).not.toHaveBeenCalled();
     expect(M.openPanel).not.toHaveBeenCalled();
   });
