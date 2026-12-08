@@ -41,7 +41,8 @@ async function prepareImage(input: ImageInput, tabId: number | undefined, status
     // Cancelled: no screenshot of the tab after the user said stop.
     if (signal.aborted) throw new CancelledError();
     const err = e instanceof ImageFetchError ? e : new ImageFetchError('unknown', String(e));
-    if (tabId == null) throw err;
+    // No page to take a screenshot from: a pasted image has none, and the open tab shows something else.
+    if (tabId == null || !input.pageUrl) throw err;
     // A refused cross-origin read (no CORS, site access "On click") also means the host is not granted.
     if (err.kind === 'permission' && !err.noAccessHost && isHttpUrl(input.srcUrl) && !(await hasHostAccess(input.srcUrl)))
       err.noAccessHost = hostOf(input.srcUrl);
@@ -114,7 +115,8 @@ export async function prepareImageForCheck(
 ): Promise<{ ok: true; image: PreparedImage } | { ok: false; error: RunError }> {
   const tab = tabId ?? (await findTabShowing(input.pageUrl));
   if (signal.aborted) return { ok: false, error: { code: 'cancelled', message: 'Cancelled.' } };
-  if (tab == null && !isHttpUrl(input.srcUrl))
+  // A data: address carries the image itself (pasted or chosen in the panel, or inline on a page).
+  if (tab == null && !isHttpUrl(input.srcUrl) && !input.srcUrl.startsWith('data:'))
     return { ok: false, error: { code: 'image-page-closed', message: 'This image lives inside its page, which is not open.' } };
   try {
     return { ok: true, image: await prepareImage(input, tab, status, signal) };

@@ -6,7 +6,7 @@
 
 When you check something, the extension sends to your chosen provider:
 
-- the highlighted text (plus the surrounding paragraph for context), **or** the image bytes (downscaled), **or** the page URL and title, **or** a post's text with its links and image addresses;
+- the highlighted text (plus the surrounding paragraph for context), **or** the image bytes (downscaled; an image you paste or choose in the panel is read on your device, its file name is not sent, and History keeps no copy of it unless it is under 2 KB), **or** the page URL and title, **or** a post's text with its links and image addresses;
 - the address and title of the page it came from;
 - if the first provider fails and you configured a second one, the same content goes to that one instead; "Second opinion" sends it to the provider you pick;
 - an instruction prompt with the question you chose: one of the built-in ones (fact-check, explain it, summarize, timeline, find the flaws, find more sources) or a question you saved or wrote yourself.

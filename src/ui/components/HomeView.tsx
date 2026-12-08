@@ -11,6 +11,7 @@ import { AskModelBox } from './AskModelBox';
 import { AskPicker, type AskChoice } from './AskPicker';
 import { Label, ProviderBadge, TextAction } from './common';
 import { ChevronRight, External, Globe, Image, Logo } from './Icons';
+import { pastedImage, readImageFile } from '../imageFile';
 
 /** Which saved question and which typed words the home view had, kept while the panel page stays open. */
 const homeMemory: { choice: AskChoice | null; own: string } = { choice: null, own: '' };
@@ -41,6 +42,8 @@ export function HomeView({
 }) {
   const { tab, selection } = useTargetSelection(true);
   const [pasted, setPasted] = useState('');
+  const [imageNote, setImageNote] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const shortcut = useShortcutLabel();
   // Arriving here (New check, Finish setup, Escape) must not drop keyboard focus on <body>.
   const landing = useRef<HTMLElement>(null);
@@ -140,6 +143,19 @@ export function HomeView({
     const input: CheckInput = { kind: 'text', text, pageUrl: '', pageTitle: '', question: true, ask: { id: 'custom', custom: text } };
     if (webmode) onWebMode(input);
     else onCheck(input);
+  };
+
+  /** A pasted or chosen image. Web mode cannot take one: the bytes would have to go into a link. */
+  const checkImageFile = (file: File) => {
+    if (webmode) {
+      setImageNote(`${webName} can’t take an image from here. Right-click it on a page instead, or set up a model in Settings.`);
+      return;
+    }
+    setImageNote(null);
+    readImageFile(file).then(
+      (input) => run(input),
+      (e: unknown) => setImageNote(e instanceof Error ? e.message : String(e)),
+    );
   };
 
   const submitPasted = () => {
@@ -295,9 +311,35 @@ export function HomeView({
         <p className="m-0 flex items-center gap-2 px-1 text-[12px] leading-4 text-ink-2">
           <Image size={14} className="shrink-0 text-ink-3" />
           <span>
-            An image: right-click it on the page → <strong className="font-medium text-ink">Fact-check this image</strong>
+            An image: right-click it on the page → <strong className="font-medium text-ink">Fact-check this image</strong>, paste it below, or{' '}
+            <button
+              type="button"
+              className="border-0 bg-transparent p-0 font-medium text-accent underline underline-offset-2"
+              onClick={() => fileInput.current?.click()}
+            >
+              choose a file
+            </button>
+            .
           </span>
+          <input
+            ref={fileInput}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            tabIndex={-1}
+            aria-hidden="true"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (file) checkImageFile(file);
+            }}
+          />
         </p>
+        {imageNote && (
+          <p role="alert" className="m-0 px-1 text-[12px] leading-4 text-bad">
+            {imageNote}
+          </p>
+        )}
         <form
           className="flex items-center gap-2"
           onSubmit={(e) => {
@@ -306,9 +348,21 @@ export function HomeView({
           }}
         >
           <label htmlFor="wys-paste" className="wys-sr-only">
-            Paste text or a link
+            Paste text, a link or an image
           </label>
-          <input id="wys-paste" className="wys-input" placeholder="Paste text or a link…" value={pasted} onChange={(e) => setPasted(e.target.value)} />
+          <input
+            id="wys-paste"
+            className="wys-input"
+            placeholder="Paste text, a link or an image…"
+            value={pasted}
+            onChange={(e) => setPasted(e.target.value)}
+            onPaste={(e) => {
+              const file = pastedImage(e.clipboardData);
+              if (!file) return;
+              e.preventDefault();
+              checkImageFile(file);
+            }}
+          />
           <button type="submit" className="wys-btn" disabled={!pasted.trim()} aria-label={webmode ? `Open in ${webName}` : undefined}>
             {webmode ? 'Open ↗' : 'Check source'}
           </button>

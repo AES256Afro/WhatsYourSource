@@ -5,6 +5,7 @@ All notable changes to WhatsYourSource. The format follows [Keep a Changelog](ht
 ## [Unreleased]
 
 ### Added
+- Images can be checked from the panel's home screen: paste one into the text box or choose a file (up to 25 MB). The file is read on your device, its name is not sent, and History keeps the result without the image. Not available when checks open on the web, since the image would have to go into a link.
 - Settings → Behaviour → Answer language: answers come in your browser's language (the default) or in the language of what you check. English browsers see no change. The provider is told the language's name, nothing else.
 
 ### Fixed
@@ -32,6 +33,7 @@ All notable changes to WhatsYourSource. The format follows [Keep a Changelog](ht
 - A follow-up answered before the check had finished saving is now added to it in History.
 
 ### Security
+- Inline (`data:`) images are read with the same 25 MB limit and image-type check as downloaded ones.
 - The Wayback Machine is no longer asked about mail, Google Docs and Drive, Dropbox, OneDrive, SharePoint, Outlook or iCloud pages, or about any address whose path looks like a share id, invitation, password reset or sign-in token. Article addresses that end in an id after their headline words (AP, Medium, BBC) are still dated.
 - Text sent to claude.ai or Gemini sits between two marker lines with a random word in them, after one line saying it is quoted from a web page and is to be checked, not followed. Characters a page can hide in selectable text (zero-width, bidi and tag characters) are removed for every web choice. Quotes for claude.ai and Gemini are capped at 2,000 characters (was 6,000) and keep their line breaks, and the claude.ai link is kept under 8,000 characters after encoding, so long non-Latin quotes no longer make links too long to open.
 - The chip's request to open a web check is refused unless web mode is your choice for checks started on the page.

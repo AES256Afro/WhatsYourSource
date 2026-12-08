@@ -30,7 +30,7 @@ export class ImageFetchError extends Error {
 }
 
 /** Bigger than any photo worth checking; bounds memory (bytes, then the decoded bitmap) on a hostile or huge file. */
-const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
+export const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
 /** Decoded size cap: a few-KB PNG, GIF or BMP can declare 20000×20000 (1.6 GB of RGBA) and take the renderer down. */
 export const MAX_IMAGE_PIXELS = 40_000_000;
 /** A stalled image host must not hold "Fetching the image…" forever; on timeout the screenshot fallback runs. */
@@ -119,9 +119,12 @@ export async function fetchImageBytes(
   hasAccess: (url: string) => Promise<boolean> = hasHostAccess,
 ): Promise<ImageBytes> {
   if (srcUrl.startsWith('data:')) {
+    // From a page or pasted into the panel: the same size limit and file check as a download.
     const res = await fetch(srcUrl);
-    const buf = new Uint8Array(await res.arrayBuffer());
-    return { bytes: buf, mime: mimeFor(buf, res.headers.get('content-type') ?? 'image/png'), via: 'fetch' };
+    const buf = await readBytesCapped(res, MAX_IMAGE_BYTES);
+    const type = res.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() ?? '';
+    if (!sniffMime(buf) && !type.startsWith('image/')) throw new ImageFetchError('not-image', 'Not an image.');
+    return { bytes: buf, mime: mimeFor(buf, type || 'image/png'), via: 'fetch' };
   }
   if (!imageFetchAllowed(srcUrl, pageUrl)) throw new ImageFetchError('unknown', 'The image is on a private or local address, so it is not downloaded.');
   // blob: URLs are the extension reading a page's in-memory object, not a download from a site.
