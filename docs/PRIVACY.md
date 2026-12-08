@@ -31,7 +31,7 @@ Two optional lookups run beside the AI during a check and can be turned off in S
 | Lookup | Where data goes | What is sent |
 |---|---|---|
 | Published fact-checks | `factchecktools.googleapis.com`, with your own Google Cloud key | A short query: the first sentence (up to ~24 words) of the checked text, the page title or the image's caption, and, with two-pass checking on, up to three of the claims found in it |
-| Wayback Machine dates | `web.archive.org` | The address of the page the content came from, and of the original source the AI found: scheme, host and path only, never the query string or fragment (an address that needs its query to identify the page is not looked up) |
+| Wayback Machine dates | `web.archive.org` | The address of the page the content came from, and of the original source the AI found: scheme, host and path only, never the query string or fragment (an address that needs its query to identify the page is not looked up). Mail, Google Docs and Drive, Dropbox, OneDrive, SharePoint, Outlook and iCloud addresses, and addresses whose path looks like a share id, invitation, reset or sign-in token, are never looked up. |
 
 Outlet reputation ratings are shipped inside the extension (Wikipedia's perennial-sources list, CC BY-SA) and involve no network request.
 

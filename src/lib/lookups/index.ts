@@ -42,7 +42,8 @@ const TRACKING_PARAM = /^(utm_|fbclid$|gclid$|dclid$|msclkid$|igshid$|mc_|ref$|r
  * can carry webmail thread ids, share tokens or reset links, and archive.org is not the user's
  * provider. Tracking parameters are dropped; when any other parameter remains, the query is what
  * identifies the page (a video id, an article id), so the path alone would date a different page and
- * nothing is sent.
+ * nothing is sent. Nor is anything sent for a mail, files or calendar site, or for a path that looks
+ * like a share id or a token (see `secretSegment`).
  */
 export function archiveLookupUrl(url: string | undefined): string | undefined {
   if (!url || !isPublicHttpUrl(url)) return undefined;
@@ -54,7 +55,36 @@ export function archiveLookupUrl(url: string | undefined): string | undefined {
   }
   const kept = [...u.searchParams.keys()].filter((k) => !TRACKING_PARAM.test(k));
   if (kept.length) return undefined;
+  if (PRIVATE_HOST.test(u.hostname)) return undefined;
+  if (u.pathname.split('/').some(secretSegment)) return undefined;
   return `${u.protocol}//${u.host}${u.pathname}`;
+}
+
+/** Sites whose pages belong to one signed-in person (mail, files, calendars): never public, so never asked about. */
+const PRIVATE_HOST =
+  /(^|\.)(mail\.[^.]+\.[^.]+|mail\.google\.com|docs\.google\.com|drive\.google\.com|calendar\.google\.com|outlook\.(live|office|office365)\.com|onedrive\.live\.com|1drv\.ms|dropbox\.com|dropboxusercontent\.com|[^.]+\.sharepoint\.com|app\.box\.com|icloud\.com)$/i;
+
+/** Path words that mark a one-person link: password resets, invitations, sign-in and unsubscribe links. */
+const SECRET_WORD =
+  /^(reset|reset-password|password|invite|invitation|token|verify|verification|confirm|unsubscribe|magic|magic-link|login|signin|sign-in|auth|oauth|share|s)$/i;
+
+/**
+ * A path segment that can be a capability: a share id, a reset token, a session key. A long run of
+ * letters mixed with digits counts, unless the segment also has two or more plain words (an article
+ * slug with its id, as AP and Medium write them), which secret links do not.
+ */
+function secretSegment(segment: string): boolean {
+  let decoded = segment;
+  try {
+    decoded = decodeURIComponent(segment);
+  } catch {
+    return true;
+  }
+  if (SECRET_WORD.test(decoded)) return true;
+  const pieces = decoded.split(/[-_.~+]/);
+  const hasToken = /^\w{32,}$/.test(decoded) || pieces.some((p) => p.length >= 20 && /[a-z]/i.test(p) && /\d/.test(p));
+  if (!hasToken) return false;
+  return pieces.filter((p) => /^[a-z]{3,}$/i.test(p)).length < 2;
 }
 
 function pageUrlOf(input: CheckInput): string {

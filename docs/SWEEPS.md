@@ -566,3 +566,9 @@ Closes S3-R11 (PERMISSIONS, STORE_LISTING, the Chrome store form and PRIVACY mat
 
 Follow-up model context (`followUp.ts`) keeps its dashes: it is prompt text, never shown.
 
+### 2026-12-08 · M2: Wayback lookups skip secret links (S2-S3)
+
+Carried item, done on my recommendation after the owner asked for the best path with security, performance and privacy first. Branch `fix/m2-wayback-secrets` on top of H3.
+
+The query and fragment were already dropped (M1). `archiveLookupUrl` now also returns nothing for hosts that serve one person's pages (`PRIVATE_HOST`: webmail, Docs, Drive, Calendar, Outlook, OneDrive, Dropbox, SharePoint, box, iCloud) and for any path segment that `secretSegment` flags: a one-person word (`reset`, `invite`, `token`, `login`, `share`, `s`, ...), a 32+ character word run, or a 20+ character piece mixing letters and digits, unless the segment also carries two plain words (a headline slug with its id). Tests cover ten private addresses and four article addresses that must still be dated. "Save this page" uses the same filtered address, so it inherits the rule.
+
