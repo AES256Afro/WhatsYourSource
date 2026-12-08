@@ -120,10 +120,12 @@ ${SCHEMA_DOC}`;
 
 /**
  * Wrap page-derived data so the model treats it as data. The body and every attribute are defanged so
- * content cannot close the block early and smuggle instructions after it.
+ * content cannot close the block early and smuggle instructions after it. Unicode format characters
+ * (\p{Cf}: zero-width, bidi and tag characters) are dropped first: a model reads text in them that the
+ * user never sees, and they can split "untrusted_content" so the defang misses it.
  */
 export function untrusted(kind: string, attrs: Record<string, string | undefined>, body: string): string {
-  const defang = (s: string) => s.replace(/<(\/?)\s*untrusted_content/gi, '‹$1untrusted_content');
+  const defang = (s: string) => s.replace(/\p{Cf}/gu, '').replace(/<(\/?)\s*untrusted_content/gi, '‹$1untrusted_content');
   const attrText = Object.entries(attrs)
     .filter(([, v]) => v)
     .map(([k, v]) => ` ${k}="${defang(v ?? '').replace(/[<>"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c)}"`)

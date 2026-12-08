@@ -33,6 +33,7 @@ All notable changes to WhatsYourSource. The format follows [Keep a Changelog](ht
 - A follow-up answered before the check had finished saving is now added to it in History.
 
 ### Security
+- Page text, search results and fetched pages sent to the model drop invisible Unicode format characters (zero-width, bidi and tag characters), as text sent to claude.ai and Gemini already did. Tag characters can carry instructions a model reads and the user never sees.
 - Inline (`data:`) images are read with the same 25 MB limit and image-type check as downloaded ones.
 - The Wayback Machine is no longer asked about mail, Google Docs and Drive, Dropbox, OneDrive, SharePoint, Outlook or iCloud pages, or about any address whose path looks like a share id, invitation, password reset or sign-in token. Article addresses that end in an id after their headline words (AP, Medium, BBC) are still dated.
 - Text sent to claude.ai or Gemini sits between two marker lines with a random word in them, after one line saying it is quoted from a web page and is to be checked, not followed. Characters a page can hide in selectable text (zero-width, bidi and tag characters) are removed for every web choice. Quotes for claude.ai and Gemini are capped at 2,000 characters (was 6,000) and keep their line breaks, and the claude.ai link is kept under 8,000 characters after encoding, so long non-Latin quotes no longer make links too long to open.
