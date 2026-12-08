@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ANSWER_LANGUAGES } from '../pipeline/language';
 import { browser } from 'wxt/browser';
 import { createSettingsRecord, readSettingsRecord, writeSettingsRecord } from './settingsStore';
 import { PUBLIC_KEY, sameMirror, toPublicMirror } from './publicSettings';
@@ -51,6 +52,8 @@ export const SettingsSchema = z.object({
   }),
   /** Extract the claims first (a cheap extra call) so each one can be looked up and checked on its own. */
   twoPass: z.boolean(),
+  /** Answers in the browser's language, or in the language of what is checked. */
+  answerLanguage: z.enum(ANSWER_LANGUAGES),
   providers: z.object({
     gemini: z.object({
       apiKey: z.string(),
@@ -111,6 +114,7 @@ export const DEFAULT_SETTINGS: Settings = {
   webmodeQuoteMax: CHAT_QUOTE_MAX,
   ask: { default: 'factcheck', custom: '', saved: [] },
   twoPass: true,
+  answerLanguage: 'browser',
   providers: {
     gemini: { apiKey: '', model: 'gemini-3.8-flash', grounding: true, urlContext: true },
     openaiCompat: {

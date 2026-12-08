@@ -10,6 +10,7 @@ When you check something, the extension sends to your chosen provider:
 - the address and title of the page it came from;
 - if the first provider fails and you configured a second one, the same content goes to that one instead; "Second opinion" sends it to the provider you pick;
 - an instruction prompt with the question you chose: one of the built-in ones (fact-check, explain it, summarize, timeline, find the flaws, find more sources) or a question you saved or wrote yourself.
+- when your browser's language is not English and Settings → Answer language is "Your browser's" (the default), the name of that language (for example "German"), so the answer comes back in it.
 
 When you ask a question from the box on the home screen, only that question goes to the provider (there is no page or selection).
 

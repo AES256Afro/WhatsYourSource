@@ -1,4 +1,5 @@
 import { useEffect, useId, useState, useRef } from 'react';
+import { languageName } from '@/lib/pipeline/language';
 import { searchFactChecks } from '@/lib/lookups/factcheck';
 import type { ProviderId, Settings } from '@/lib/storage/settings';
 import { normalizeSiteEntry } from '@/lib/storage/publicSettings';
@@ -125,6 +126,22 @@ export function SettingsView({
             >
               {(id) => <Toggle checked={settings.twoPass} onChange={(v) => update((s) => ({ ...s, twoPass: v }))} labelledBy={id} />}
             </Row>
+            <Row label="Answer language" hint="Panel checks and questions. Web sites answer in their own.">
+              {(id) => (
+                <select
+                  aria-labelledby={id}
+                  className="wys-input h-8 w-auto text-[12px]"
+                  value={settings.answerLanguage}
+                  onChange={(e) => {
+                    const choice = e.target.value as Settings['answerLanguage'];
+                    void update((s) => ({ ...s, answerLanguage: choice }));
+                  }}
+                >
+                  <option value="browser">Your browser’s ({languageName(navigator.language) ?? 'English'})</option>
+                  <option value="content">The language of what you check</option>
+                </select>
+              )}
+            </Row>
             <Row label="If the default provider fails or is over quota, try the next one that has a key">
               {(id) => <Toggle checked={settings.fallback} onChange={(v) => update((s) => ({ ...s, fallback: v }))} labelledBy={id} />}
             </Row>
@@ -161,8 +178,8 @@ export function SettingsView({
               {(id) => <Toggle checked disabled labelledBy={id} />}
             </Row>
             <Row
-              label="Save a copy of the page with each check"
-              hint="Stays on this device and is never sent. The copy holds what the page showed you, signed-in content included. Never saved in private windows."
+              label="Save a copy of the page with checks from the right-click menu or the shortcut"
+              hint="Only those give the extension access to the page; checks started from the chip or the panel are usually saved without one. The copy stays on this device and is never sent. It holds what the page showed you, signed-in content included. Never saved in private windows."
             >
               {(id) => (
                 <Toggle
