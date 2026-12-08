@@ -11,9 +11,33 @@ afterEach(() => vi.unstubAllGlobals());
 describe('S3-02: the Wayback lookup sends scheme, host and path only', () => {
   it('strips the fragment and tracking parameters, and sends nothing when the query identifies the page', () => {
     expect(archiveLookupUrl('https://news.example/a/b?utm_source=x&fbclid=y#reset-token')).toBe('https://news.example/a/b');
-    expect(archiveLookupUrl('https://mail.example/inbox#thread-123')).toBe('https://mail.example/inbox');
+    expect(archiveLookupUrl('https://forum.example/inbox#thread-123')).toBe('https://forum.example/inbox');
     expect(archiveLookupUrl('https://docs.example/d?share=SECRET')).toBeUndefined();
     expect(archiveLookupUrl('http://192.168.1.2/x')).toBeUndefined();
+  });
+  it('sends nothing for mail, files and calendar sites, or for paths that look like share ids or tokens', () => {
+    for (const url of [
+      'https://mail.google.com/mail/u/0/',
+      'https://mail.yahoo.com/d/folders/1',
+      'https://docs.google.com/document/d/1aBcD2eFgH3iJkL4mNoP5qRsT6uVwX7yZ/edit',
+      'https://www.dropbox.com/s/abc123/file.pdf',
+      'https://contoso.sharepoint.com/sites/team/doc',
+      'https://outlook.office.com/mail/inbox',
+      'https://shop.example/reset-password/x',
+      'https://app.example/invite/aB3dE5fG7hJ9kL1mN3pQ',
+      'https://files.example/d/Zx9Qw8Er7Ty6Ui5Op4As3Df2',
+      'https://app.example/u/abcdefghijklmnopqrstuvwxyzABCDEF',
+    ])
+      expect(archiveLookupUrl(url), url).toBeUndefined();
+  });
+  it('still dates article addresses that carry an id after a slug', () => {
+    for (const url of [
+      'https://apnews.com/article/election-results-senate-0123456789abcdef0123456789abcdef',
+      'https://medium.com/@author/why-we-keep-repeating-ourselves-a1b2c3d4e5f6',
+      'https://www.bbc.com/news/world-europe-12345678',
+      'https://news.example/2024/05/01/story',
+    ])
+      expect(archiveLookupUrl(url), url).toBe(url);
   });
   it('is what the page and original-source lookups request', async () => {
     const asked: string[] = [];
