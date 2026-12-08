@@ -4,6 +4,9 @@ All notable changes to WhatsYourSource. The format follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Added
+- Settings → Behaviour → Answer language: answers come in your browser's language (the default) or in the language of what you check. English browsers see no change. The provider is told the language's name, nothing else.
+
 ### Fixed
 - History in a Firefox private window says it can't be shown there, instead of looking empty.
 - History rows no longer keep the model's raw reply (about 16 KB each, never read) or an inline image over 2 KB (up to 1.5 MB each, outside the saved-page limit). Re-check finds such an image on the page again.
@@ -34,6 +37,7 @@ All notable changes to WhatsYourSource. The format follows [Keep a Changelog](ht
 - The chip's request to open a web check is refused unless web mode is your choice for checks started on the page.
 
 ### Changed
+- The page-copy setting says which checks get a copy: those started from the right-click menu or the shortcut, the only ones that give the extension access to the page. Chip and panel checks are usually saved without one.
 - `docs/FIREFOX_CHECKLIST.md`: a manual pass for Firefox before an AMO upload (first run, Gemini access, chip, menu, image access, handoffs, private window, History, popup).
 - Settings → On the web → Longest quote sets how much selected text goes to claude.ai or Gemini: 2,000 characters (default), 4,000 or 6,000. claude.ai still shortens a quote that would make its link longer than 8,000 characters.
 - claude.ai and Gemini also get the address of the page the text came from.

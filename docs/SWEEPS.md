@@ -586,3 +586,11 @@ Closes S3-O11 (history DB version 3 adds a `by-captured` index on snapshots; `ca
 
 Not done: S3-O12 (zod/mini in the background). Settings and protocol schemas are about 100 lines of zod shared with every page and `mergeSettings` reads zod issue paths; the gain is about 25 KB gzipped in a worker loaded from disk. Left for a time when the schemas change anyway.
 
+### 2026-12-08 · M6 S1-U1 answer language, and S3-R1 wording
+
+Carried items, on my recommendation after the owner asked for the best path. Branch `fix/m6-language` on top of H5.
+
+S1-U1: `answerLanguage` setting (`browser`, default, or `content`). `answerLanguageLine` in `src/lib/pipeline/language.ts` returns one instruction (free-text fields in that language; JSON keys, the `kind`/`status`/`confidence` values, URLs and quotations unchanged), or nothing for an English browser, so English users send the same prompt as before. `runProviders` computes it once and `buildRequest` puts it last. Follow-ups and web handoffs are untouched: a follow-up continues the earlier answer's language and web sites answer in their own. PRIVACY lists the language name as sent data.
+
+S3-R1: the page-copy label and hint (Settings, first run) say copies come from right-click and shortcut checks only, since only those grant activeTab; chip and panel checks are "usually" saved without one (a site the user allowed still works). Capturing for chip checks would need a per-site host permission request; not built, left for the owner.
+

@@ -34,6 +34,8 @@ export interface RunOptions {
   lookups?: string;
   /** Claims from the extraction pass (see `claimsForPrompt`). */
   claims?: string;
+  /** The answer-language line (see `answerLanguageLine`). */
+  language?: string;
 }
 
 export async function* runCheck(input: CheckInput, provider: LlmProvider, signal: AbortSignal, opts: RunOptions = {}): AsyncGenerator<CheckEvent> {
@@ -44,6 +46,7 @@ export async function* runCheck(input: CheckInput, provider: LlmProvider, signal
     provenanceMetadata: opts.image?.provenanceMetadata,
     lookups: opts.lookups,
     claims: opts.claims,
+    language: opts.language,
   });
 
   let text = '';

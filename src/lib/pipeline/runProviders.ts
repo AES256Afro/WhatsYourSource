@@ -1,4 +1,5 @@
 import type { CheckInput } from '../messaging/protocol';
+import { answerLanguageLine } from './language';
 import type { PreparedImage } from '../image/prepare';
 import { createProvider, providerRunLabel } from '../providers/registry';
 import type { ProviderId, Settings } from '../storage/settings';
@@ -48,6 +49,7 @@ export async function* runProviders(
   extras: RunExtras,
 ): AsyncGenerator<ProviderRunEvent> {
   let lastError: RunError | null = null;
+  const language = answerLanguageLine(s.answerLanguage);
   for (let i = 0; i < order.length; i++) {
     const id = order[i]!;
     const provider = createProvider(id, s);
@@ -73,7 +75,7 @@ export async function* runProviders(
       };
       arm();
       try {
-        for await (const ev of runCheck(input, provider, attempt.signal, { image: extras.image, lookups: extras.lookups, claims: extras.claims })) {
+        for await (const ev of runCheck(input, provider, attempt.signal, { image: extras.image, lookups: extras.lookups, claims: extras.claims, language })) {
           arm();
           if (ev.type === 'error') {
             failed = {

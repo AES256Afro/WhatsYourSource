@@ -261,7 +261,7 @@ export function Onboarding({
               <Row label="Send text or images only when I start a check" hint="Always">
                 {(id) => <Toggle checked disabled labelledBy={id} />}
               </Row>
-              <Row label="Save a copy of the page with each check (stays on this device, includes signed-in content)">
+              <Row label="Save a copy of the page with checks from the right-click menu or the shortcut (stays on this device, includes signed-in content)">
                 {(id) => <Toggle checked={snapshots} onChange={setSnapshots} labelledBy={id} />}
               </Row>
               <Row label="Show the floating “Check source” chip on selection">{(id) => <Toggle checked={chip} onChange={setChip} labelledBy={id} />}</Row>
