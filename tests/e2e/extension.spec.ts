@@ -496,3 +496,13 @@ test('Home, a result, History and Settings have no serious axe findings', async 
   await expect(panel.getByText('Privacy', { exact: true })).toBeVisible();
   expect(await axeProblems(panel), 'Settings').toEqual([]);
 });
+
+test('an image chosen on Home is checked without a page', async ({ context, extensionId }) => {
+  const panel = await context.newPage();
+  await panel.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  await expect(panel.getByRole('button', { name: 'choose a file' })).toBeVisible();
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  await panel.locator('input[type="file"]').setInputFiles({ name: 'private-name.png', mimeType: 'image/png', buffer: png });
+  await expect(panel.getByText('Misattributed', { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(panel.getByText(/inline image/)).toBeVisible();
+});

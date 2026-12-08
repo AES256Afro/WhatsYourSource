@@ -594,3 +594,11 @@ S1-U1: `answerLanguage` setting (`browser`, default, or `content`). `answerLangu
 
 S3-R1: the page-copy label and hint (Settings, first run) say copies come from right-click and shortcut checks only, since only those grant activeTab; chip and panel checks are "usually" saved without one (a site the user allowed still works). Capturing for chip checks would need a per-site host permission request; not built, left for the owner.
 
+### 2026-12-08 · M6 S1-F1: images pasted or chosen in the panel
+
+On my recommendation, after H5 bounded PNG parsing (S5-C25) and stopped history rows keeping large inline images (S5-C22). Branch `feat/image-paste` on top of the language branch.
+
+Home's text box takes a pasted image, and the image line has a "choose a file" button (a hidden `input type=file`). `src/ui/imageFile.ts` refuses non-images and files over 25 MB, reads the file into a `data:` address and builds an image check with no page and no file name. `fetchImageBytes` now reads `data:` images through `readBytesCapped` with the download's type check. `prepareImageForCheck` lets a `data:` image run with no tab, and there is no screenshot fallback without a page URL. Web mode says it cannot take an image. Tests: four unit tests, and an e2e that picks a PNG on Home and gets the mocked result in Chromium (its first run found the "lives inside its page" gate).
+
+Known: Re-check from History of a pasted image over 2 KB says the image's page is not open (the row keeps the sentinel, by design). Drag and drop is not wired.
+
