@@ -37,13 +37,20 @@ export function PopupApp() {
   /** Open the panel synchronously (user gesture), then hand over the job. */
   const checkInPanel = () => {
     if (!input) return;
-    // Don't close the popup until the panel (or its fallback window) is actually open, or the job
-    // would sit in storage until some later panel picks it up.
     // The job names the panel that opened, so a panel window left open elsewhere does not take it.
-    const opened = openPanel(tab ?? undefined, () => void browser.runtime.sendMessage({ type: 'wys:open-panel' }));
+    // Written once: after the side panel opens, or just before a fallback window takes focus (which
+    // closes this popup, so nothing after that point would run).
+    let queued: Promise<unknown> | null = null;
+    const queue = (surface: 'side' | 'window' | undefined) => (queued ??= enqueueJob(input, tab?.id, tab?.windowId, { surface, incognito: tab?.incognito }));
+    const opened = openPanel(
+      tab ?? undefined,
+      // No panel API here: the background opens one later, so the job is written first and left for whichever panel opens.
+      () => void queue(undefined).then(() => browser.runtime.sendMessage({ type: 'wys:open-panel' })),
+      () => queue('window').then(() => undefined),
+    );
     setQueueError(null);
     opened
-      .then((surface) => enqueueJob(input, tab?.id, tab?.windowId, { surface, incognito: tab?.incognito }))
+      .then((surface) => queue(surface))
       .then(
         () => window.close(),
         (e: unknown) => setQueueError(`The check could not be sent to the panel: ${e instanceof Error ? e.message : String(e)}`),
@@ -53,7 +60,9 @@ export function PopupApp() {
   const openWeb = () => {
     if (!input) return;
     setQueueError(null);
-    void openWebFromPage(input, variant, ask, tab ?? undefined).then((r) => (r.ok ? window.close() : setQueueError(r.note)));
+    void openWebFromPage(input, variant, ask, { sourceTab: tab ?? undefined, quoteMax: settings?.webmodeQuoteMax }).then((r) =>
+      r.ok ? window.close() : setQueueError(r.note),
+    );
   };
   // Without settings the defaults would send a claude.ai or Gemini user to Google; say so and wait.
   const blocked = !input || !!loadError;

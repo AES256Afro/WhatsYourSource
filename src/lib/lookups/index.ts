@@ -1,8 +1,8 @@
 import type { CheckInput } from '../messaging/protocol';
 import type { CheckResult } from '../pipeline/schema';
 import type { Settings } from '../storage/settings';
-import { domainOf, isPublicHttpUrl } from '../util/url';
-import { rateDomains, sourceMixNotes, type Credibility } from './credibility';
+import { isPublicHttpUrl } from '../util/url';
+import { ratingInput, rateDomains, sourceMixNotes, type Credibility } from './credibility';
 import { factCheckQuery, searchFactChecks, type FactCheck } from './factcheck';
 import { firstCapture, type FirstCapture } from './wayback';
 
@@ -113,31 +113,26 @@ export interface SourceLookups {
   originalCapture?: FirstCapture;
 }
 
-/** `sourceHostsOrUrls`: the sources' domains (or full URLs); grounding redirect URLs would not rate, their domains do. */
 export async function sourceLookups(
-  sourceHostsOrUrls: string[],
+  sources: { url: string; domain: string }[],
   originalUrl: string | undefined,
   settings: Settings,
   signal: AbortSignal,
 ): Promise<SourceLookups> {
-  const [ratings, originalCapture] = await Promise.all([
-    sourceRatings(sourceHostsOrUrls, originalUrl, settings),
-    originalSourceCapture(originalUrl, settings, signal),
-  ]);
+  const [ratings, originalCapture] = await Promise.all([sourceRatings(sources, originalUrl, settings), originalSourceCapture(originalUrl, settings, signal)]);
   return { ...ratings, originalCapture };
 }
 
 /** Outlet reputation from the list shipped with the extension: no network, so it is ready almost at once. */
 export async function sourceRatings(
-  sourceHostsOrUrls: string[],
+  sources: { url: string; domain: string }[],
   originalUrl: string | undefined,
   settings: Settings,
 ): Promise<Pick<SourceLookups, 'credibility' | 'mixNotes'>> {
   if (!settings.lookups.credibility) return { credibility: {}, mixNotes: [] };
-  const domains = sourceHostsOrUrls.map(domainOf).filter(Boolean);
   // Full URLs, not just domains: some ratings cover one section of a site (rollingstone.com/politics).
-  const credibility = await rateDomains([...sourceHostsOrUrls, ...(originalUrl ? [originalUrl] : [])]).catch(() => ({}));
-  return { credibility, mixNotes: sourceMixNotes(domains, credibility) };
+  const credibility = await rateDomains([...sources.map(ratingInput), ...(originalUrl ? [originalUrl] : [])]).catch(() => ({}));
+  return { credibility, mixNotes: sourceMixNotes(sources, credibility) };
 }
 
 /** When the Wayback Machine first saw the original source: a network call that can take seconds. */

@@ -18,7 +18,7 @@ export function OptionsApp() {
       <div className="mx-auto my-6 max-w-[760px] rounded-xl border border-line bg-paper">
         {saveError && <SettingsSaveError error={saveError} onDismiss={dismissSaveError} />}
         {settings ? (
-          <SettingsView key={saveFailures} settings={settings} update={update} wide />
+          <SettingsView settings={settings} update={update} wide saveFailures={saveFailures} />
         ) : loadError ? (
           <SettingsLoadError error={loadError} onRetry={retry} />
         ) : (

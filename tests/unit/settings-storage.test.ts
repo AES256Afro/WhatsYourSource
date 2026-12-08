@@ -21,7 +21,7 @@ import {
   updateSettings,
   type Settings,
 } from '@/lib/storage/settings';
-import { readMenusBuiltFrom, readSettingsRecord, resetSettingsDbForTests, writeMenusBuiltFrom } from '@/lib/storage/settingsStore';
+import { clearMenusBuiltFrom, readMenusBuiltFrom, readSettingsRecord, resetSettingsDbForTests, writeMenusBuiltFrom } from '@/lib/storage/settingsStore';
 
 describe('mergeSettings is lenient per field', () => {
   it('resets only the invalid field, keeping everything else the user set', () => {
@@ -198,6 +198,12 @@ describe('the menu rebuild check survives a worker wake', () => {
     expect(await readMenusBuiltFrom()).toEqual(['A?', 'B?']);
     expect(savedQuestionsChanged(['A?', 'B?'], await readMenusBuiltFrom())).toBe(false);
     expect(savedQuestionsChanged(['B?', 'A?'], await readMenusBuiltFrom())).toBe(true);
+  });
+  it('S2-C11: a rebuild that stops part way leaves no record, so the next wake builds again', async () => {
+    await writeMenusBuiltFrom(['A?']);
+    await clearMenusBuiltFrom(); // the rebuild starts, then a create fails and nothing is written
+    resetSettingsDbForTests();
+    expect(savedQuestionsChanged(['A?'], await readMenusBuiltFrom())).toBe(true);
   });
 });
 

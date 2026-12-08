@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { archiveLookupUrl, originalSourceCapture, startLookups } from '@/lib/lookups';
-import { buildIndex, lookup, pickEntry, rateDomains, type CredibilityEntry } from '@/lib/lookups/credibility';
+import { buildIndex, lookup, pickEntry, rateDomains, ratingFor, ratingInput, sourceMixNotes, type CredibilityEntry } from '@/lib/lookups/credibility';
 import { factCheckQuery } from '@/lib/lookups/factcheck';
 import { assertFetchAllowed, fetchPageText } from '@/lib/search/fetchPage';
-import { normalizeUrl } from '@/lib/util/url';
+import { domainOf, normalizeUrl } from '@/lib/util/url';
 import type { Settings } from '@/lib/storage/settings';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -56,19 +56,34 @@ describe('B8-01 / B2-06: fact-check query', () => {
 
 describe('C10-01 / C10-02 / B8-03: credibility keys and tie-breaks (real dataset)', () => {
   it('matches path-scoped keys on their host, most specific first', async () => {
-    const r = await rateDomains([
-      'https://www.rollingstone.com/politics/politics-news/some-story-123/',
-      'https://www.forbes.com/advisor/banking/best-savings/',
-      'https://www.dw.com/en/some-story/a-1',
-      'https://www.astronautix.com/s/saturnv.html',
-    ]);
-    expect(r['rollingstone.com']?.status).toBe('unreliable');
-    expect(r['forbes.com']?.status).toBe('unreliable');
-    expect(r['dw.com']?.name).toBe('Deutsche Welle');
-    expect(r['astronautix.com']?.name).toBe('Encyclopedia Astronautica');
+    const politics = 'https://www.rollingstone.com/politics/politics-news/some-story-123/';
+    const advisor = 'https://www.forbes.com/advisor/banking/best-savings/';
+    const dw = 'https://www.dw.com/en/some-story/a-1';
+    const astro = 'https://www.astronautix.com/s/saturnv.html';
+    const r = await rateDomains([politics, advisor, dw, astro]);
+    const rated = (url: string) => ratingFor(r, { url, domain: domainOf(url) });
+    // Section ratings are keyed by the URL they were found for, site ratings by domain.
+    expect(r[politics]?.status).toBe('unreliable');
+    expect(r['rollingstone.com']).toBeUndefined();
+    expect(rated(advisor)?.status).toBe('unreliable');
+    expect(rated(dw)?.name).toBe('Deutsche Welle');
+    expect(rated(astro)?.name).toBe('Encyclopedia Astronautica');
     const music = await rateDomains(['https://www.rollingstone.com/music/music-news/x']);
     expect(music['rollingstone.com']?.name).toBe('Rolling Stone');
     expect(music['rollingstone.com']?.status).toBe('reliable');
+  });
+  it('S5-C20: rates each source by its own URL, so one site can have a section rating and a site rating', async () => {
+    const politics = { url: 'https://www.rollingstone.com/politics/politics-news/x/', domain: 'rollingstone.com' };
+    const music = { url: 'https://www.rollingstone.com/music/music-news/y/', domain: 'rollingstone.com' };
+    const redirect = { url: 'https://vertexaisearch.cloud.google.com/grounding-api-redirect/abc', domain: 'rollingstone.com' };
+    const r = await rateDomains([music, politics, redirect].map(ratingInput));
+    expect(ratingFor(r, politics)?.status).toBe('unreliable');
+    expect(ratingFor(r, music)?.status).toBe('reliable');
+    // A grounding redirect says nothing about the page, so it gets the site's rating.
+    expect(ratingFor(r, redirect)?.status).toBe('reliable');
+    // Rows saved before 1.4.1 are keyed by domain only.
+    expect(ratingFor({ 'rollingstone.com': r['rollingstone.com']! }, politics)?.status).toBe('reliable');
+    expect(sourceMixNotes([politics, music], r).join(' ')).toMatch(/rated unreliable/);
   });
   it('prefers the current period, says other periods exist, and never depends on file order', async () => {
     const data = (await import('@/data/reliable-sources.json')).default as { entries: CredibilityEntry[] };

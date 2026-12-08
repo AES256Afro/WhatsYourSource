@@ -11,6 +11,7 @@ import {
   type LlmProvider,
   type RawSource,
   describeProviderError,
+  VALIDATE_TIMEOUT_MS,
 } from './types';
 
 export interface AnthropicConfig {
@@ -162,7 +163,7 @@ export class AnthropicProvider implements LlmProvider {
   async validate(): Promise<{ ok: boolean; models?: string[]; error?: string }> {
     if (!this.cfg.apiKey.trim()) return { ok: false, error: 'No key entered.' };
     try {
-      const res = await fetch(`${BASE}/v1/models?limit=100`, { headers: this.headers() });
+      const res = await fetch(`${BASE}/v1/models?limit=100`, { headers: this.headers(), signal: AbortSignal.timeout(VALIDATE_TIMEOUT_MS) });
       if (!res.ok) {
         const err = errorFromResponse(res.status, await res.text().catch(() => ''));
         return { ok: false, error: describeProviderError(err) };

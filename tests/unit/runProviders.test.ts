@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { emptyRunState, reduceProgress } from '@/lib/pipeline/progress';
-import { runProviders, type ProviderRunEvent } from '@/lib/pipeline/runProviders';
+import { PROVIDER_IDLE_MS, runProviders, type ProviderRunEvent } from '@/lib/pipeline/runProviders';
 import { decideTarget } from '@/lib/pipeline/target';
 import { DEFAULT_SETTINGS, mergeSettings } from '@/lib/storage/settings';
 
@@ -58,6 +58,54 @@ describe('runProviders', () => {
     expect(fb?.type === 'fallback' && fb.error.endpoint).toBe('http://localhost:11434/v1');
     expect(types.filter((t) => t === 'provider')).toHaveLength(2);
     expect(types[types.length - 1]).toBe('result');
+    vi.unstubAllGlobals();
+  });
+  it('S2-C13: gives up on a provider that sends nothing and falls back, as a network error', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const s = mergeSettings(DEFAULT_SETTINGS, {
+      fallback: true,
+      defaultProvider: 'openai-compat',
+      providers: { openaiCompat: { model: 'm' }, gemini: { apiKey: 'k' } },
+    });
+    const stalled: AbortSignal[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init: RequestInit) => {
+        if (!url.includes('localhost:11434'))
+          return sse(`data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: ANSWER }] }, finishReason: 'STOP' }] })}\n\n`);
+        const signal = init.signal!;
+        stalled.push(signal);
+        return new Promise<Response>((_, reject) => signal.addEventListener('abort', () => reject(signal.reason as Error)));
+      }),
+    );
+    const done = collect(runProviders(INPUT, s, ['openai-compat', 'gemini'], new AbortController().signal, {}));
+    await vi.advanceTimersByTimeAsync(PROVIDER_IDLE_MS + 10);
+    const events = await done;
+    expect(stalled[0]?.aborted).toBe(true);
+    const fb = events.find((e) => e.type === 'fallback');
+    expect(fb?.type === 'fallback' && fb.error.code).toBe('network');
+    expect(fb?.type === 'fallback' && fb.error.message).toMatch(/sent nothing for 2 minutes/);
+    expect(events[events.length - 1]?.type).toBe('result');
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+  it('S2-C13: a Cancel while a provider is silent is still a cancel, with no fallback', async () => {
+    const s = mergeSettings(DEFAULT_SETTINGS, { fallback: true, providers: { gemini: { apiKey: 'k' }, anthropic: { apiKey: 'a' } } });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async (_url: string, init: RequestInit) =>
+          new Promise<Response>((_, reject) => init.signal!.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')))),
+      ),
+    );
+    const user = new AbortController();
+    const done = collect(runProviders(INPUT, s, ['gemini', 'anthropic'], user.signal, {}));
+    await new Promise((r) => setTimeout(r, 10));
+    user.abort();
+    const events = await done;
+    expect(events.some((e) => e.type === 'fallback')).toBe(false);
+    const last = events[events.length - 1]!;
+    expect(last.type === 'failed' && last.error.code).toBe('cancelled');
     vi.unstubAllGlobals();
   });
   it('stops at the first error when fallback is off', async () => {

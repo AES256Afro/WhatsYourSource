@@ -81,3 +81,8 @@ export async function readMenusBuiltFrom(): Promise<string[] | null> {
 export async function writeMenusBuiltFrom(saved: readonly string[]): Promise<void> {
   await (await getDb()).put('kv', [...saved], 'menusBuiltFrom');
 }
+
+/** Before a rebuild: until it completes, the menu counts as not built, so the next worker start tries again. */
+export async function clearMenusBuiltFrom(): Promise<void> {
+  await (await getDb()).delete('kv', 'menusBuiltFrom');
+}

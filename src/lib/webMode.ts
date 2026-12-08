@@ -62,6 +62,9 @@ export function isChatVariant(variant: WebModeVariant | undefined): variant is '
 const GOOGLE_QUOTE = { text: 900, post: 800 } as const;
 /** Long enough for a paragraph or two, short enough to read in the chat box before pressing send. */
 export const CHAT_QUOTE_MAX = 2000;
+/** The quote lengths Settings offers for claude.ai and Gemini; the default is the first. */
+export const CHAT_QUOTE_LIMITS = [CHAT_QUOTE_MAX, 4000, 6000] as const;
+export type ChatQuoteLimit = (typeof CHAT_QUOTE_LIMITS)[number];
 /**
  * The longest claude.ai link, counted after URL encoding. claude.ai cuts `q` at about 14,000 characters
  * (support.claude.com, 2026-06), and many proxies refuse URLs past 8 KB; non-Latin text encodes to up to
@@ -153,12 +156,12 @@ export function webModeQuery(input: CheckInput, variant: WebModeVariant, fallbac
  * The address a web check opens. For `gemini` it is the bare app: the question cannot ride in the URL,
  * so open Gemini checks with `openWebMode` (lib/webTab.ts), which hands it over separately.
  */
-export function webModeUrl(input: CheckInput, variant: WebModeVariant, fallbackAsk?: Ask): string {
+export function webModeUrl(input: CheckInput, variant: WebModeVariant, fallbackAsk?: Ask, chatQuoteMax: number = CHAT_QUOTE_MAX): string {
   if (variant === 'gemini') return GEMINI_APP_URL;
   if (variant === 'claude') {
     // claude.ai fills the message box and waits for the user to send it.
     const mark = randomMark();
-    let quoteMax = CHAT_QUOTE_MAX;
+    let quoteMax = chatQuoteMax;
     let encoded = encodeURIComponent(webModeQuery(input, variant, fallbackAsk, { mark, quoteMax }));
     while (encoded.length > CLAUDE_Q_MAX_ENCODED && quoteMax > 100) {
       quoteMax = Math.floor(quoteMax * 0.8);

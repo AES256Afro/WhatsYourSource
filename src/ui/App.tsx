@@ -57,7 +57,7 @@ export function App() {
   const [webNote, setWebNote] = useState<{ ok: boolean; note: string } | null>(null);
   const openWebMode = useCallback(async (input: CheckInput) => {
     const s = settingsRef.current;
-    setWebNote(await openWebFromPage(input, s?.webmodeVariant ?? 'ai-mode', s ? defaultAsk(s) : undefined));
+    setWebNote(await openWebFromPage(input, s?.webmodeVariant ?? 'ai-mode', s ? defaultAsk(s) : undefined, { quoteMax: s?.webmodeQuoteMax }));
   }, []);
   useEffect(() => {
     if (!webNote?.ok) return;
@@ -141,6 +141,7 @@ export function App() {
   }
 
   const needsSetup = phase.phase === 'setup' ? phase.input : null;
+  const setupRun = phase.phase === 'setup' ? { tabId: phase.tabId, incognito: phase.incognito } : undefined;
   const readyProvider = providerOrder(settings).find((id) => providerReady(settings, id));
   const body = (() => {
     switch (view) {
@@ -199,7 +200,7 @@ export function App() {
       case 'error': {
         if (phase.phase !== 'error') return null;
         // The same run again: a failed second opinion is retried on that provider, with the earlier answer.
-        const again = { only: phase.only, previous: phase.previous, incognito: phase.incognito };
+        const again = { only: phase.only, previous: phase.previous, incognito: phase.incognito, tabId: phase.tabId };
         return (
           <ErrorView
             input={phase.input}
@@ -239,7 +240,7 @@ export function App() {
                 </span>
                 <div className="flex gap-2">
                   {readyProvider ? (
-                    <button className="wys-btn wys-btn-primary grow" onClick={() => void start(needsSetup)}>
+                    <button className="wys-btn wys-btn-primary grow" onClick={() => void start(needsSetup, setupRun)}>
                       Check now with {providerRunLabel(readyProvider, settings)}
                     </button>
                   ) : (
@@ -253,7 +254,7 @@ export function App() {
                 </div>
               </div>
             )}
-            <SettingsView key={saveFailures} settings={settings} update={update} focusProvider={focusProvider} />
+            <SettingsView settings={settings} update={update} focusProvider={focusProvider} saveFailures={saveFailures} />
           </>
         );
       case 'history':

@@ -136,6 +136,10 @@ function decodeSafe(s: string): string {
  * the longest matching path wins over the bare host.
  */
 export function lookup(byDomain: Map<string, CredibilityEntry>, hostOrUrl: string): CredibilityEntry | undefined {
+  return match(byDomain, hostOrUrl)?.entry;
+}
+
+function match(byDomain: Map<string, CredibilityEntry>, hostOrUrl: string): { entry: CredibilityEntry; section: boolean } | undefined {
   const { host, path } = hostAndPath(hostOrUrl);
   const parts = host.split('.');
   for (let i = 0; i < parts.length - 1; i++) {
@@ -150,35 +154,57 @@ export function lookup(byDomain: Map<string, CredibilityEntry>, hostOrUrl: strin
         const hit = star ? path.startsWith(prefix) : path === prefix || path.startsWith(`${prefix}/`);
         if (hit && (!best || prefix.length > best.len)) best = { len: prefix.length, entry };
       }
-      if (best) return best.entry;
+      if (best) return { entry: best.entry, section: true };
     }
     const hit = byDomain.get(h);
-    if (hit) return hit;
+    if (hit) return { entry: hit, section: false };
   }
   return undefined;
 }
 
+/**
+ * Ratings keyed by domain, except a rating that covers one section of a site (`rollingstone.com/politics`),
+ * which is keyed by the URL it was found for, so another page on that site keeps the site's own rating.
+ * Results saved before 1.4.1 are keyed by domain only; `ratingFor` reads both.
+ */
 export async function rateDomains(hostsOrUrls: Iterable<string>): Promise<Record<string, Credibility>> {
   const { byDomain, statuses } = await load();
   const out: Record<string, Credibility> = {};
   for (const h of hostsOrUrls) {
     const domain = domainOf(h);
-    if (!domain || out[domain]) continue;
-    const hit = lookup(byDomain, h);
-    if (hit) out[domain] = { name: hit.name, status: hit.status, statusLabel: statuses[hit.status], summary: hit.summary };
+    if (!domain || out[h]) continue;
+    const hit = match(byDomain, h);
+    if (!hit) continue;
+    const key = hit.section ? h : domain;
+    if (!out[key]) out[key] = { name: hit.entry.name, status: hit.entry.status, statusLabel: statuses[hit.entry.status], summary: hit.entry.summary };
   }
   return out;
 }
 
+/** What to look a source up by: its URL, except grounding redirects, which say nothing about the site. */
+export function ratingInput(source: { url: string; domain: string }): string {
+  return !source.url || source.url.includes('grounding-api-redirect') ? source.domain : source.url;
+}
+
+/** A source's rating from a record `rateDomains` made. */
+export function ratingFor(ratings: Record<string, Credibility> | undefined, source: { url: string; domain: string }): Credibility | undefined {
+  return ratings?.[ratingInput(source)] ?? ratings?.[source.domain];
+}
+
 /** Things worth saying about a source list as a whole. */
-export function sourceMixNotes(domains: string[], ratings: Record<string, Credibility>): string[] {
+export function sourceMixNotes(sources: { url: string; domain: string }[], ratings: Record<string, Credibility>): string[] {
   const notes: string[] = [];
-  const unique = Array.from(new Set(domains.filter(Boolean)));
+  const domains = sources.map((x) => x.domain).filter(Boolean);
+  const unique = Array.from(new Set(domains));
   if (domains.length >= 3 && unique.length === 1) notes.push(`Every source is from ${unique[0]}; look for an independent one.`);
-  const bad = unique.filter((d) => ['unreliable', 'deprecated', 'blacklisted'].includes(ratings[d]?.status ?? ''));
+  const badNames = new Set<string>();
+  for (const x of sources) {
+    const r = ratingFor(ratings, x);
+    if (r && ['unreliable', 'deprecated', 'blacklisted'].includes(r.status)) badNames.add(r.name);
+  }
+  const bad = Array.from(badNames);
   if (bad.length) {
-    const names = bad.map((d) => ratings[d]?.name ?? d);
-    notes.push(`${names.join(', ')} ${bad.length === 1 ? 'is' : 'are'} rated unreliable by Wikipedia editors; weigh accordingly.`);
+    notes.push(`${bad.join(', ')} ${bad.length === 1 ? 'is' : 'are'} rated unreliable by Wikipedia editors; weigh accordingly.`);
   }
   return notes;
 }

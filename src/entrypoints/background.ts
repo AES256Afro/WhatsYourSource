@@ -14,7 +14,7 @@ import {
   updateSettings,
   type Settings,
 } from '@/lib/storage/settings';
-import { createSettingsRecord, readMenusBuiltFrom, writeMenusBuiltFrom } from '@/lib/storage/settingsStore';
+import { clearMenusBuiltFrom, createSettingsRecord, readMenusBuiltFrom, writeMenusBuiltFrom } from '@/lib/storage/settingsStore';
 import { PUBLIC_KEY, SHORTCUT_KEY } from '@/lib/storage/publicSettings';
 import { webModeName } from '@/lib/webMode';
 import { claimWebPrompt, openWebMode, syncGeminiAccess } from '@/lib/webTab';
@@ -75,7 +75,8 @@ export default defineBackground(() => {
   browser.permissions.onRemoved.addListener(() => syncGemini(false));
 
   /** A web check from the background, next to the tab it came from. */
-  const openWeb = (input: CheckInput, tab?: MaybeTab) => openWebMode(input, settings.webmodeVariant, defaultAsk(settings), { sourceTab: tab });
+  const openWeb = (input: CheckInput, tab?: MaybeTab) =>
+    openWebMode(input, settings.webmodeVariant, defaultAsk(settings), { sourceTab: tab, quoteMax: settings.webmodeQuoteMax });
 
   // onInstalled and onStartup can both fire in one worker start (an update applied at launch); the
   // second removeAll must wait for the first chain or the creates interleave into duplicate ids.
@@ -96,6 +97,7 @@ export default defineBackground(() => {
           await browser.contextMenus.update(MENU_SELECTION_WEB, { title: webMenuTitle() }).catch(() => undefined);
           return;
         }
+        await clearMenusBuiltFrom();
         await browser.contextMenus.removeAll();
         const builtFrom = [...settings.ask.saved];
         const items = menuItems(builtFrom, undefined, webModeName(settings.webmodeVariant)) as Browser.contextMenus.CreateProperties[];
@@ -148,6 +150,9 @@ export default defineBackground(() => {
   browser.runtime.onStartup.addListener(publishShortcut);
   // Firefox does not always run the event page on startup; register on both.
   browser.runtime.onStartup.addListener(() => createMenus());
+  // Every other wake: a build that failed part way (removeAll done, a create refused) left no record,
+  // so this rebuilds it; when the record matches, it only refreshes the web item's title.
+  createMenus(false);
 
   /**
    * Where a context-menu check goes: the web tab when web mode (Google AI Mode, claude.ai, Gemini) is the default,

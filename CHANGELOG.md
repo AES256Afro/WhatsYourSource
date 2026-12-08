@@ -8,12 +8,21 @@ All notable changes to WhatsYourSource. The format follows [Keep a Changelog](ht
 - Choosing Gemini for no-key checks no longer leaves checks going to an empty Gemini tab when access to gemini.google.com is refused. Settings now switches to Gemini only once access is given, through its own Allow button, so the browser's prompt no longer appears while you arrow through the list, and the request counts as your action on Firefox too. If access is taken back later, web checks move to Google AI Mode and every button and the right-click item say so. A check started from the panel or the popup while access is off copies the question to the clipboard and opens Gemini for you to paste it; one started from the page opens Google AI Mode.
 - "Google search with AI Overview" is called Google search on every button, the right-click item and the badge. It was called Google AI Mode.
 - Opening a web check that fails now says so in the panel and the popup, and the "Opened in a new … tab" line appears only once the tab has opened, for every web button (Home, Compare in, Open in … instead, setup).
+- Outlet ratings that cover one section of a site now match: a Rolling Stone politics article shows the list's "unreliable" rating, and a Rolling Stone music article keeps the site's "reliable" one. Ratings were looked up by domain only, so the 27 section entries never matched.
+- A provider or search service that stops answering no longer leaves "Checking…" up until you press Cancel. After two minutes with nothing from the provider, the check stops as a network error, so the next provider runs when fallback is on. A search for a model without its own search gives up after 15 seconds and the answer goes on without it, and Verify in Settings gives up after 15 seconds.
+- "Check in side panel" in the toolbar popup no longer opens an empty panel when the browser opens the panel as a separate window: the check is handed over before that window takes focus and closes the popup.
+- A setting that could not be saved no longer resets the whole Settings page: other fields keep what you typed, a Verify result stays, and focus stays where it was. Only the field whose save failed goes back to what is stored.
+- A right-click menu whose rebuild stopped part way is rebuilt the next time the extension wakes, instead of staying incomplete until the browser restarts.
+- Try again, Allow access and a retry after Cancel run on the tab the check came from, so an image or page copy is read from the right tab.
+- When the browser has no room left for history, a check is saved without its page copy instead of not at all, and old page copies are trimmed after a failed save too.
+- A follow-up answered before the check had finished saving is now added to it in History.
 
 ### Security
 - Text sent to claude.ai or Gemini sits between two marker lines with a random word in them, after one line saying it is quoted from a web page and is to be checked, not followed. Characters a page can hide in selectable text (zero-width, bidi and tag characters) are removed for every web choice. Quotes for claude.ai and Gemini are capped at 2,000 characters (was 6,000) and keep their line breaks, and the claude.ai link is kept under 8,000 characters after encoding, so long non-Latin quotes no longer make links too long to open.
 - The chip's request to open a web check is refused unless web mode is your choice for checks started on the page.
 
 ### Changed
+- Settings → On the web → Longest quote sets how much selected text goes to claude.ai or Gemini: 2,000 characters (default), 4,000 or 6,000. claude.ai still shortens a quote that would make its link longer than 8,000 characters.
 - claude.ai and Gemini also get the address of the page the text came from.
 - Web tabs opened from the page (menu, shortcut, chip) open next to that page's tab.
 - Settings → On the web has a "Give back access to gemini.google.com" link. The chip shows an arrow and says "in a new tab" when it opens a web check.

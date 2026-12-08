@@ -106,14 +106,28 @@ export async function saveCheck(result: CheckResult, snapshot?: SnapshotInput | 
     note: '',
     result,
   };
-  const tx = db.transaction(['checks', 'snapshots'], 'readwrite');
-  await tx.objectStore('checks').put(check);
-  if (snapshot) {
-    const bytes = snapshot.html.length * 2 + (snapshot.screenshot?.size ?? 0);
-    await tx.objectStore('snapshots').put({ ...snapshot, checkId: result.id, bytes });
+  try {
+    const tx = db.transaction(['checks', 'snapshots'], 'readwrite');
+    await tx.objectStore('checks').put(check);
+    if (snapshot) {
+      const bytes = snapshot.html.length * 2 + (snapshot.screenshot?.size ?? 0);
+      await tx.objectStore('snapshots').put({ ...snapshot, checkId: result.id, bytes });
+    }
+    await tx.done;
+    return check;
+  } catch (e) {
+    // Out of space: the page copy is the large part, so the check is kept without it rather than lost.
+    if (!snapshot || !isQuotaError(e)) throw e;
+    const bare = { ...check, hasSnapshot: false };
+    await db.put('checks', bare);
+    return bare;
   }
-  await tx.done;
-  return check;
+}
+
+/** A write refused for lack of space (the error itself, or the transaction it aborted). */
+export function isQuotaError(e: unknown): boolean {
+  const named = (x: unknown) => (x instanceof Error || x instanceof DOMException ? x.name === 'QuotaExceededError' : false);
+  return named(e) || named((e as { target?: { error?: unknown } } | null)?.target?.error) || /quota/i.test(e instanceof Error ? e.message : '');
 }
 
 export interface ListOptions {
