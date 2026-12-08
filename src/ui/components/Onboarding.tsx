@@ -178,7 +178,7 @@ export function Onboarding({
             <StatusLine status={verify} />
             <span className="text-[12px] leading-4 text-ink-2">
               Free at{' '}
-              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" className="font-semibold no-underline">
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">
                 aistudio.google.com
               </a>
               . Google’s free tier may use your prompts to improve its products; a paid key does not.
@@ -234,7 +234,7 @@ export function Onboarding({
             />
             <span className="text-[12px] leading-4 text-ink-2">
               Don’t have one yet? Install{' '}
-              <a href="https://ollama.com/download" target="_blank" rel="noopener noreferrer" className="font-semibold no-underline">
+              <a href="https://ollama.com/download" target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">
                 Ollama
               </a>{' '}
               and run <code className="rounded bg-surface-2 px-1">ollama pull qwen3.5:9b</code>. You’ll pick the model and a search tool on the next screen.

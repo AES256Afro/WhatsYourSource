@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { loadSettings, onSettingsChanged, updateSettings, type Settings } from '@/lib/storage/settings';
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -16,6 +16,8 @@ export function useSettings() {
   // really stored rather than the text that was not saved.
   const [saveFailures, setSaveFailures] = useState(0);
   const [attempt, setAttempt] = useState(0);
+  // The change that failed, so Try again can send it once more.
+  const failed = useRef<((s: Settings) => Settings) | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -36,8 +38,10 @@ export function useSettings() {
       const next = await updateSettings(mutate);
       setSettings(next);
       setSaveError(null);
+      failed.current = null;
       return next;
     } catch (e) {
+      failed.current = mutate;
       setSaveError(message(e));
       setSaveFailures((n) => n + 1);
       return null;
@@ -48,9 +52,14 @@ export function useSettings() {
     setLoadError(null);
     setAttempt((n) => n + 1);
   }, []);
-  const dismissSaveError = useCallback(() => setSaveError(null), []);
+  const dismissSaveError = useCallback(() => {
+    failed.current = null;
+    setSaveError(null);
+  }, []);
+  /** Sends the change that failed again. */
+  const retrySave = useCallback(() => (failed.current ? update(failed.current) : Promise.resolve(null)), [update]);
 
-  return { settings, update, loadError, retry, saveError, saveFailures, dismissSaveError };
+  return { settings, update, loadError, retry, saveError, saveFailures, dismissSaveError, retrySave };
 }
 
 /** The `update` function from `useSettings`, for components that receive it as a prop. */

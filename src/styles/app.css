@@ -53,7 +53,7 @@
     --color-accent: #6fb1f0;
     --color-accent-deep: #8fc1f2;
     --color-accent-fill: #2270bd; /* 3.3:1 on the accent wash behind the selection card */
-    --color-accent-fill-hover: #2a7fd0;
+    --color-accent-fill-hover: #1b5fa3; /* darker than the fill: white on it is 6.5:1 */
     --color-accent-soft: #15283b;
     --color-accent-line: #2f5478;
     --color-accent-wash: #121e2b;

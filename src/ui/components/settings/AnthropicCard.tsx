@@ -58,7 +58,7 @@ export function AnthropicCard({ settings, update }: { settings: Settings; update
       </div>
       <span className="text-[11px] leading-[15px] text-ink-2">
         Keys from{' '}
-        <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener noreferrer" className="font-semibold no-underline">
+        <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">
           console.anthropic.com
         </a>
         . Web searches are billed by Anthropic per search on top of tokens.

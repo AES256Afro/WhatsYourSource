@@ -269,7 +269,7 @@ function FactCheckKeyField({ settings, update }: { settings: Settings; update: U
           href="https://console.cloud.google.com/apis/library/factchecktools.googleapis.com"
           target="_blank"
           rel="noopener noreferrer"
-          className="font-semibold no-underline"
+          className="font-semibold underline underline-offset-2"
         >
           Google Cloud
         </a>

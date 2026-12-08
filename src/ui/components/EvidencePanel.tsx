@@ -52,7 +52,7 @@ export function FactCheckBanner({ checks }: { checks: NonNullable<CheckResult['f
             <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
               {more.map((c) => (
                 <li key={c.url}>
-                  <a href={c.url} target="_blank" rel="noopener noreferrer" className="no-underline">
+                  <a href={c.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
                     {c.publisher}: {c.rating}
                   </a>
                   {c.reviewDate ? <span> · {localeDate(c.reviewDate)}</span> : null}

@@ -43,7 +43,7 @@ export function GeminiCard({ settings, update }: { settings: Settings; update: U
       <StatusLine status={status} />
       <span className="text-[11px] leading-[15px] text-ink-2">
         Free at{' '}
-        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" className="font-semibold no-underline">
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">
           aistudio.google.com
         </a>
         . Google’s free tier may use your prompts to improve its products; a paid key does not. Searches beyond{' '}

@@ -478,7 +478,7 @@ function createChip(binding: () => string | null, onClick: () => void) {
       border: 0; white-space: nowrap; user-select: none; -webkit-user-select: none; }
     .chip.on { display: inline-flex; }
     .chip:hover { background: #0F5FA8; }
-    .chip:focus-visible { outline: 2px solid #8FC1F2; outline-offset: 2px; }
+    .chip:focus-visible { outline: 2px solid #0A4A85; outline-offset: 2px; box-shadow: 0 6px 18px rgba(0,0,0,.28), 0 0 0 6px #8FC1F2; }
     .kbd { font-size: 11px; font-weight: 600; padding: 2px 5px; border-radius: 4px; background: rgba(255,255,255,.18); color: #E5E7EB; }
     .ask { font-weight: 500; color: #C9D2DC; }
     .ask:empty { display: none; }

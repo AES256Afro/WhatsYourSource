@@ -5,6 +5,12 @@ All notable changes to WhatsYourSource. The format follows [Keep a Changelog](ht
 ## [Unreleased]
 
 ### Fixed
+- A saved page in History no longer takes Tab focus: its links came before Re-check, Export and Delete, and Escape stopped working inside it. A "Move keyboard focus into the saved page" button goes in on purpose.
+- Links inside text (Undo, Always ask, Get a key, the Wayback lines, cited follow-up sources) are underlined, not told apart by colour alone.
+- The primary button's hover colour in dark mode is darker, so its white text reads at 6.5:1 (was 4.16:1). The chip's keyboard focus ring is dark blue inside light blue, visible on light and dark pages (was 1.9:1 on white).
+- A settings change that could not be saved says why in plain words, offers Try again, and puts focus back where it was. The browser's own message is under Details.
+- Why a check could not be saved to history, and what each History export includes, are shown as text instead of only in a hover tooltip.
+- Button names that screen readers and voice control use now start with the words on the button (the logo button, Ask instead, Make default).
 - Choosing Gemini for no-key checks no longer leaves checks going to an empty Gemini tab when access to gemini.google.com is refused. Settings now switches to Gemini only once access is given, through its own Allow button, so the browser's prompt no longer appears while you arrow through the list, and the request counts as your action on Firefox too. If access is taken back later, web checks move to Google AI Mode and every button and the right-click item say so. A check started from the panel or the popup while access is off copies the question to the clipboard and opens Gemini for you to paste it; one started from the page opens Google AI Mode.
 - "Google search with AI Overview" is called Google search on every button, the right-click item and the badge. It was called Google AI Mode.
 - Opening a web check that fails now says so in the panel and the popup, and the "Opened in a new … tab" line appears only once the tab has opened, for every web button (Home, Compare in, Open in … instead, setup).
