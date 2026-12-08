@@ -602,3 +602,7 @@ Home's text box takes a pasted image, and the image line has a "choose a file" b
 
 Known: Re-check from History of a pasted image over 2 KB says the image's page is not open (the row keeps the sentinel, by design). Drag and drop is not wired.
 
+### 2026-12-08 · M2 S2-S1: invisible characters in model prompts
+
+`untrusted()` in `prompts.ts`, the one wrapper for page text, search results, fetched pages, claims and earlier answers, now drops `\p{Cf}` from the body and attributes before defanging, so a zero-width character can no longer split `untrusted_content` past the defang either. The random per-block seal suggested in the audit was not added: `defang` already blocks literal closing tags, and the tag shape is pinned by a dozen tests for little gain. S2-S2 (`wys:open-webmode` input from the page) is partly covered by H1, which refuses the chip's request unless web mode is the user's choice; not revisited here.
+
