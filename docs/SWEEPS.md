@@ -610,3 +610,13 @@ Known: Re-check from History of a pasted image over 2 KB says the image's page i
 
 `tests/unit/background-router.test.ts` imports `src/entrypoints/background.ts` under the fake browser (menus, omnibox and commands stubbed; panel, jobs and web tab mocked) and drives its message listener: a chip check from a top frame reaches `enqueueJob` with the page's question removed; sub-frame, tab-less and repeated (under 800 ms) checks are refused; `wys:open-webmode` is refused when web mode is not the page trigger; a Gemini token claim is answered from a top frame only; malformed and unknown messages are ignored. Menu clicks: a selection item queues a check with that item's question; link and page items queue only web addresses (a file: link or page sends nothing); clicks inside the extension's own pages or on foreign items do nothing. Address bar: a bare domain or http(s) address is checked as a page, anything else (a javascript: string included) as text with no page, blank input does nothing, and web mode opens a web check instead of a job. Keyboard command: the selection is checked in the tab the key was pressed in; with nothing selected the panel opens but no check runs; in web mode with nothing selected only a web page is checked; other commands are ignored. Removing the nothing-selected guard fails a test.
 
+
+### 2026-12-08 · Release 1.4.1
+
+Everything on main since 1.4.0: H1 web handoff fixes (PR #8), H2 reliability (#9), H3 docs and wording (#10), M2 S2-S3 Wayback secret links (#11), H4 accessibility (#12), H5 storage and performance (#13), M6 answer language and S3-R1 page-copy wording (#14), S1-F1 image paste (#15), M2 S2-S1 and M3 S5-C1 (#16). Owner asked for 1.4.1 by number; it carries two features (image paste, answer language), which would normally be a minor release.
+
+Verified from a clean worktree of main (none of the uncommitted `dist/` move): compile, lint, format:check, 401 unit tests, zip and zip:firefox, 15 Playwright tests, web-ext lint (0 errors, the same 9 warnings as 1.4.0). The sources zip holds no stray zip.
+
+Recorded, not done: S3-O12 (zod/mini), S5-C2 (job runner tests), M4; Gemini fill still untried by hand in Firefox; store screenshots do not show image paste or the language setting; the `dist/` output move is still uncommitted.
+
+Released as 1.4.1 on 2026-12-08 (PR #17; tag v1.4.1).
