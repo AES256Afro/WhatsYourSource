@@ -2,7 +2,7 @@
 
 All notable changes to WhatsYourSource. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [1.4.1] - 2026-12-08
 
 ### Added
 - Images can be checked from the panel's home screen: paste one into the text box or choose a file (up to 25 MB). The file is read on your device, its name is not sent, and History keeps the result without the image. Not available when checks open on the web, since the image would have to go into a link.
