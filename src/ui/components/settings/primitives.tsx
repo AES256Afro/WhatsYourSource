@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { createContext, useContext, useId, useState } from 'react';
 import { Check } from '../Icons';
 
 export function ProviderCard({
@@ -119,15 +119,29 @@ export function StatusLine({ status, idleText }: { status: Status; idleText?: st
   );
 }
 
-/** Local draft that follows the committed value when it changes from outside (the React "derived state" pattern). */
-function useDraft(value: string): [string, (v: string) => void] {
+/** How many settings saves have failed on this page; a field whose own save failed goes back to the stored value. */
+export const SaveFailuresContext = createContext(0);
+
+/**
+ * Local draft that follows the committed value when it changes from outside (the React "derived
+ * state" pattern). Call `committed()` when handing the draft to a save: if a save fails after that
+ * and the stored value did not change, the draft goes back to it, while fields that were not saved
+ * keep what is typed in them.
+ */
+export function useDraft(value: string): [string, (v: string) => void, () => void] {
+  const failures = useContext(SaveFailuresContext);
   const [v, setV] = useState(value);
   const [prev, setPrev] = useState(value);
+  const [sentAt, setSentAt] = useState<number | null>(null);
   if (prev !== value) {
     setPrev(value);
     setV(value);
+    setSentAt(null);
+  } else if (sentAt !== null && failures !== sentAt) {
+    setSentAt(null);
+    setV(value);
   }
-  return [v, setV];
+  return [v, setV, () => setSentAt(failures)];
 }
 
 export function DebouncedTextarea({
@@ -143,14 +157,18 @@ export function DebouncedTextarea({
   placeholder?: string;
   maxLength?: number;
 }) {
-  const [v, setV] = useDraft(value);
+  const [v, setV, committed] = useDraft(value);
   return (
     <textarea
       id={id}
       className="wys-input h-16 resize-none py-2 text-[12px]"
       value={v}
       onChange={(e) => setV(e.target.value)}
-      onBlur={() => v !== value && onCommit(v)}
+      onBlur={() => {
+        if (v === value) return;
+        committed();
+        onCommit(v);
+      }}
       placeholder={placeholder}
       maxLength={maxLength}
     />
@@ -177,8 +195,12 @@ export function CommitInput({
   list?: string;
   labelledBy?: string;
 }) {
-  const [v, setV] = useDraft(value);
-  const commit = () => v !== value && onCommit(v.trim());
+  const [v, setV, committed] = useDraft(value);
+  const commit = () => {
+    if (v === value) return;
+    committed();
+    onCommit(v.trim());
+  };
   return (
     <input
       id={id}

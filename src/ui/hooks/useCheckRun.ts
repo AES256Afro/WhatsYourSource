@@ -43,11 +43,11 @@ export interface RunOptions {
 /** The one state machine behind the panel's main views. */
 export type PhasePayload =
   | { phase: 'idle' }
-  | { phase: 'setup'; input: CheckInput }
+  | ({ phase: 'setup'; input: CheckInput } & Pick<RunOptions, 'tabId' | 'incognito'>)
   | { phase: 'checking'; run: RunState }
   /** `rerun`: the tab and private-window flag of this check, for the checks started from its result. */
   | { phase: 'result'; result: CheckResult; save: SaveStatus; previous?: PreviousResult; rerun: Pick<RunOptions, 'tabId' | 'incognito'> }
-  | ({ phase: 'error'; input: CheckInput; error: RunError } & Pick<RunOptions, 'only' | 'previous' | 'incognito'>);
+  | ({ phase: 'error'; input: CheckInput; error: RunError } & Pick<RunOptions, 'only' | 'previous' | 'incognito' | 'tabId'>);
 /** `seq` changes on every transition so the view can follow transitions, not re-renders. */
 export type Phase = PhasePayload & { seq: number };
 
@@ -115,7 +115,8 @@ export function useCheckRun(deps: CheckRunDeps) {
     // A private window's check is never written to history: no row, no page copy, no screenshot.
     const incognitoPromise = opts.incognito != null ? Promise.resolve(opts.incognito) : tabIsIncognito(tabId);
     // What "Try again" needs to repeat this run (the second-opinion provider, the earlier answer).
-    const retry: Pick<RunOptions, 'only' | 'previous' | 'incognito'> = { only, previous, incognito: opts.incognito };
+    // Try again, Allow access and a retry after Cancel run on the same tab: an inline image or page copy is read from it.
+    const retry: Pick<RunOptions, 'only' | 'previous' | 'incognito' | 'tabId'> = { only, previous, incognito: opts.incognito, tabId };
     // What a check started from this one's result carries over, so it is never saved from a private window by mistake.
     const rerun: Pick<RunOptions, 'tabId' | 'incognito'> = { tabId, incognito: opts.incognito };
     void incognitoPromise.then((v) => {
@@ -131,7 +132,7 @@ export function useCheckRun(deps: CheckRunDeps) {
       return;
     }
     if (target.kind === 'setup') {
-      setPhase({ phase: 'setup', input });
+      setPhase({ phase: 'setup', input, tabId, incognito: opts.incognito });
       return;
     }
     if (!s.onboarded) depsRef.current.onOnboarded();
@@ -286,10 +287,11 @@ export function useCheckRun(deps: CheckRunDeps) {
       } else {
         // A tab that never finishes loading never answers; the result is saved without a page copy then.
         snap = await Promise.race([snapshotPromise, new Promise<null>((r) => setTimeout(() => r(null), 4000))]);
-        await saveCheck(finished, snap);
+        const trim = () => enforceSnapshotCap(s.history.maxMb * 1024 * 1024).catch((e: unknown) => console.warn('[wys] could not trim saved pages', e));
+        // Trimmed after a failed save too: a store that hit its quota stays full otherwise, and every later check fails as well.
+        const stored = await saveCheck(finished, snap).finally(() => void trim());
         depsRef.current.onSaved();
-        enforceSnapshotCap(s.history.maxMb * 1024 * 1024).catch((e: unknown) => console.warn('[wys] could not trim saved pages', e));
-        save = { status: 'saved', withSnapshot: !!snap };
+        save = { status: 'saved', withSnapshot: stored.hasSnapshot };
         setPhase({ phase: 'result', result: finished, save, previous, rerun }, { quiet: true });
       }
     } catch (e) {
@@ -304,11 +306,7 @@ export function useCheckRun(deps: CheckRunDeps) {
       // Outlet ratings come from a list inside the extension, so they go on screen now instead of
       // waiting for the Wayback Machine (1–6 seconds) with everything else.
       const originalUrl = finished.originalSource?.url;
-      const rated = await sourceRatings(
-        finished.sources.map((x) => x.domain || x.url),
-        originalUrl,
-        s,
-      );
+      const rated = await sourceRatings(finished.sources, originalUrl, s);
       if (Object.keys(rated.credibility).length || rated.mixNotes.length) {
         finished = { ...finished, credibility: rated.credibility, mixNotes: rated.mixNotes.length ? rated.mixNotes : undefined };
         setPhase({ phase: 'result', result: finished, save, previous, rerun }, { quiet: true });
@@ -331,8 +329,8 @@ export function useCheckRun(deps: CheckRunDeps) {
     runSeq.current++;
     const cur = currentInput.current;
     if (cur) {
-      const { only, previous, incognito } = cur.opts;
-      const p: PhasePayload = { phase: 'error', input: cur.input, error: { code: 'cancelled', message: 'Cancelled.' }, only, previous, incognito };
+      const { only, previous, incognito, tabId } = cur.opts;
+      const p: PhasePayload = { phase: 'error', input: cur.input, error: { code: 'cancelled', message: 'Cancelled.' }, only, previous, incognito, tabId };
       setPhaseState({ ...p, seq: ++seq.current });
       depsRef.current.onPhase(p);
     }

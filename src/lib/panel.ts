@@ -8,11 +8,14 @@ interface PanelApis {
 /**
  * Open the side panel (Chrome) or sidebar (Firefox) for a tab. Must be called synchronously inside
  * a user-gesture handler, with no `await` before it, or both browsers refuse. Falls back to a
- * detached popup window when neither API exists or the call is rejected.
+ * detached popup window when neither API exists or the call is rejected. `beforeWindow` runs just
+ * before that window opens or is focused: the toolbar popup closes as soon as it loses focus, so
+ * anything it still has to write must be written then.
  */
-export function openPanelSync(tab: { id?: number; windowId?: number } | undefined, onNoApi?: () => void): Promise<void> {
+export function openPanelSync(tab: { id?: number; windowId?: number } | undefined, onNoApi?: () => void, beforeWindow?: () => Promise<void>): Promise<void> {
   const apis = browser as unknown as PanelApis;
   const fallback = async () => {
+    await beforeWindow?.().catch(() => undefined);
     // Reuse a panel window we already opened rather than stacking a new one per click.
     const url = browser.runtime.getURL('/sidepanel.html');
     try {
@@ -54,11 +57,23 @@ export function openPanelSync(tab: { id?: number; windowId?: number } | undefine
 /**
  * `openPanelSync`, then which panel it was: the side panel/sidebar in the tab's window, or the
  * fallback `sidepanel.html` window. A job tagged with this goes to the panel that just opened,
- * never to some other panel window that happens to be open.
+ * never to some other panel window that happens to be open. Undefined when `onNoApi` took over:
+ * whoever it asked opens the panel later, so which one is not known here.
  */
-export function openPanel(tab: { id?: number; windowId?: number } | undefined, onNoApi?: () => void): Promise<'side' | 'window'> {
-  return openPanelSync(tab, onNoApi).then(
-    () => fallbackWindowFocused().then((fallback) => (fallback ? 'window' : 'side')),
+export function openPanel(
+  tab: { id?: number; windowId?: number } | undefined,
+  onNoApi?: () => void,
+  beforeWindow?: () => Promise<void>,
+): Promise<'side' | 'window' | undefined> {
+  let handedOff = false;
+  const noApi = onNoApi
+    ? () => {
+        handedOff = true;
+        onNoApi();
+      }
+    : undefined;
+  return openPanelSync(tab, noApi, beforeWindow).then(
+    () => (handedOff ? undefined : fallbackWindowFocused().then((fallback) => (fallback ? 'window' : 'side'))),
     () => 'side' as const,
   );
 }

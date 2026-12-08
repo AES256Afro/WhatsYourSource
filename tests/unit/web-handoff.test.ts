@@ -3,7 +3,7 @@ import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { menuItems, MENU_SELECTION_WEB } from '@/lib/menus';
 import type { CheckInput } from '@/lib/messaging/protocol';
 import { providerRunLabel, providerShortName } from '@/lib/providers/labels';
-import { DEFAULT_SETTINGS, SettingsSchema } from '@/lib/storage/settings';
+import { DEFAULT_SETTINGS, mergeSettings, SettingsSchema } from '@/lib/storage/settings';
 import {
   CHAT_QUOTE_MAX,
   CLAUDE_Q_MAX_ENCODED,
@@ -230,5 +230,35 @@ describe('every name matches its Settings choice (audit S1-U10)', () => {
     expect(webModeName('overview')).toBe('Google search');
     for (const v of WEB_MODE_VARIANTS) expect(WEB_MODE_CHOICES[v].startsWith(webModeName(v))).toBe(true);
     expect(new Set(WEB_MODE_VARIANTS.map(webModeName)).size).toBe(WEB_MODE_VARIANTS.length);
+  });
+});
+
+describe('the quote limit is a setting (owner, 2026-12-08)', () => {
+  const long = 'word '.repeat(1500).trim(); // 7,499 characters
+  const quoted = (prompt: string) => {
+    const mark = /\[quote [0-9a-f]{6}\]/.exec(prompt)?.[0] ?? '';
+    return prompt.split(`${mark}\n`)[1]?.split(`\n${mark}`)[0] ?? '';
+  };
+
+  it('defaults to 2,000 and offers 4,000 and 6,000; a stored value it does not offer falls back to the default', () => {
+    expect(DEFAULT_SETTINGS.webmodeQuoteMax).toBe(CHAT_QUOTE_MAX);
+    expect(mergeSettings(DEFAULT_SETTINGS, { webmodeQuoteMax: 6000 }).webmodeQuoteMax).toBe(6000);
+    expect(mergeSettings(DEFAULT_SETTINGS, { webmodeQuoteMax: 50_000 }).webmodeQuoteMax).toBe(CHAT_QUOTE_MAX);
+  });
+
+  it('gives Gemini the longer quote when chosen', async () => {
+    geminiAccess(true);
+    const create = vi.spyOn(fakeBrowser.tabs, 'create').mockResolvedValue({} as never);
+    await openWebMode(text(long), 'gemini', undefined, { quoteMax: 6000 });
+    const url = String(create.mock.calls[0]?.[0].url);
+    const prompt = (await claimWebPrompt(url.slice((GEMINI_APP_URL + GEMINI_HASH).length), GEMINI_TAB)) ?? '';
+    expect(quoted(prompt).length).toBeGreaterThan(5000);
+    expect(quoted(prompt).length).toBeLessThanOrEqual(6000);
+  });
+
+  it('still keeps the claude.ai link under its limit at 6,000', () => {
+    const url = webModeUrl(text(long), 'claude', undefined, 6000);
+    expect(url.length - 'https://claude.ai/new?q='.length).toBeLessThanOrEqual(CLAUDE_Q_MAX_ENCODED);
+    expect(decodeURIComponent(url).length).toBeGreaterThan(decodeURIComponent(webModeUrl(text(long), 'claude')).length);
   });
 });

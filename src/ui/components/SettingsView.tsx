@@ -21,7 +21,7 @@ import { AnthropicCard } from './settings/AnthropicCard';
 import { GeminiCard } from './settings/GeminiCard';
 import { OpenAICompatCard } from './settings/OpenAICompatCard';
 import { WebModeCard } from './settings/WebModeCard';
-import { CommitInput, DebouncedTextarea, Row, SecretInput, StatusLine, Toggle, type Status } from './settings/primitives';
+import { CommitInput, DebouncedTextarea, Row, SaveFailuresContext, SecretInput, StatusLine, Toggle, useDraft, type Status } from './settings/primitives';
 import { useShortcutLabel } from '../hooks/useShortcutLabel';
 import type { UpdateSettings } from '../hooks/useSettings';
 
@@ -38,11 +38,14 @@ export function SettingsView({
   update,
   wide,
   focusProvider,
+  saveFailures = 0,
 }: {
   settings: Settings;
   update: UpdateSettings;
   wide?: boolean;
   focusProvider?: ProviderId;
+  /** From `useSettings`: a field whose save failed shows the stored value again; other fields are left alone. */
+  saveFailures?: number;
 }) {
   const shortcut = useShortcutLabel();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -56,163 +59,167 @@ export function SettingsView({
     el?.focus({ preventScroll: true });
   }, [focusProvider]);
   return (
-    <div className={`flex flex-col gap-4 p-3.5 ${wide ? 'mx-auto max-w-[720px]' : ''}`}>
-      <div className="flex flex-col gap-1.5">
-        <h1 ref={heading} tabIndex={-1} className="wys-label m-0 outline-none">
-          How checks are done
-        </h1>
-        <p className="m-0 text-[12px] leading-4 text-ink-2">The provider marked Default does your checks. Add a key to the ones you want to use.</p>
-      </div>
-      <GeminiCard settings={settings} update={update} />
-      <WebModeCard id={PROVIDER_CARD_ID.webmode} settings={settings} update={update} />
-      <AnthropicCard settings={settings} update={update} />
-      <OpenAICompatCard settings={settings} update={update} />
-
-      <div className="flex flex-col gap-1.5">
-        <Label>Extra evidence</Label>
-        <p className="m-0 text-[12px] leading-4 text-ink-2">These run beside the AI call, with no model involved, so they work with every provider.</p>
-        <div className="wys-card flex flex-col px-3">
-          <Row label="Published fact-checks" hint="PolitiFact, Snopes, AFP, Full Fact and others, via Google’s Fact Check Tools index. Needs a free key.">
-            {(id) => (
-              <Toggle
-                checked={settings.lookups.factChecks}
-                onChange={(v) => update((s) => ({ ...s, lookups: { ...s.lookups, factChecks: v } }))}
-                labelledBy={id}
-              />
-            )}
-          </Row>
-          {settings.lookups.factChecks && <FactCheckKeyField settings={settings} update={update} />}
-          <Row label="Wayback Machine dates" hint="When the page and the original source were first archived. No key needed.">
-            {(id) => (
-              <Toggle checked={settings.lookups.archive} onChange={(v) => update((s) => ({ ...s, lookups: { ...s.lookups, archive: v } }))} labelledBy={id} />
-            )}
-          </Row>
-          <Row label="Outlet reputation" hint="Wikipedia editors’ ratings of outlets (shipped offline, CC BY-SA). No key needed.">
-            {(id) => (
-              <Toggle
-                checked={settings.lookups.credibility}
-                onChange={(v) => update((s) => ({ ...s, lookups: { ...s.lookups, credibility: v } }))}
-                labelledBy={id}
-              />
-            )}
-          </Row>
+    <SaveFailuresContext.Provider value={saveFailures}>
+      <div className={`flex flex-col gap-4 p-3.5 ${wide ? 'mx-auto max-w-[720px]' : ''}`}>
+        <div className="flex flex-col gap-1.5">
+          <h1 ref={heading} tabIndex={-1} className="wys-label m-0 outline-none">
+            How checks are done
+          </h1>
+          <p className="m-0 text-[12px] leading-4 text-ink-2">The provider marked Default does your checks. Add a key to the ones you want to use.</p>
         </div>
-      </div>
+        <GeminiCard settings={settings} update={update} />
+        <WebModeCard id={PROVIDER_CARD_ID.webmode} settings={settings} update={update} />
+        <AnthropicCard settings={settings} update={update} />
+        <OpenAICompatCard settings={settings} update={update} />
 
-      <div className="flex flex-col gap-1.5">
-        <Label>Question</Label>
-        <p className="m-0 text-[12px] leading-4 text-ink-2">
-          What highlighting, the shortcut and the address bar ask. Right-click lists every question, so you pick one there. In the side panel you can pick a
-          different one for the checks you start there, and a finished result lets you ask something else about the same content.
-        </p>
-        <div className="wys-card flex flex-col px-3">
-          <Row label="Default question">{(id) => <DefaultAskSelect settings={settings} update={update} labelledBy={id} />}</Row>
-        </div>
-      </div>
-
-      <SavedQuestions settings={settings} update={update} />
-
-      <div className="flex flex-col gap-1.5">
-        <Label>Behaviour</Label>
-        <div className="wys-card flex flex-col px-3">
-          <Row
-            label="List the claims first, then check each one"
-            hint="One extra call on the provider’s cheapest model; each claim gets its own fact-check lookup and the claims show while you wait."
-          >
-            {(id) => <Toggle checked={settings.twoPass} onChange={(v) => update((s) => ({ ...s, twoPass: v }))} labelledBy={id} />}
-          </Row>
-          <Row label="If the default provider fails or is over quota, try the next one that has a key">
-            {(id) => <Toggle checked={settings.fallback} onChange={(v) => update((s) => ({ ...s, fallback: v }))} labelledBy={id} />}
-          </Row>
-          <Row
-            label={
-              shortcut ? `${shortcut} and the floating chip` : 'The floating chip (no keyboard shortcut is set; assign one on the browser’s shortcuts page)'
-            }
-          >
-            {(id) => (
-              <select
-                aria-labelledby={id}
-                className="wys-input h-8 w-auto text-[12px]"
-                value={settings.shortcutAction}
-                onChange={(e) => {
-                  const action = e.target.value as Settings['shortcutAction'];
-                  void update((s) => ({ ...s, shortcutAction: action }));
-                }}
-              >
-                <option value="panel">Check in the side panel</option>
-                <option value="webmode">Open {webModeName(settings.webmodeVariant)}</option>
-              </select>
-            )}
-          </Row>
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <Label>Privacy</Label>
-        <div className="wys-card flex flex-col px-3">
-          <Row
-            label="Text or images are sent only when you start a check or ask a question, to the Default provider (and the fallback if you turned it on)"
-            hint="Always on. The lookups under Extra evidence also send the claim or the page address to their service."
-          >
-            {(id) => <Toggle checked disabled labelledBy={id} />}
-          </Row>
-          <Row label="Save a copy of the page with each check" hint="Stays on this device.">
-            {(id) => (
-              <Toggle
-                checked={settings.privacy.snapshots}
-                onChange={(v) => update((s) => ({ ...s, privacy: { ...s.privacy, snapshots: v } }))}
-                labelledBy={id}
-              />
-            )}
-          </Row>
-          <Row label="Show the floating “Check source” chip when text is selected">
-            {(id) => <Toggle checked={settings.privacy.chip} onChange={(v) => update((s) => ({ ...s, privacy: { ...s.privacy, chip: v } }))} labelledBy={id} />}
-          </Row>
-          <Row label="Storage for saved pages" hint="Oldest saved pages are removed first; results are kept.">
-            {(id) => (
-              <span className="inline-flex items-center gap-1 text-[12px] text-ink-2">
-                <CommitInput
-                  id="wys-maxmb"
+        <div className="flex flex-col gap-1.5">
+          <Label>Extra evidence</Label>
+          <p className="m-0 text-[12px] leading-4 text-ink-2">These run beside the AI call, with no model involved, so they work with every provider.</p>
+          <div className="wys-card flex flex-col px-3">
+            <Row label="Published fact-checks" hint="PolitiFact, Snopes, AFP, Full Fact and others, via Google’s Fact Check Tools index. Needs a free key.">
+              {(id) => (
+                <Toggle
+                  checked={settings.lookups.factChecks}
+                  onChange={(v) => update((s) => ({ ...s, lookups: { ...s.lookups, factChecks: v } }))}
                   labelledBy={id}
-                  type="number"
-                  className="h-8 w-20 text-[12px]"
-                  value={String(settings.history.maxMb)}
-                  onCommit={(raw) => {
-                    const v = Math.min(5000, Math.max(10, Math.round(Number(raw)) || 10));
-                    void update((s) => ({ ...s, history: { ...s.history, maxMb: v } }));
-                  }}
                 />
-                MB
-              </span>
-            )}
-          </Row>
-          <div className="flex flex-col gap-1 py-2.5">
-            <label htmlFor="wys-disabled" className="text-[13px]">
-              Never show the chip on these sites <span className="text-ink-2">(one per line)</span>
-            </label>
-            <DebouncedTextarea
-              id="wys-disabled"
-              value={settings.privacy.disabledSites.join('\n')}
-              placeholder="example.com"
-              onCommit={(v) =>
-                update((s) => ({
-                  ...s,
-                  privacy: {
-                    ...s.privacy,
-                    // As the page reports its host: lower case, punycode, no port (compared that way in the content script).
-                    disabledSites: v.split(/\n+/).map(normalizeSiteEntry).filter(Boolean),
-                  },
-                }))
-              }
-            />
+              )}
+            </Row>
+            {settings.lookups.factChecks && <FactCheckKeyField settings={settings} update={update} />}
+            <Row label="Wayback Machine dates" hint="When the page and the original source were first archived. No key needed.">
+              {(id) => (
+                <Toggle checked={settings.lookups.archive} onChange={(v) => update((s) => ({ ...s, lookups: { ...s.lookups, archive: v } }))} labelledBy={id} />
+              )}
+            </Row>
+            <Row label="Outlet reputation" hint="Wikipedia editors’ ratings of outlets (shipped offline, CC BY-SA). No key needed.">
+              {(id) => (
+                <Toggle
+                  checked={settings.lookups.credibility}
+                  onChange={(v) => update((s) => ({ ...s, lookups: { ...s.lookups, credibility: v } }))}
+                  labelledBy={id}
+                />
+              )}
+            </Row>
           </div>
         </div>
-        <p className="m-0 flex items-start gap-1.5 text-[11px] leading-[15px] text-ink-2">
-          <Shield size={13} className="mt-px shrink-0" /> Keys stay on this device, are never synced, and go only to the provider they belong to. A local
-          model’s search tool receives the search queries.
-        </p>
+
+        <div className="flex flex-col gap-1.5">
+          <Label>Question</Label>
+          <p className="m-0 text-[12px] leading-4 text-ink-2">
+            What highlighting, the shortcut and the address bar ask. Right-click lists every question, so you pick one there. In the side panel you can pick a
+            different one for the checks you start there, and a finished result lets you ask something else about the same content.
+          </p>
+          <div className="wys-card flex flex-col px-3">
+            <Row label="Default question">{(id) => <DefaultAskSelect settings={settings} update={update} labelledBy={id} />}</Row>
+          </div>
+        </div>
+
+        <SavedQuestions settings={settings} update={update} />
+
+        <div className="flex flex-col gap-1.5">
+          <Label>Behaviour</Label>
+          <div className="wys-card flex flex-col px-3">
+            <Row
+              label="List the claims first, then check each one"
+              hint="One extra call on the provider’s cheapest model; each claim gets its own fact-check lookup and the claims show while you wait."
+            >
+              {(id) => <Toggle checked={settings.twoPass} onChange={(v) => update((s) => ({ ...s, twoPass: v }))} labelledBy={id} />}
+            </Row>
+            <Row label="If the default provider fails or is over quota, try the next one that has a key">
+              {(id) => <Toggle checked={settings.fallback} onChange={(v) => update((s) => ({ ...s, fallback: v }))} labelledBy={id} />}
+            </Row>
+            <Row
+              label={
+                shortcut ? `${shortcut} and the floating chip` : 'The floating chip (no keyboard shortcut is set; assign one on the browser’s shortcuts page)'
+              }
+            >
+              {(id) => (
+                <select
+                  aria-labelledby={id}
+                  className="wys-input h-8 w-auto text-[12px]"
+                  value={settings.shortcutAction}
+                  onChange={(e) => {
+                    const action = e.target.value as Settings['shortcutAction'];
+                    void update((s) => ({ ...s, shortcutAction: action }));
+                  }}
+                >
+                  <option value="panel">Check in the side panel</option>
+                  <option value="webmode">Open {webModeName(settings.webmodeVariant)}</option>
+                </select>
+              )}
+            </Row>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Label>Privacy</Label>
+          <div className="wys-card flex flex-col px-3">
+            <Row
+              label="Text or images are sent only when you start a check or ask a question, to the Default provider (and the fallback if you turned it on)"
+              hint="Always on. The lookups under Extra evidence also send the claim or the page address to their service."
+            >
+              {(id) => <Toggle checked disabled labelledBy={id} />}
+            </Row>
+            <Row label="Save a copy of the page with each check" hint="Stays on this device.">
+              {(id) => (
+                <Toggle
+                  checked={settings.privacy.snapshots}
+                  onChange={(v) => update((s) => ({ ...s, privacy: { ...s.privacy, snapshots: v } }))}
+                  labelledBy={id}
+                />
+              )}
+            </Row>
+            <Row label="Show the floating “Check source” chip when text is selected">
+              {(id) => (
+                <Toggle checked={settings.privacy.chip} onChange={(v) => update((s) => ({ ...s, privacy: { ...s.privacy, chip: v } }))} labelledBy={id} />
+              )}
+            </Row>
+            <Row label="Storage for saved pages" hint="Oldest saved pages are removed first; results are kept.">
+              {(id) => (
+                <span className="inline-flex items-center gap-1 text-[12px] text-ink-2">
+                  <CommitInput
+                    id="wys-maxmb"
+                    labelledBy={id}
+                    type="number"
+                    className="h-8 w-20 text-[12px]"
+                    value={String(settings.history.maxMb)}
+                    onCommit={(raw) => {
+                      const v = Math.min(5000, Math.max(10, Math.round(Number(raw)) || 10));
+                      void update((s) => ({ ...s, history: { ...s.history, maxMb: v } }));
+                    }}
+                  />
+                  MB
+                </span>
+              )}
+            </Row>
+            <div className="flex flex-col gap-1 py-2.5">
+              <label htmlFor="wys-disabled" className="text-[13px]">
+                Never show the chip on these sites <span className="text-ink-2">(one per line)</span>
+              </label>
+              <DebouncedTextarea
+                id="wys-disabled"
+                value={settings.privacy.disabledSites.join('\n')}
+                placeholder="example.com"
+                onCommit={(v) =>
+                  update((s) => ({
+                    ...s,
+                    privacy: {
+                      ...s.privacy,
+                      // As the page reports its host: lower case, punycode, no port (compared that way in the content script).
+                      disabledSites: v.split(/\n+/).map(normalizeSiteEntry).filter(Boolean),
+                    },
+                  }))
+                }
+              />
+            </div>
+          </div>
+          <p className="m-0 flex items-start gap-1.5 text-[11px] leading-[15px] text-ink-2">
+            <Shield size={13} className="mt-px shrink-0" /> Keys stay on this device, are never synced, and go only to the provider they belong to. A local
+            model’s search tool receives the search queries.
+          </p>
+        </div>
       </div>
-    </div>
+    </SaveFailuresContext.Provider>
   );
 }
 
@@ -426,17 +433,15 @@ function SavedQuestionField({
   onCommit: (v: string) => void;
   isTaken: (v: string) => boolean;
 }) {
-  const [draft, setDraft] = useState(value);
   // New words from storage (an edit elsewhere, or a removal above shifting the list) replace the draft.
-  const [shown, setShown] = useState(value);
-  if (shown !== value) {
-    setShown(value);
-    setDraft(value);
-  }
+  const [draft, setDraft, committed] = useDraft(value);
   const commit = () => {
     const q = cleanCustomQuestion(draft);
     if (!q || isTaken(q)) setDraft(value);
-    else if (q !== value) onCommit(q);
+    else if (q !== value) {
+      committed();
+      onCommit(q);
+    }
   };
   return (
     <input

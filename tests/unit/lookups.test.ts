@@ -21,9 +21,10 @@ describe('credibility', () => {
   });
   it('notes a one-outlet source list and unreliable outlets', () => {
     const ratings = { 'thesun.co.uk': { name: 'The Sun', status: 'deprecated' as const, statusLabel: 'Deprecated', summary: '' } };
-    expect(sourceMixNotes(['thesun.co.uk', 'thesun.co.uk', 'thesun.co.uk'], ratings).join(' ')).toMatch(/Every source is from thesun.co.uk/);
-    expect(sourceMixNotes(['thesun.co.uk', 'cnn.com'], ratings).join(' ')).toMatch(/rated unreliable/);
-    expect(sourceMixNotes(['cnn.com', 'bbc.co.uk'], {})).toEqual([]);
+    const at = (...domains: string[]) => domains.map((domain) => ({ domain, url: `https://${domain}/a` }));
+    expect(sourceMixNotes(at('thesun.co.uk', 'thesun.co.uk', 'thesun.co.uk'), ratings).join(' ')).toMatch(/Every source is from thesun.co.uk/);
+    expect(sourceMixNotes(at('thesun.co.uk', 'cnn.com'), ratings).join(' ')).toMatch(/rated unreliable/);
+    expect(sourceMixNotes(at('cnn.com', 'bbc.co.uk'), {})).toEqual([]);
   });
   it('ships a usable dataset', async () => {
     const data = (await import('@/data/reliable-sources.json')).default as { entries: CredibilityEntry[] };

@@ -40,6 +40,33 @@ describe('the popup knows which panel it opened', () => {
   });
 });
 
+describe('H2: the popup hand-off survives the fallback window', () => {
+  it('R3-1: beforeWindow finishes before the fallback window opens', async () => {
+    (fakeBrowser as unknown as { sidePanel: unknown }).sidePanel = { open: vi.fn(async () => Promise.reject(new Error('no gesture'))) };
+    vi.spyOn(fakeBrowser.windows, 'getAll').mockResolvedValue([] as never);
+    const create = vi.spyOn(fakeBrowser.windows, 'create').mockResolvedValue({ id: 9 } as never);
+    vi.spyOn(fakeBrowser.windows, 'getLastFocused').mockResolvedValue({
+      type: 'popup',
+      tabs: [{ url: fakeBrowser.runtime.getURL('/sidepanel.html') }],
+    } as never);
+    let windowsAtJob = -1;
+    const surface = await openPanel({ id: 1, windowId: 2 }, undefined, async () => {
+      await enqueueJob({ kind: 'text', text: 'x', pageUrl: '', pageTitle: '' }, 1, 2, { surface: 'window' });
+      windowsAtJob = create.mock.calls.length;
+    });
+    expect(windowsAtJob).toBe(0);
+    expect(create).toHaveBeenCalledOnce();
+    expect(surface).toBe('window');
+  });
+
+  it('R3-2: with no panel API, the surface is left open for whichever panel the background opens', async () => {
+    (fakeBrowser as unknown as { sidePanel: unknown }).sidePanel = undefined;
+    const onNoApi = vi.fn();
+    expect(await openPanel({ id: 1, windowId: 2 }, onNoApi)).toBeUndefined();
+    expect(onNoApi).toHaveBeenCalledOnce();
+  });
+});
+
 describe('long right-click selections keep their context', () => {
   const long = 'word '.repeat(4000).trim(); // 19,999 characters
 

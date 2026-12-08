@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { browser } from 'wxt/browser';
 import type { Credibility } from '@/lib/lookups';
+import { ratingFor } from '@/lib/lookups/credibility';
 import type { Source } from '@/lib/pipeline/schema';
 import { Count, Label, TextAction } from './common';
 import { Check, Copy, External, Shield } from './Icons';
@@ -50,7 +51,7 @@ export function SourceList({
         </p>
       ))}
       {sources.map((s) => (
-        <SourceRow key={s.id} source={s} rating={credibility?.[s.domain]} />
+        <SourceRow key={s.id} source={s} rating={ratingFor(credibility, s)} />
       ))}
       {credibility && Object.keys(credibility).length > 0 && (
         <p className="m-0 text-[11px] leading-[15px] text-ink-2">

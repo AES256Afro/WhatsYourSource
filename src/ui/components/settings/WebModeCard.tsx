@@ -3,7 +3,7 @@ import { browser } from 'wxt/browser';
 import { hasOrigin, removeOrigin, requestOrigin } from '@/lib/permissions';
 import { PROVIDER_LABELS } from '@/lib/providers/registry';
 import type { Settings } from '@/lib/storage/settings';
-import { WEB_MODE_CHOICES, WEB_MODE_VARIANTS, webModeSite, type WebModeVariant } from '@/lib/webMode';
+import { CHAT_QUOTE_LIMITS, CHAT_QUOTE_MAX, isChatVariant, WEB_MODE_CHOICES, WEB_MODE_VARIANTS, webModeSite, type WebModeVariant } from '@/lib/webMode';
 import { TextAction } from '../common';
 import { Globe } from '../Icons';
 import { ProviderCard, Row, StatusLine, type Status } from './primitives';
@@ -101,6 +101,32 @@ export function WebModeCard({ id, settings, update }: { id: string; settings: Se
           </select>
         )}
       </Row>
+      {isChatVariant(shown) && (
+        <Row
+          label="Longest quote"
+          hint={`How much of the selected text goes into the ${WEB_MODE_CHOICES[shown]} message, in characters. Longer quotes take longer to read before you press send.${shown === 'claude' ? ' claude.ai gets the text in its link, so a long quote in a non-Latin script may still be shortened.' : ''}`}
+        >
+          {(labelId) => (
+            <select
+              aria-labelledby={labelId}
+              className="wys-input h-8 w-auto text-[12px]"
+              value={settings.webmodeQuoteMax}
+              onChange={(e) => {
+                const n = Number(e.target.value);
+                const next = CHAT_QUOTE_LIMITS.find((l) => l === n);
+                if (next) void update((s) => ({ ...s, webmodeQuoteMax: next }));
+              }}
+            >
+              {CHAT_QUOTE_LIMITS.map((n) => (
+                <option key={n} value={n}>
+                  {n.toLocaleString('en-US')}
+                  {n === CHAT_QUOTE_MAX ? ' (default)' : ''}
+                </option>
+              ))}
+            </select>
+          )}
+        </Row>
+      )}
       {wantsGemini && (
         <div className="flex flex-col gap-1 py-2">
           <StatusLine status={status.kind === 'idle' ? { kind: 'bad', text: 'Gemini needs access to gemini.google.com to type the question in.' } : status} />

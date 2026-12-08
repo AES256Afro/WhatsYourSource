@@ -6,6 +6,7 @@ import { webModeName, type WebModeVariant } from '@/lib/webMode';
 import { ClaimList } from './ClaimList';
 import { EvidencePanel, FactCheckBanner, localeDate, WhatWasSent } from './EvidencePanel';
 import { savePageUrl } from '@/lib/lookups/wayback';
+import { ratingFor } from '@/lib/lookups/credibility';
 import { requestOrigin } from '@/lib/permissions';
 import { Cite, Count, Label, ProviderBadge, TextAction, formatUsd, timeAgo } from './common';
 import { isDirectQuestion, type CheckInput } from '@/lib/messaging/protocol';
@@ -85,7 +86,7 @@ export function ResultView({
   onSettings?: () => void;
 }) {
   const seenBefore = useSeenBefore(result);
-  const thread = useFollowUps(result, settings);
+  const thread = useFollowUps(result, settings, saved);
   const direct = isDirectQuestion(result.input);
   // Copy outcome goes into the footer's live region, so it is announced and survives a failed clipboard write.
   const [copyNote, setCopyNote] = useState<{ ok: boolean; text: string } | null>(null);
@@ -447,7 +448,7 @@ function toMarkdown(r: CheckResult, followUps: FollowUp[] = r.followUps ?? []): 
     for (const s of r.sources) {
       // Grounding links are opaque redirects; the domain says more than the redirect URL does.
       const where = !s.verified ? `${s.domain} (unverified)` : s.url.includes('grounding-api-redirect') ? `${s.domain} — ${s.url}` : s.url;
-      const rating = r.credibility?.[s.domain];
+      const rating = ratingFor(r.credibility, s);
       lines.push(`${s.id}. ${s.title} — ${where}${rating ? ` [Wikipedia: ${rating.statusLabel}]` : ''}`);
     }
     lines.push('');

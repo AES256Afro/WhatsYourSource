@@ -3,7 +3,7 @@ import { browser } from 'wxt/browser';
 import { createSettingsRecord, readSettingsRecord, writeSettingsRecord } from './settingsStore';
 import { PUBLIC_KEY, sameMirror, toPublicMirror } from './publicSettings';
 import { ASK_IDS, cleanCustomQuestion, MAX_CUSTOM_QUESTION, normalizeAsk, normalizeAskSettings, type Ask } from '../pipeline/question';
-import { WEB_MODE_VARIANTS } from '../webMode';
+import { CHAT_QUOTE_LIMITS, CHAT_QUOTE_MAX, WEB_MODE_VARIANTS } from '../webMode';
 
 /** `'webmode'` opens Google AI Mode, claude.ai or Gemini in a tab (lib/webMode.ts): chosen like a provider, but never an LLM call (`createProvider` returns null for it). */
 export const PROVIDER_IDS = ['gemini', 'openai-compat', 'anthropic', 'webmode'] as const;
@@ -36,6 +36,8 @@ export const SettingsSchema = z.object({
   shortcutAction: z.enum(['panel', 'webmode']),
   /** Where web checks open: Google AI Mode, a Google search with its AI Overview, a new claude.ai chat, or the Gemini app (see lib/webMode.ts). */
   webmodeVariant: z.enum(WEB_MODE_VARIANTS),
+  /** The longest quote put into a claude.ai or Gemini chat, in characters (claude.ai may shorten it further to keep its link short). */
+  webmodeQuoteMax: z.literal(CHAT_QUOTE_LIMITS),
   /** The question a check asks unless one is picked for it: a preset, or one of the user's own (`custom`). */
   ask: z.object({
     default: z.enum(ASK_IDS),
@@ -106,6 +108,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fallback: false,
   shortcutAction: 'panel',
   webmodeVariant: 'ai-mode',
+  webmodeQuoteMax: CHAT_QUOTE_MAX,
   ask: { default: 'factcheck', custom: '', saved: [] },
   twoPass: true,
   providers: {

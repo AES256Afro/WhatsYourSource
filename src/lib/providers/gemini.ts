@@ -12,6 +12,7 @@ import {
   type LlmProvider,
   type RawSource,
   describeProviderError,
+  VALIDATE_TIMEOUT_MS,
 } from './types';
 
 export interface GeminiConfig {
@@ -218,6 +219,7 @@ export class GeminiProvider implements LlmProvider {
     try {
       const res = await fetch(`${BASE}/v1beta/models?pageSize=100`, {
         headers: { 'x-goog-api-key': this.cfg.apiKey.trim() },
+        signal: AbortSignal.timeout(VALIDATE_TIMEOUT_MS),
       });
       if (!res.ok) {
         const err = errorFromResponse(res.status, await res.text().catch(() => ''));

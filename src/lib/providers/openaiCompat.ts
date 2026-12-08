@@ -17,6 +17,7 @@ import {
   type LlmProvider,
   type RawSource,
   describeProviderError,
+  VALIDATE_TIMEOUT_MS,
 } from './types';
 
 /**
@@ -412,7 +413,7 @@ export class OpenAICompatProvider implements LlmProvider {
 
   async validate(): Promise<{ ok: boolean; models?: string[]; error?: string }> {
     try {
-      const res = await fetch(`${this.base}/models`, { headers: this.headers() });
+      const res = await fetch(`${this.base}/models`, { headers: this.headers(), signal: AbortSignal.timeout(VALIDATE_TIMEOUT_MS) });
       if (!res.ok) {
         const err = errorFromResponse(res.status, await res.text().catch(() => ''));
         return { ok: false, error: describeProviderError(err) };

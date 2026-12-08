@@ -29,6 +29,8 @@ export type OpenWebOptions = {
   sourceTab?: { id?: number; index?: number; windowId?: number };
   /** Copies text to the clipboard. Only pages can (panel, popup); the background cannot. */
   copy?: (text: string) => Promise<void>;
+  /** The longest quote for claude.ai and Gemini (Settings → On the web). */
+  quoteMax?: number;
 };
 
 export function geminiAllowed(): Promise<boolean> {
@@ -38,14 +40,14 @@ export function geminiAllowed(): Promise<boolean> {
 export async function openWebMode(input: CheckInput, variant: WebModeVariant, fallbackAsk?: Ask, opts: OpenWebOptions = {}): Promise<WebOpened> {
   const open = (url: string) => browser.tabs.create({ url, ...nextTo(opts.sourceTab) });
   if (variant !== 'gemini') {
-    await open(webModeUrl(input, variant, fallbackAsk));
+    await open(webModeUrl(input, variant, fallbackAsk, opts.quoteMax));
     return { variant };
   }
   if (!(await geminiAllowed())) {
     // Without access the fill script is not registered, so a token would never be claimed and Gemini
     // would open empty. Hand the question over by clipboard where a page can, or send it to Google.
     if (opts.copy) {
-      const copied = await opts.copy(webModeQuery(input, 'gemini', fallbackAsk)).then(
+      const copied = await opts.copy(webModeQuery(input, 'gemini', fallbackAsk, { quoteMax: opts.quoteMax })).then(
         () => true,
         () => false,
       );
@@ -59,7 +61,9 @@ export async function openWebMode(input: CheckInput, variant: WebModeVariant, fa
   }
   await sweepExpired();
   const token = crypto.randomUUID();
-  await browser.storage.session.set({ [PREFIX + token]: { prompt: webModeQuery(input, 'gemini', fallbackAsk), at: Date.now() } satisfies Pending });
+  await browser.storage.session.set({
+    [PREFIX + token]: { prompt: webModeQuery(input, 'gemini', fallbackAsk, { quoteMax: opts.quoteMax }), at: Date.now() } satisfies Pending,
+  });
   await open(`${GEMINI_APP_URL}${GEMINI_HASH}${token}`);
   return { variant: 'gemini' };
 }

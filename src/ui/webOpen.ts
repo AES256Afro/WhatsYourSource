@@ -14,10 +14,10 @@ export async function openWebFromPage(
   input: CheckInput,
   variant: WebModeVariant,
   ask?: Ask,
-  sourceTab?: OpenWebOptions['sourceTab'],
+  opts: Pick<OpenWebOptions, 'sourceTab' | 'quoteMax'> = {},
 ): Promise<{ ok: boolean; note: string }> {
   try {
-    return { ok: true, note: webOpenedNote(variant, await openWebMode(input, variant, ask, { copy, sourceTab })) };
+    return { ok: true, note: webOpenedNote(variant, await openWebMode(input, variant, ask, { ...opts, copy })) };
   } catch (e) {
     return { ok: false, note: `Could not open ${webModeName(variant)}: ${e instanceof Error ? e.message : String(e)}` };
   }

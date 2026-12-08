@@ -28,10 +28,26 @@ export function followUpProvider(result: CheckResult, s: Settings): ProviderId |
  * Settings), and a check that could not be saved has nowhere else to keep its follow-ups.
  */
 const threads = new Map<string, FollowUp[]>();
+/** Follow-ups answered before their check's first save finished: written once the row exists. */
+const unsaved = new Map<string, FollowUp[]>();
 
-/** The follow-up thread of one result: what was asked so far, the one in flight, and how to ask another. */
-export function useFollowUps(result: CheckResult, settings: Settings | undefined) {
+/**
+ * The follow-up thread of one result: what was asked so far, the one in flight, and how to ask another.
+ * `saved`: the check's row is in history, so follow-ups can be added to it (false while the first save
+ * is still running, and for checks never saved, such as those from a private window).
+ */
+export function useFollowUps(result: CheckResult, settings: Settings | undefined, saved = true) {
   const id = result.id;
+  const savedRef = useRef(saved);
+  useEffect(() => {
+    savedRef.current = saved;
+    const waiting = saved ? unsaved.get(id) : undefined;
+    if (!waiting) return;
+    unsaved.delete(id);
+    void (async () => {
+      for (const f of waiting) await appendFollowUp(id, f, MAX_FOLLOW_UPS);
+    })().catch((e: unknown) => console.warn('[wys] could not save the follow-up', e));
+  }, [id, saved]);
   const [items, setItems] = useState<FollowUp[]>(() => threads.get(id) ?? result.followUps ?? []);
   const [pending, setPending] = useState<PendingFollowUp | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -116,7 +132,9 @@ export function useFollowUps(result: CheckResult, settings: Settings | undefined
             itemsRef.current = next;
             setItems(next);
             ok = true;
-            void appendFollowUp(id, ev.followUp, MAX_FOLLOW_UPS).catch((e: unknown) => console.warn('[wys] could not save the follow-up', e));
+            if (savedRef.current)
+              void appendFollowUp(id, ev.followUp, MAX_FOLLOW_UPS).catch((e: unknown) => console.warn('[wys] could not save the follow-up', e));
+            else unsaved.set(id, [...(unsaved.get(id) ?? []), ev.followUp]);
           } else if (ev.code !== 'cancelled') {
             setError(describeProviderError(ev));
           }

@@ -16,6 +16,13 @@ const FALLBACK_CODES: ReadonlySet<CheckErrorCode> = new Set<CheckErrorCode>([
   'unsupported',
 ]);
 
+/**
+ * How long a provider may go without sending anything (no status, no text, no sources) before the
+ * attempt is given up as a network failure, so fallback can run. Long because a local model can take
+ * a minute or more to load before its first token; a stalled connection otherwise waits for Cancel.
+ */
+export const PROVIDER_IDLE_MS = 120_000;
+
 export type ProviderRunEvent =
   | { type: 'provider'; id: ProviderId; label: string }
   | CheckEvent
@@ -51,19 +58,47 @@ export async function* runProviders(
     if (input.kind === 'image' && !provider.capabilities.image) {
       failed = { code: 'unsupported', message: `${provider.label} (${provider.model}) cannot look at images.`, provider: id };
     } else {
-      for await (const ev of runCheck(input, provider, signal, { image: extras.image, lookups: extras.lookups, claims: extras.claims })) {
-        if (ev.type === 'error') {
-          failed = {
-            code: ev.code,
-            message: ev.message,
-            details: ev.details,
-            provider: id,
-            endpoint: id === 'openai-compat' ? s.providers.openaiCompat.baseUrl : undefined,
-          };
-          break;
+      // One controller per attempt: the user's Cancel aborts it, and so does a provider that goes quiet.
+      const attempt = new AbortController();
+      const onCancel = () => attempt.abort(signal.reason);
+      signal.addEventListener('abort', onCancel, { once: true });
+      let timedOut = false;
+      let idle: ReturnType<typeof setTimeout> | undefined;
+      const arm = () => {
+        clearTimeout(idle);
+        idle = setTimeout(() => {
+          timedOut = true;
+          attempt.abort(new DOMException('The provider stopped responding.', 'TimeoutError'));
+        }, PROVIDER_IDLE_MS);
+      };
+      arm();
+      try {
+        for await (const ev of runCheck(input, provider, attempt.signal, { image: extras.image, lookups: extras.lookups, claims: extras.claims })) {
+          arm();
+          if (ev.type === 'error') {
+            failed = {
+              code: ev.code,
+              message: ev.message,
+              details: ev.details,
+              provider: id,
+              endpoint: id === 'openai-compat' ? s.providers.openaiCompat.baseUrl : undefined,
+            };
+            break;
+          }
+          yield ev;
+          if (ev.type === 'result') return;
         }
-        yield ev;
-        if (ev.type === 'result') return;
+      } finally {
+        clearTimeout(idle);
+        signal.removeEventListener('abort', onCancel);
+      }
+      if (timedOut && !signal.aborted) {
+        failed = {
+          code: 'network',
+          message: `${provider.label} sent nothing for ${PROVIDER_IDLE_MS / 60_000} minutes, so the check was stopped.`,
+          provider: id,
+          endpoint: id === 'openai-compat' ? s.providers.openaiCompat.baseUrl : undefined,
+        };
       }
     }
     lastError = failed ?? { code: 'unknown', message: 'The check ended without a result.', provider: id };

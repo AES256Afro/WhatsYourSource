@@ -136,9 +136,13 @@ export function errorFromStreamPayload(
  * Any error from our own code. A TypeError here is a bug or an unexpected shape, not a network
  * problem; only `fetchFailure` (fetch and body reads) turns a TypeError into `network`.
  */
+/** Settings → Verify: listing models should take a second or two; past this the button stops waiting. */
+export const VALIDATE_TIMEOUT_MS = 15_000;
+
 export function toProviderError(e: unknown): ProviderError {
   if (e instanceof ProviderError) return e;
   if (e instanceof DOMException && e.name === 'AbortError') return new ProviderError('cancelled', 'Cancelled.');
+  if (e instanceof DOMException && e.name === 'TimeoutError') return new ProviderError('network', 'The provider did not answer in time.');
   return new ProviderError('unknown', e instanceof Error ? e.message : String(e));
 }
 

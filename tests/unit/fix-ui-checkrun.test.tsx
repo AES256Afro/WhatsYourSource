@@ -166,6 +166,24 @@ describe('P5B2-01: a failed or cancelled second opinion keeps what retrying need
   });
 });
 
+describe('S2-C12: retries keep the tab the check came from', () => {
+  it('a failed check and a cancelled one carry the tab for Try again', async () => {
+    G.fail = true;
+    const { hook } = await setup();
+    await act(async () => void hook.current!.start(input, { tabId: 42 }));
+    await wait();
+    const failed = hook.current!.phase;
+    expect(failed.phase === 'error' && failed.tabId).toBe(42);
+    G.fail = false;
+    G.hang = true;
+    await act(async () => void hook.current!.start(input, { tabId: 43 }));
+    await wait(10, 3);
+    act(() => hook.current!.cancel());
+    const cancelled = hook.current!.phase;
+    expect(cancelled.phase === 'error' && cancelled.tabId).toBe(43);
+  });
+});
+
 describe('B1-08: a new run does not abort the previous result’s lookups', () => {
   it('keeps the shown result’s lookups running', async () => {
     const { hook } = await setup();
