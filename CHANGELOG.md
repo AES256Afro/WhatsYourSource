@@ -2,6 +2,14 @@
 
 All notable changes to WhatsYourSource. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+- "Save as image" under a finished result (and in History): a PNG of the check to share, 1200 pixels wide, in the panel's light or dark colours. It shows what was checked (cut after six lines), the question, the verdict with its confidence and summary, up to four claims with their rating and reason, the likely original source, up to three source sites, the date and the model that answered. Every word comes from the result: the picture is drawn in the browser with the system's fonts, and nothing is fetched or uploaded. A page is named by its title or its address without the query. "Copy as image" puts the same picture on the clipboard where the browser allows it (Chrome, Firefox 127 and later). An incomplete answer carries the same warning as in the panel.
+
+### Changed
+- The Copy button under a result says "Copied" only for its own Markdown copy, not after "Copy as spreadsheet row" or the image actions.
+
 ## [1.4.1] - 2026-12-08
 
 ### Added

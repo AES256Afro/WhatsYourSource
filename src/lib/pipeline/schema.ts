@@ -42,6 +42,27 @@ export function toneForVerdict(kind: VerdictKind): Tone {
   }
 }
 
+export function toneForClaim(status: ClaimStatus): Tone {
+  switch (status) {
+    case 'supported':
+      return 'ok';
+    case 'disputed':
+      return 'bad';
+    case 'misleading':
+      return 'warn';
+    default:
+      return 'muted';
+  }
+}
+
+/** A claim's rating as the panel and the saved image show it. */
+export const CLAIM_STATUS_LABEL: Record<ClaimStatus, string> = {
+  supported: 'Supported',
+  disputed: 'Disputed',
+  misleading: 'Misleading',
+  unverified: 'Unverified',
+};
+
 export const ConfidenceSchema = z.enum(['high', 'medium', 'low']);
 
 /** An optional detail (a date, a title): a number becomes text, anything else unusable becomes nothing. It can never fail the answer. */

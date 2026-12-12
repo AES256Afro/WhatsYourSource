@@ -620,3 +620,11 @@ Verified from a clean worktree of main (none of the uncommitted `dist/` move): c
 Recorded, not done: S3-O12 (zod/mini), S5-C2 (job runner tests), M4; Gemini fill still untried by hand in Firefox; store screenshots do not show image paste or the language setting; the `dist/` output move is still uncommitted.
 
 Released as 1.4.1 on 2026-12-08 (PR #17; tag v1.4.1).
+
+### 2026-12-11 · Save as image
+
+Owner wanted a way to show visually why a post is misleading and floated a model-made infographic. Declined: image models garble text and invent details. Built instead, a card drawn by the extension from the result's own fields. Branch `claude/jolly-tesla-86c3a8` from main 18df8b2; the uncommitted question work on main is not in it.
+
+`src/lib/history/card.ts` is pure: `cardContent` (what goes on the card), `fitLines` (wrapping with an ellipsis on the last line; long words and CJK break between grapheme clusters; bidi overrides and zero-width characters dropped), `layoutCard` (draw operations at 600 CSS pixels wide), and `CARD_PALETTES`, copies of the app.css tokens kept equal by a test. `src/ui/resultCard.ts` draws the layout on a canvas at 2x with `measureText`, makes the PNG with `toBlob`, and copies it with `ClipboardItem` where `ClipboardItem.supports('image/png')` says so. The footer row under a result gains "Save as image" and "Copy as image"; the embedded result in History has them too. `toneForClaim` and the claim status labels moved to `schema.ts` so the panel and the card share them. The Copy button no longer says "Copied" after the row or image actions.
+
+Verified: compile, lint, format:check, 428 unit tests (24 in `result-card.test.ts`: fitting, content, layout bounds, pill overlap, palette sync; 3 in `result-card-ui.test.tsx`), build:all, 16 Playwright tests. The new e2e test downloads the PNG from the built extension in Chromium (1200 px wide, PNG signature), copies it, and records no network request while it does. Looked at in the preview harness in light and dark, and with a long post (URL, Chinese, Arabic, six claims, nine sources, a truncated answer). Not covered: Firefox (not run; `ClipboardItem` needs 127 or later, older versions get no Copy as image), and the clipboard is not read back in e2e (Playwright cannot grant clipboard access to an extension origin).
