@@ -23,7 +23,7 @@ const HistoryView = memo(lazy(() => import('./components/HistoryView').then((m) 
 const DetailView = lazy(() => import('./components/DetailView').then((m) => ({ default: m.DetailView })));
 const Onboarding = lazy(() => import('./components/Onboarding').then((m) => ({ default: m.Onboarding })));
 const loading = <div className="p-4 text-[13px] text-ink-2">Loading…</div>;
-import { useCheckRun } from './hooks/useCheckRun';
+import { tabIsIncognito, useCheckRun } from './hooks/useCheckRun';
 import { useSettings } from './hooks/useSettings';
 import { SettingsLoadError, SettingsSaveError } from './components/SettingsErrors';
 
@@ -56,9 +56,12 @@ export function App() {
 
   // What the last web check did ("Opened in a new claude.ai tab", or why it could not), shown above every view.
   const [webNote, setWebNote] = useState<{ ok: boolean; note: string } | null>(null);
-  const openWebMode = useCallback(async (input: CheckInput) => {
+  // `record`: a new check, written to History unless it came from a private window. Without it (Compare
+  // in, from a result already saved) nothing is written.
+  const openWebMode = useCallback(async (input: CheckInput, record?: Promise<boolean>) => {
     const s = settingsRef.current;
-    setWebNote(await openWebFromPage(input, s?.webmodeVariant ?? 'ai-mode', s ? defaultAsk(s) : undefined, { quoteMax: s?.webmodeQuoteMax }));
+    setWebNote(await openWebFromPage(input, s?.webmodeVariant ?? 'ai-mode', s ? defaultAsk(s) : undefined, { quoteMax: s?.webmodeQuoteMax, record }));
+    if (record) setHistoryTick((t) => t + 1);
   }, []);
   useEffect(() => {
     if (!webNote?.ok) return;
@@ -70,7 +73,7 @@ export function App() {
     settings: () => settingsRef.current,
     // Each transition of the run moves the panel to the matching view (the user may navigate away in between).
     onPhase: (p) => setView(p.phase === 'setup' ? 'settings' : p.phase === 'idle' ? 'home' : p.phase),
-    openWebMode: (input) => void openWebMode(input),
+    openWebMode: (input, record) => void openWebMode(input, record),
     onOnboarded: () => void update((cur) => ({ ...cur, onboarded: true })),
     onSaved: () => setHistoryTick((t) => t + 1),
   });
@@ -210,7 +213,7 @@ export function App() {
             onNewCheck={() => setView('home')}
             onSettings={openSettings}
             webmodeVariant={settings.webmodeVariant}
-            onWebMode={openWebMode}
+            onWebMode={(input) => openWebMode(input, notPrivate(again))}
             onAllowHost={
               phase.error.code === 'image-permission' && phase.input.kind === 'image'
                 ? async () => {
@@ -245,7 +248,7 @@ export function App() {
                       Check now with {providerRunLabel(readyProvider, settings)}
                     </button>
                   ) : (
-                    <button className="wys-btn wys-btn-primary grow" onClick={() => void openWebMode(needsSetup)}>
+                    <button className="wys-btn wys-btn-primary grow" onClick={() => void openWebMode(needsSetup, notPrivate(setupRun))}>
                       Open in {webModeName(settings.webmodeVariant)} <External size={13} />
                     </button>
                   )}
@@ -259,13 +262,16 @@ export function App() {
           </>
         );
       case 'history':
-        return <HistoryView onOpen={openDetail} refreshKey={historyTick} />;
+        return (
+          <HistoryView onOpen={openDetail} refreshKey={historyTick} snapshotCapMb={settings.history.maxMb} onImported={() => setHistoryTick((t) => t + 1)} />
+        );
       case 'detail':
         return detailId ? (
           <DetailView
             id={detailId}
             // Rows from before questions existed were fact-checks.
             onRecheck={(input) => void start({ ...input, ask: input.ask ?? DEFAULT_ASK })}
+            onRunWith={(input, only) => void start({ ...input, ask: input.ask ?? DEFAULT_ASK }, { only })}
             otherAsks={(input) => otherAsks(input.ask, settings)}
             webmodeVariant={settings.webmodeVariant}
             onWebMode={openWebMode}
@@ -282,7 +288,7 @@ export function App() {
           <HomeView
             settings={settings}
             onCheck={(i) => void start(i)}
-            onWebMode={(input) => void openWebMode(input)}
+            onWebMode={(input) => void openWebMode(input, notPrivate())}
             onSettings={() => openSettings()}
             onAskChange={(patch) => void update((cur) => ({ ...cur, ask: { ...cur.ask, ...patch } }))}
             picked={homeAsk}
@@ -317,4 +323,9 @@ export function App() {
       </div>
     </div>
   );
+}
+
+/** Resolves true unless the check's tab (else the tab the panel serves) is in a private window. */
+function notPrivate(run?: { tabId?: number; incognito?: boolean }): Promise<boolean> {
+  return run?.incognito != null ? Promise.resolve(!run.incognito) : tabIsIncognito(run?.tabId).then((p) => !p);
 }

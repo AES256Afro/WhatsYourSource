@@ -81,7 +81,7 @@ export function WebModeCard({ id, settings, update }: { id: string; settings: Se
       id={id}
       icon={<Globe size={16} />}
       title={PROVIDER_LABELS.webmode}
-      subtitle={`No key · opens ${webModeSite(shown)} in a tab · not saved to this extension's history`}
+      subtitle={`No key · opens ${webModeSite(shown)} in a tab · History keeps the question, not the answer`}
       isDefault={settings.defaultProvider === 'webmode'}
       onMakeDefault={() => update((s) => ({ ...s, defaultProvider: 'webmode' }))}
     >

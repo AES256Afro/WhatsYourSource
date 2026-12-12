@@ -239,8 +239,9 @@ describe('export and stats', () => {
       fr.onerror = () => reject(new Error('read failed'));
       fr.readAsText(blob);
     });
-    const parsed = JSON.parse(text) as { version: number; checks: { snapshot?: { html: string } }[] };
-    expect(parsed.version).toBe(1);
+    const parsed = JSON.parse(text) as { version: number; checks: { snapshot?: { html: string } }[]; web: unknown[] };
+    expect(parsed.version).toBe(2);
+    expect(parsed.web).toEqual([]);
     expect(parsed.checks).toHaveLength(2);
     expect(parsed.checks.some((c) => c.snapshot?.html === '<p>x</p>')).toBe(true);
     const stats = await storageStats();

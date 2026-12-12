@@ -60,8 +60,9 @@ export function PopupApp() {
   const openWeb = () => {
     if (!input) return;
     setQueueError(null);
-    void openWebFromPage(input, variant, ask, { sourceTab: tab ?? undefined, quoteMax: settings?.webmodeQuoteMax }).then((r) =>
-      r.ok ? window.close() : setQueueError(r.note),
+    // Recorded in History like a check from the panel, never from a private window's tab.
+    void openWebFromPage(input, variant, ask, { sourceTab: tab ?? undefined, quoteMax: settings?.webmodeQuoteMax, record: !!tab && !tab.incognito }).then(
+      (r) => (r.ok ? window.close() : setQueueError(r.note)),
     );
   };
   // Without settings the defaults would send a claude.ai or Gemini user to Google; say so and wait.
@@ -126,7 +127,7 @@ export function PopupApp() {
               Open in {webName} <External size={15} />
             </button>
             <span className="px-1 text-[11px] leading-[15px] text-ink-2">
-              Your default is {webName}. {webHint(variant)} Add a key in Settings to get answers inside the panel.
+              Your default is {webName}. {webHint(variant, !!tab?.incognito)} Add a key in Settings to get answers inside the panel.
             </span>
           </div>
         ) : (
@@ -145,7 +146,7 @@ export function PopupApp() {
               <button className="wys-btn h-11 text-[14px]" disabled={blocked} onClick={openWeb}>
                 Open in {webName} <External size={15} />
               </button>
-              <span className="px-1 text-[11px] leading-[15px] text-ink-2">{webHint(variant)}</span>
+              <span className="px-1 text-[11px] leading-[15px] text-ink-2">{webHint(variant, !!tab?.incognito)}</span>
             </div>
           </>
         )}
@@ -180,8 +181,12 @@ export function PopupApp() {
 }
 
 /** What a web check does with the text, for the line under its button. */
-function webHint(variant: WebModeVariant): string {
-  const parts = [`Opens ${webModeSite(variant)} in a new tab`, 'no key needed', "not saved to this extension's history"];
+function webHint(variant: WebModeVariant, privateWindow: boolean): string {
+  const parts = [
+    `Opens ${webModeSite(variant)} in a new tab`,
+    'no key needed',
+    privateWindow ? 'not saved from a private window' : 'History keeps the question, not the answer',
+  ];
   if (variant === 'claude') parts.push('the text goes in the link, so your browser history keeps it');
   if (isChatVariant(variant)) parts.push('you press send there');
   return `${parts.join(' · ')}.`;

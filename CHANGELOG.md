@@ -6,8 +6,11 @@ All notable changes to WhatsYourSource. The format follows [Keep a Changelog](ht
 
 ### Added
 - "Save as image" under a finished result (and in History): a PNG of the check to share, 1200 pixels wide, in the panel's light or dark colours. It shows what was checked (cut after six lines), the question, the verdict with its confidence and summary, up to four claims with their rating and reason, the likely original source, up to three source sites, the date and the model that answered. Every word comes from the result: the picture is drawn in the browser with the system's fonts, and nothing is fetched or uploaded. A page is named by its title or its address without the query. "Copy as image" puts the same picture on the clipboard where the browser allows it (Chrome, Firefox 127 and later). An incomplete answer carries the same warning as in the panel.
+- Checks opened on the web (Google AI Mode, Google search, claude.ai, Gemini) are kept in History: what was checked, the question, where it opened and when, marked "On the web". The answer stays on that site and is not read. Opened from History, such a check can be opened again in the same place, run here with a provider that is set up, or given a note to paste the answer or its link into. Search, the kind filters, the spreadsheet export and the JSON export include them. Nothing is kept for a private window, or for "Compare in", which opens a check already saved.
+- History → Import reads a JSON export back into History, in this browser or another. Checks already in History are skipped and keep their notes. The file is read on your device; every row is checked before it is written, links that are not web addresses are dropped, and a row that does not fit is counted and skipped. Large exports are read a piece at a time. Saved pages come back too, within the saved-page limit in Settings.
 
 ### Changed
+- The JSON export is version 2: it adds the checks opened on the web. Import reads versions 1 and 2. The history database moves to version 4 to hold them.
 - The Copy button under a result says "Copied" only for its own Markdown copy, not after "Copy as spreadsheet row" or the image actions.
 
 ## [1.4.1] - 2026-12-08

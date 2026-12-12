@@ -18,6 +18,7 @@ import { clearMenusBuiltFrom, createSettingsRecord, readMenusBuiltFrom, writeMen
 import { PUBLIC_KEY, SHORTCUT_KEY } from '@/lib/storage/publicSettings';
 import { webModeName } from '@/lib/webMode';
 import { claimWebPrompt, openWebMode, syncGeminiAccess } from '@/lib/webTab';
+import { saveWebCheck } from '@/lib/history/db';
 import { pickFrameSelection, sameSelection } from '@/lib/messaging/selectionTrust';
 import { askForMenu, MENU_SELECTION_WEB, menuItems, parseMenuId, savedQuestionsChanged } from '@/lib/menus';
 import type { AskId } from '@/lib/pipeline/question';
@@ -74,9 +75,20 @@ export default defineBackground(() => {
   browser.permissions.onAdded.addListener(() => syncGemini(false));
   browser.permissions.onRemoved.addListener(() => syncGemini(false));
 
-  /** A web check from the background, next to the tab it came from. */
-  const openWeb = (input: CheckInput, tab?: MaybeTab) =>
-    openWebMode(input, settings.webmodeVariant, defaultAsk(settings), { sourceTab: tab, quoteMax: settings.webmodeQuoteMax });
+  /** A web check from the background, next to the tab it came from, then recorded in History. */
+  const openWeb = async (input: CheckInput, tab?: MaybeTab) => {
+    const ask = defaultAsk(settings);
+    const opened = await openWebMode(input, settings.webmodeVariant, ask, { sourceTab: tab, quoteMax: settings.webmodeQuoteMax });
+    try {
+      // The address bar passes no tab: the window it was typed in is the focused one.
+      const from = tab ?? (await browser.tabs.query({ active: true, lastFocusedWindow: true }))[0];
+      // Not from a private window, and not when that cannot be told.
+      if (from && !from.incognito) await saveWebCheck(input, opened, ask);
+    } catch (e) {
+      // The tab is open; a failed write must not report the check as failed.
+      console.warn('[wys] could not record the web check', e);
+    }
+  };
 
   // onInstalled and onStartup can both fire in one worker start (an update applied at launch); the
   // second removeAll must wait for the first chain or the creates interleave into duplicate ids.

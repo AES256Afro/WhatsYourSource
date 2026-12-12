@@ -14,7 +14,7 @@ vi.mock('@/lib/history/db', async (orig) => {
   const a = await orig<typeof import('@/lib/history/db')>();
   return {
     ...a,
-    listChecks: (...args: Parameters<typeof a.listChecks>) => (G.listFailures-- > 0 ? Promise.reject(new Error('open failed')) : a.listChecks(...args)),
+    listEntries: (...args: Parameters<typeof a.listEntries>) => (G.listFailures-- > 0 ? Promise.reject(new Error('open failed')) : a.listEntries(...args)),
   };
 });
 vi.mock('@/lib/history/export', async (orig) => ({

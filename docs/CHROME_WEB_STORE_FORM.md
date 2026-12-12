@@ -66,7 +66,7 @@ YOU CHOOSE THE AI
 You can set a default and a fallback, ask a second provider for a second opinion, and switch any time.
 
 YOUR HISTORY, ON YOUR DEVICE
-Checks run with your key or a local model are saved on this device; checks opened on the web and checks from private windows are not. Checks started from the right-click menu or the keyboard shortcut also keep a copy of the page as it was when you checked it, with your highlight marked. Search your history, add notes, re-check when sources change.
+Checks run with your key or a local model are saved on this device. A check opened on the web is kept as what you checked and the question, so you can open it again; its answer stays on that site. Checks from private windows are not saved. Checks started from the right-click menu or the keyboard shortcut also keep a copy of the page as it was when you checked it, with your highlight marked. Search your history, add notes, re-check when sources change.
 
 KEEP A LOG
 • Export your history as a spreadsheet (CSV): one row per check, with the title, topic, question, verdict, answer, timeline, sources and your note. It opens in Excel, Google Sheets and Numbers.

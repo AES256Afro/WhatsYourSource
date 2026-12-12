@@ -1,15 +1,18 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import { askLabel, normalizeAsk } from '../pipeline/question';
+import { askLabel, normalizeAsk, type Ask } from '../pipeline/question';
 import { INLINE_IMAGE_SENTINEL } from '../messaging/limits';
 import type { CheckInput } from '../messaging/protocol';
 import type { ProviderId } from '../storage/settings';
 import type { CheckResult, FollowUp, VerdictKind } from '../pipeline/schema';
 import { domainOf, stripTracking, truncate } from '../util/url';
+import { webModeName, type WebModeVariant } from '../webMode';
+import type { WebOpened } from '../webTab';
 
 /**
  * History lives in IndexedDB (storage.local is too small for page snapshots).
- * Two stores: `checks` (the result card) and `snapshots` (the page as it was), keyed by check id,
- * so a snapshot can be evicted to free space while the result stays.
+ * Three stores: `checks` (the result card) and `snapshots` (the page as it was), keyed by check id,
+ * so a snapshot can be evicted to free space while the result stays; and `web`, the checks opened on
+ * a web page (Google AI Mode, claude.ai, Gemini), whose answers stay on that site.
  */
 export interface StoredCheck {
   id: string;
@@ -44,15 +47,43 @@ export interface StoredSnapshot {
 
 export type SnapshotInput = Omit<StoredSnapshot, 'checkId' | 'bytes'>;
 
+/**
+ * A check opened on the web: what was checked, the question, where it went and when. The answer is on
+ * that site and is never read back (that would mean scripting signed-in pages of Google or Anthropic).
+ */
+export interface StoredWebCheck {
+  source: 'web';
+  id: string;
+  createdAt: number;
+  kind: CheckInput['kind'];
+  title: string;
+  site: string;
+  note: string;
+  /** The checked content, with the question that was sent on `input.ask`. */
+  input: CheckInput;
+  /** Where it opened (Google AI Mode instead of Gemini when Gemini access was off). */
+  variant: WebModeVariant;
+  /** Gemini opened without access: the question was copied for the user to paste. */
+  copied?: boolean;
+}
+
+/** One row of History: a check answered here, or one opened on the web. */
+export type HistoryEntry = StoredCheck | StoredWebCheck;
+
+export function isWebCheck(e: HistoryEntry): e is StoredWebCheck {
+  return (e as Partial<StoredWebCheck>).source === 'web';
+}
+
 interface WysDB extends DBSchema {
   checks: { key: string; value: StoredCheck; indexes: { 'by-created': number } };
   snapshots: { key: string; value: StoredSnapshot; indexes: { 'by-bytes': number; 'by-captured': number } };
+  web: { key: string; value: StoredWebCheck; indexes: { 'by-created': number } };
 }
 
 let dbPromise: Promise<IDBPDatabase<WysDB>> | null = null;
 
 function getDb(): Promise<IDBPDatabase<WysDB>> {
-  dbPromise ??= openDB<WysDB>('whatsyoursource', 3, {
+  dbPromise ??= openDB<WysDB>('whatsyoursource', 4, {
     upgrade(db, oldVersion, _newVersion, tx) {
       if (oldVersion < 1) {
         const checks = db.createObjectStore('checks', { keyPath: 'id' });
@@ -66,6 +97,9 @@ function getDb(): Promise<IDBPDatabase<WysDB>> {
       if (oldVersion < 3) {
         // The cap finds the oldest snapshots from this index's keys instead of reading every check row.
         tx.objectStore('snapshots').createIndex('by-captured', 'capturedAt');
+      }
+      if (oldVersion < 4) {
+        db.createObjectStore('web', { keyPath: 'id' }).createIndex('by-created', 'createdAt');
       }
     },
   }).catch((e: unknown) => {
@@ -94,10 +128,10 @@ function summarizeInput(input: CheckInput): { title: string; site: string } {
   }
 }
 
-export async function saveCheck(result: CheckResult, snapshot?: SnapshotInput | null): Promise<StoredCheck> {
-  const db = await getDb();
+/** The History row for a result (saving it, or importing it). */
+export function storedCheckFor(result: CheckResult, note = '', hasSnapshot = false): StoredCheck {
   const { title, site } = summarizeInput(result.input);
-  const check: StoredCheck = {
+  return {
     id: result.id,
     createdAt: result.createdAt,
     kind: result.input.kind,
@@ -107,10 +141,15 @@ export async function saveCheck(result: CheckResult, snapshot?: SnapshotInput | 
     verdictKind: result.verdict.kind,
     providerLabel: result.provider.label,
     model: result.provider.model,
-    hasSnapshot: !!snapshot,
-    note: '',
+    hasSnapshot,
+    note,
     result: forHistory(result),
   };
+}
+
+export async function saveCheck(result: CheckResult, snapshot?: SnapshotInput | null): Promise<StoredCheck> {
+  const db = await getDb();
+  const check = storedCheckFor(result, '', !!snapshot);
   try {
     const tx = db.transaction(['checks', 'snapshots'], 'readwrite');
     await tx.objectStore('checks').put(check);
@@ -138,10 +177,38 @@ const MAX_STORED_INLINE_IMAGE = 2048;
  * again through the sentinel, as for an image too large to hand over.
  */
 function forHistory(result: CheckResult): CheckResult {
-  const { input } = result;
+  return { ...result, rawText: '', input: inputForHistory(result.input) };
+}
+
+function inputForHistory(input: CheckInput): CheckInput {
   if (input.kind === 'image' && input.srcUrl.startsWith('data:') && input.srcUrl.length > MAX_STORED_INLINE_IMAGE)
-    return { ...result, rawText: '', input: { ...input, srcUrl: INLINE_IMAGE_SENTINEL } };
-  return { ...result, rawText: '' };
+    return { ...input, srcUrl: INLINE_IMAGE_SENTINEL };
+  return input;
+}
+
+/**
+ * Records a check that was opened on the web. `fallbackAsk` is the question the web page was sent when
+ * the input carried none (the default from Settings), so Open again asks the same thing.
+ */
+export async function saveWebCheck(input: CheckInput, opened: WebOpened, fallbackAsk?: Ask, now = Date.now()): Promise<StoredWebCheck> {
+  const ask = input.ask ?? fallbackAsk;
+  const web = storedWebCheckFor(ask ? { ...input, ask } : input, opened, { id: crypto.randomUUID(), createdAt: now, note: '' });
+  await (await getDb()).put('web', web);
+  return web;
+}
+
+/** The History row for a web check (recording it, or importing it). */
+export function storedWebCheckFor(input: CheckInput, opened: WebOpened, row: { id: string; createdAt: number; note: string }): StoredWebCheck {
+  const kept = inputForHistory(input);
+  return {
+    source: 'web',
+    ...row,
+    kind: kept.kind,
+    ...summarizeInput(kept),
+    input: kept,
+    variant: opened.variant,
+    ...(opened.copied ? { copied: true } : {}),
+  };
 }
 
 /** A write refused for lack of space (the error itself, or the transaction it aborted). */
@@ -162,19 +229,9 @@ export interface ListOptions {
 }
 
 export async function listChecks(opts: ListOptions = {}): Promise<StoredCheck[]> {
-  const db = await getDb();
   const q = (opts.query ?? '').trim().toLowerCase();
-  const out: StoredCheck[] = [];
-  const limit = opts.limit ?? 500;
-  // Within one timestamp a backwards cursor visits ids in descending order, so (time, id) is an exact position.
-  const range = opts.before != null ? IDBKeyRange.upperBound(opts.before, opts.beforeId == null) : null;
-  let cursor = await db.transaction('checks').store.index('by-created').openCursor(range, 'prev');
-  while (cursor && out.length < limit) {
-    if (opts.beforeId != null && cursor.value.createdAt === opts.before && cursor.value.id >= opts.beforeId) {
-      cursor = await cursor.continue();
-      continue;
-    }
-    const c = upgradeStoredCheck(cursor.value);
+  return newestFirst('checks', opts, (raw) => {
+    const c = upgradeStoredCheck(raw);
     const kindOk = !opts.kind || opts.kind === 'all' || c.kind === opts.kind;
     const snapOk = !opts.withSnapshot || c.hasSnapshot;
     const textOk =
@@ -182,9 +239,7 @@ export async function listChecks(opts: ListOptions = {}): Promise<StoredCheck[]>
       c.title.toLowerCase().includes(q) ||
       (c.result.title ?? '').toLowerCase().includes(q) ||
       (c.result.topic ?? '').toLowerCase().includes(q) ||
-      // The question, when it was not the ordinary fact-check ("fact" must not match every row).
-      (normalizeAsk(c.result.input.ask).id !== 'factcheck' && askLabel(c.result.input.ask).toLowerCase().includes(q)) ||
-      (c.result.input.ask?.custom ?? '').toLowerCase().includes(q) ||
+      askMatches(c.result.input, q) ||
       c.site.toLowerCase().includes(q) ||
       c.verdictLabel.toLowerCase().includes(q) ||
       c.note.toLowerCase().includes(q) ||
@@ -192,22 +247,77 @@ export async function listChecks(opts: ListOptions = {}): Promise<StoredCheck[]>
       c.result.sources.some((s) => s.domain.includes(q) || s.title.toLowerCase().includes(q)) ||
       (c.result.originalSource?.title ?? '').toLowerCase().includes(q) ||
       (c.result.originalSource?.publisher ?? '').toLowerCase().includes(q);
-    if (kindOk && snapOk && textOk) out.push(c);
+    return kindOk && snapOk && textOk ? c : null;
+  });
+}
+
+/** The checks opened on the web, newest first. None has a saved page, so `withSnapshot` lists none. */
+export async function listWebChecks(opts: ListOptions = {}): Promise<StoredWebCheck[]> {
+  if (opts.withSnapshot) return [];
+  const q = (opts.query ?? '').trim().toLowerCase();
+  return newestFirst('web', opts, (w) => {
+    const kindOk = !opts.kind || opts.kind === 'all' || w.kind === opts.kind;
+    const textOk =
+      !q ||
+      w.title.toLowerCase().includes(q) ||
+      w.site.toLowerCase().includes(q) ||
+      w.note.toLowerCase().includes(q) ||
+      askMatches(w.input, q) ||
+      webModeName(w.variant).toLowerCase().includes(q);
+    return kindOk && textOk ? w : null;
+  });
+}
+
+/**
+ * Both kinds of History row, newest first. Each store is read up to `limit` from the same (time, id)
+ * cursor and the two are merged: ids are unique across both, so the cursor stays exact.
+ */
+export async function listEntries(opts: ListOptions = {}): Promise<HistoryEntry[]> {
+  const [checks, web] = await Promise.all([listChecks(opts), listWebChecks(opts)]);
+  return [...checks, ...web].sort(newerFirst).slice(0, opts.limit ?? DEFAULT_LIMIT);
+}
+
+const DEFAULT_LIMIT = 500;
+const newerFirst = (a: HistoryEntry, b: HistoryEntry) => b.createdAt - a.createdAt || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0);
+
+/** The question, when it was not the ordinary fact-check ("fact" must not match every row). */
+function askMatches(input: CheckInput, q: string): boolean {
+  return (normalizeAsk(input.ask).id !== 'factcheck' && askLabel(input.ask).toLowerCase().includes(q)) || (input.ask?.custom ?? '').toLowerCase().includes(q);
+}
+
+/** Rows of one store, newest first from the cursor in `opts`, that `keep` maps to a value (null skips the row). */
+async function newestFirst<S extends 'checks' | 'web', T>(store: S, opts: ListOptions, keep: (row: WysDB[S]['value']) => T | null): Promise<T[]> {
+  const db = await getDb();
+  const out: T[] = [];
+  const limit = opts.limit ?? DEFAULT_LIMIT;
+  // Within one timestamp a backwards cursor visits ids in descending order, so (time, id) is an exact position.
+  const range = opts.before != null ? IDBKeyRange.upperBound(opts.before, opts.beforeId == null) : null;
+  let cursor = await db.transaction(store).store.index('by-created').openCursor(range, 'prev');
+  while (cursor && out.length < limit) {
+    const row = cursor.value;
+    if (!(opts.beforeId != null && row.createdAt === opts.before && row.id >= opts.beforeId)) {
+      const v = keep(row);
+      if (v !== null) out.push(v);
+    }
     cursor = await cursor.continue();
   }
   return out;
 }
 
 /**
- * Every check matching the filters, newest first, a page at a time: the heap holds one page however
- * long the history is. Exports use this. The cursor is (time, id), so checks that share a timestamp
- * are neither skipped nor repeated at a page boundary.
+ * Every row a lister returns, newest first, a page at a time: the heap holds one page however long
+ * the history is. Exports use this. The cursor is (time, id), so rows that share a timestamp are
+ * neither skipped nor repeated at a page boundary.
  */
-export async function* eachCheck(opts: Omit<ListOptions, 'limit' | 'before' | 'beforeId'> = {}, pageSize = 200): AsyncGenerator<StoredCheck> {
+async function* paged<T extends { createdAt: number; id: string }>(
+  list: (o: ListOptions) => Promise<T[]>,
+  opts: ListOptions,
+  pageSize: number,
+): AsyncGenerator<T> {
   let before: number | undefined;
   let beforeId: string | undefined;
   for (;;) {
-    const page = await listChecks({ ...opts, limit: pageSize, before, beforeId });
+    const page = await list({ ...opts, limit: pageSize, before, beforeId });
     yield* page;
     if (page.length < pageSize) return;
     const last = page[page.length - 1]!;
@@ -216,9 +326,25 @@ export async function* eachCheck(opts: Omit<ListOptions, 'limit' | 'before' | 'b
   }
 }
 
+type PagedOptions = Omit<ListOptions, 'limit' | 'before' | 'beforeId'>;
+
+/** Every check answered here that matches the filters, newest first, a page at a time. */
+export function eachCheck(opts: PagedOptions = {}, pageSize = 200): AsyncGenerator<StoredCheck> {
+  return paged(listChecks, opts, pageSize);
+}
+
+/** Every History row (both kinds) that matches the filters, newest first, a page at a time. */
+export function eachEntry(opts: PagedOptions = {}, pageSize = 200): AsyncGenerator<HistoryEntry> {
+  return paged(listEntries, opts, pageSize);
+}
+
 export async function getCheck(id: string): Promise<StoredCheck | undefined> {
   const c = await (await getDb()).get('checks', id);
   return c ? upgradeStoredCheck(c) : undefined;
+}
+
+export async function getEntry(id: string): Promise<HistoryEntry | undefined> {
+  return (await getCheck(id)) ?? (await (await getDb()).get('web', id));
 }
 
 /** Rows written before the result carried a provider id only have the label; guess the id from it. */
@@ -263,12 +389,17 @@ export async function getSnapshot(checkId: string): Promise<StoredSnapshot | und
   return (await getDb()).get('snapshots', checkId);
 }
 
+/** The note on either kind of History row. */
 export async function setNote(id: string, note: string): Promise<void> {
   const db = await getDb();
   // One transaction: a read and a write in two would let a concurrent update be lost.
-  const tx = db.transaction('checks', 'readwrite');
-  const c = await tx.store.get(id);
-  if (c) await tx.store.put({ ...c, note });
+  const tx = db.transaction(['checks', 'web'], 'readwrite');
+  const c = await tx.objectStore('checks').get(id);
+  if (c) await tx.objectStore('checks').put({ ...c, note });
+  else {
+    const w = await tx.objectStore('web').get(id);
+    if (w) await tx.objectStore('web').put({ ...w, note });
+  }
   await tx.done;
 }
 
@@ -300,25 +431,30 @@ export async function appendFollowUp(checkId: string, followUp: FollowUp, max = 
   return room;
 }
 
+/** Deletes either kind of History row (and a check's saved page). */
 export async function deleteCheck(id: string): Promise<void> {
   const db = await getDb();
-  const tx = db.transaction(['checks', 'snapshots'], 'readwrite');
+  const tx = db.transaction(['checks', 'snapshots', 'web'], 'readwrite');
   await tx.objectStore('checks').delete(id);
   await tx.objectStore('snapshots').delete(id);
+  await tx.objectStore('web').delete(id);
   await tx.done;
 }
 
 export async function clearHistory(): Promise<void> {
   const db = await getDb();
-  const tx = db.transaction(['checks', 'snapshots'], 'readwrite');
+  const tx = db.transaction(['checks', 'snapshots', 'web'], 'readwrite');
   await tx.objectStore('checks').clear();
   await tx.objectStore('snapshots').clear();
+  await tx.objectStore('web').clear();
   await tx.done;
 }
 
-export async function storageStats(): Promise<{ checks: number; snapshots: number; snapshotBytes: number }> {
+/** `checks` counts the checks answered here, `web` the ones opened on the web. */
+export async function storageStats(): Promise<{ checks: number; web: number; snapshots: number; snapshotBytes: number }> {
   const db = await getDb();
   const checks = await db.count('checks');
+  const web = await db.count('web');
   let snapshotBytes = 0;
   let snapshots = 0;
   // Key cursor over the bytes index: sums sizes without loading a single HTML string or screenshot.
@@ -328,7 +464,7 @@ export async function storageStats(): Promise<{ checks: number; snapshots: numbe
     snapshotBytes += cursor.key;
     cursor = await cursor.continue();
   }
-  return { checks, snapshots, snapshotBytes };
+  return { checks, web, snapshots, snapshotBytes };
 }
 
 /**
@@ -384,13 +520,14 @@ async function capPass(maxBytes: number): Promise<number> {
 }
 
 /**
- * Everything as one JSON file, built as Blob parts one check at a time so a large history never has to
+ * Everything as one JSON file, built as Blob parts one row at a time so a large history never has to
  * exist as a single JavaScript string (engines cap strings at ~1 GB; a 5 GB snapshot cap can exceed it).
+ * Version 2 added `web`, the checks opened on the web; `importHistory` reads both versions.
  */
 export async function exportAll(): Promise<Blob> {
   const db = await getDb();
-  // A page of checks at a time (`eachCheck`), each row handed to a Blob at once: the heap holds one page, not the history.
-  const parts: BlobPart[] = [`{"version":1,"exportedAt":${JSON.stringify(new Date().toISOString())},"checks":[`];
+  // A page of rows at a time, each handed to a Blob at once: the heap holds one page, not the history.
+  const parts: BlobPart[] = [`{"version":2,"exportedAt":${JSON.stringify(new Date().toISOString())},"checks":[`];
   let first = true;
   for await (const c of eachCheck()) {
     const s = await db.get('snapshots', c.id);
@@ -402,6 +539,46 @@ export async function exportAll(): Promise<Blob> {
     parts.push(new Blob([(first ? '' : ',') + JSON.stringify(row)]));
     first = false;
   }
+  parts.push('],"web":[');
+  first = true;
+  for await (const w of paged(listWebChecks, {}, 200)) {
+    parts.push(new Blob([(first ? '' : ',') + JSON.stringify(w)]));
+    first = false;
+  }
   parts.push(']}');
   return new Blob(parts, { type: 'application/json' });
+}
+
+/**
+ * Adds a check read from an export file, unless a row with its id is already saved (that one, and its
+ * note, are kept). Out of space, the check is kept without its saved page, as in `saveCheck`.
+ */
+export async function addImportedCheck(check: StoredCheck, snapshot: SnapshotInput | null): Promise<'present' | 'added' | 'added-without-page'> {
+  const db = await getDb();
+  const put = async (withPage: boolean) => {
+    const tx = db.transaction(['checks', 'snapshots'], 'readwrite');
+    if (await tx.objectStore('checks').get(check.id)) {
+      await tx.done;
+      return false;
+    }
+    await tx.objectStore('checks').put({ ...check, hasSnapshot: withPage });
+    if (withPage && snapshot) await tx.objectStore('snapshots').put({ ...snapshot, checkId: check.id, bytes: snapshot.html.length * 2 });
+    await tx.done;
+    return true;
+  };
+  try {
+    return (await put(!!snapshot)) ? 'added' : 'present';
+  } catch (e) {
+    if (!snapshot || !isQuotaError(e)) throw e;
+    return (await put(false)) ? 'added-without-page' : 'present';
+  }
+}
+
+/** Adds a web check read from an export file, unless one with its id is already saved. */
+export async function addImportedWebCheck(web: StoredWebCheck): Promise<'present' | 'added'> {
+  const tx = (await getDb()).transaction('web', 'readwrite');
+  const there = !!(await tx.store.get(web.id));
+  if (!there) await tx.store.put(web);
+  await tx.done;
+  return there ? 'present' : 'added';
 }

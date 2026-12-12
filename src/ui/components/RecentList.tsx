@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { listChecks, type StoredCheck } from '@/lib/history/db';
+import { listEntries, type HistoryEntry } from '@/lib/history/db';
 import { Label } from './common';
 import { HistoryRow } from './HistoryRow';
 
@@ -24,11 +24,11 @@ export function dayLabel(ts: number, now = new Date()): string {
 }
 
 export function RecentList({ onOpen, onSeeAll, refreshKey }: { onOpen: (id: string) => void; onSeeAll: () => void; refreshKey?: number }) {
-  const [items, setItems] = useState<StoredCheck[]>([]);
+  const [items, setItems] = useState<HistoryEntry[]>([]);
   useEffect(() => {
     let alive = true;
     // A failed read leaves the list out; History says why when it is opened.
-    listChecks({ limit: 3 }).then(
+    listEntries({ limit: 3 }).then(
       (r) => alive && setItems(r),
       (e: unknown) => console.warn('[wys] could not read recent checks', e),
     );
