@@ -110,7 +110,8 @@ describe('cardContent', () => {
     expect(c.ask).toEqual({ label: 'Fact-check', question: questionFor(undefined, 'text') });
     expect(c.verdict).toEqual({ label: 'Misattributed', confidence: 'High confidence', summary: 'Not Einstein.', tone: 'warn' });
     expect(c.date).toBe('2026-12-11');
-    expect(c.model).toBe('Gemini (your key) · gemini-3.8-flash');
+    expect(c.model).toBe('Gemini · gemini-3.8-flash');
+    expect(cardContent(result({ provider: { id: 'openai-compat', label: 'Ollama', model: 'qwen3:8b' } })).model).toBe('Ollama · qwen3:8b');
     expect(c.notice).toBeUndefined();
   });
 
@@ -279,7 +280,7 @@ describe('layoutCard', () => {
       'quoteinvestigator.com · en.wikiquote.org',
       'Checked with WhatsYourSource',
       '11 Dec 2026',
-      'Answer from Gemini (your key) · gemini-3.8-flash',
+      'Answer from Gemini · gemini-3.8-flash',
     ])
       expect(lines).toContain(want);
   });
