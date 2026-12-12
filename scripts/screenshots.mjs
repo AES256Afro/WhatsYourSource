@@ -81,7 +81,7 @@ await compose('01-fact-check', [home, result, claims]);
 
 // 2. A timeline: picked on the home screen, while it runs, the answer.
 await open('scenario=home');
-await page.getByRole('radio', { name: 'Timeline' }).click();
+await page.getByRole('combobox', { name: 'Question to ask' }).selectOption({ label: 'Timeline' });
 const pickTimeline = await panel();
 await checkSource();
 await page.getByText('Searched').first().waitFor({ timeout: 20_000 });

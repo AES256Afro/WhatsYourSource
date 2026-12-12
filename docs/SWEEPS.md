@@ -660,3 +660,9 @@ Verified on main plus this commit: compile, lint, format:check, 452 unit tests, 
 Recorded, not done: S3-O12 (zod/mini), S5-C2 (job runner tests), M4; nothing in 1.5.0 tried by hand in Firefox, Gemini fill included; the store screenshots do not show image paste, the language setting, the question dropdown or Save as image.
 
 Released as 1.5.0 on 2026-12-12 (tag v1.5.0).
+
+### 2026-12-12 · Store screenshots from 1.5.0
+
+The five store screenshots were last made from 1.3.3. `scripts/screenshots.mjs` picked Timeline with a radio button, which the question dropdown replaced; it now chooses it from the "Question to ask" dropdown. Regenerated all five (1280×800, dark): they show the question dropdown on Home and "Ask instead" on a result, History with Import, the Answer language setting, and the first-run screen with the corrected "On the web" line. Promo tiles came out byte-identical. File names and order are unchanged, so the README and the store form need no edit.
+
+Not shown: a pasted image, Save as image, a web check in History. A native dropdown's open list does not appear in a page screenshot, so image 2 shows the closed dropdown with Timeline in it.
