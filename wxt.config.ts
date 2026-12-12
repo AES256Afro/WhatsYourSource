@@ -10,6 +10,10 @@ export default defineConfig({
   manifestVersion: 3,
   modules: ['@wxt-dev/module-react'],
   // Dev builds go to `-dev` folders so they never overwrite the release build that README, the e2e tests and lint:firefox load.
+  // A visible folder: WXT's default `.output` is hidden in Finder and file dialogs.
+  outDir: 'dist',
+  // A downloaded or old release zip left in the project root must not end up in the AMO sources zip.
+  zip: { excludeSources: ['*.zip'] },
   outDirTemplate: '{{browser}}-mv{{manifestVersion}}{{modeSuffix}}',
   vite: () => ({
     plugins: [tailwindcss()],

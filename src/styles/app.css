@@ -1,4 +1,4 @@
-/* Scan only src/ (the preview imports its components from there): docs, .output and other builds never add utilities. */
+/* Scan only src/ (the preview imports its components from there): docs, dist and other builds never add utilities. */
 @import 'tailwindcss' source('../');
 
 @theme {
