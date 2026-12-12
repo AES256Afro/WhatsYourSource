@@ -1,7 +1,7 @@
-import type { StoredCheck, StoredSnapshot } from './db';
+import { isWebCheck, type HistoryEntry, type StoredCheck, type StoredSnapshot } from './db';
 import { isDirectQuestion } from '../messaging/limits';
 import { questionFor } from '../pipeline/question';
-import { checkToRow, defuse, TABLE_COLUMNS } from './row';
+import { checkToRow, defuse, TABLE_COLUMNS, webCheckToRow } from './row';
 import { toneForVerdict } from '../pipeline/schema';
 import { buildSnapshotSrcdoc, escapeHtml } from './snapshot';
 
@@ -85,9 +85,9 @@ export function checksToCsv(checks: StoredCheck[]): string {
 const csvCells = (row: readonly string[]) => row.map((v) => `"${defuse(v).replace(/"/g, '""')}"`).join(',') + '\r\n';
 /** The byte-order mark and the heading row. */
 export const CSV_HEAD = '\uFEFF' + csvCells(TABLE_COLUMNS);
-/** One check as one line of the table. */
-export function csvLine(check: StoredCheck): string {
-  return csvCells(checkToRow(check));
+/** One History row as one line of the table. */
+export function csvLine(entry: HistoryEntry): string {
+  return csvCells(isWebCheck(entry) ? webCheckToRow(entry) : checkToRow(entry));
 }
 
 export function downloadText(text: string, filename: string, type = 'text/html'): void {

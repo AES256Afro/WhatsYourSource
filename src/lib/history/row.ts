@@ -1,8 +1,10 @@
 import { isDirectQuestion } from '../messaging/limits';
 import { askLabel, questionFor } from '../pipeline/question';
+import type { CheckInput } from '../messaging/protocol';
 import type { CheckResult } from '../pipeline/schema';
 import { truncate } from '../util/url';
-import type { StoredCheck } from './db';
+import { webModeName, webModeSite } from '../webMode';
+import type { StoredCheck, StoredWebCheck } from './db';
 
 /**
  * One check as a row of a table (the spreadsheet export, and the row copied from a result). Apart
@@ -53,26 +55,36 @@ export function defuse(v: string): string {
   return /^[=+\-@\t]/.test(flat.trimStart()) ? `'${flat}` : flat;
 }
 
-/** The row of the table for one result: what was asked, about what, and what was found. */
-export function resultToRow(r: CheckResult, note = ''): string[] {
-  const i = r.input;
+/** The columns about what was checked: title (unless the model gave one), content, page, and the question. */
+function inputCells(i: CheckInput, title?: string): { head: string[]; ask: string[] } {
   const what =
     i.kind === 'text' || i.kind === 'post' ? i.text : i.kind === 'image' ? (/^https?:/i.test(i.srcUrl) ? i.srcUrl : i.alt || 'Inline image') : i.title || i.url;
   // A question asked directly: the question is what was asked, and there was no content or page.
   const question = isDirectQuestion(i);
   const where = i.kind === 'page' ? i.url : i.kind === 'post' ? i.permalink || i.pageUrl : i.pageUrl;
+  return {
+    head: [title || truncate(what.replace(/\s+/g, ' ').trim(), 90)],
+    ask: [
+      question ? '' : truncate(what, 2000),
+      where,
+      question ? 'Question' : KIND_NAME[i.kind],
+      question ? 'Question' : askLabel(i.ask),
+      question ? i.text.replace(/\s+/g, ' ').trim() : questionFor(i.ask, i.kind),
+    ],
+  };
+}
+
+/** The row of the table for one result: what was asked, about what, and what was found. */
+export function resultToRow(r: CheckResult, note = ''): string[] {
+  const cells = inputCells(r.input, r.title);
   const o = r.originalSource;
   // Only an address the provider actually retrieved goes out as the original source's link.
   const originalRetrieved = !!o?.sourceId && r.sources.some((s) => s.id === o.sourceId && s.verified);
   return [
     localStamp(r.createdAt),
-    r.title || truncate(what.replace(/\s+/g, ' ').trim(), 90),
+    ...cells.head,
     r.topic ? capital(r.topic) : '',
-    question ? '' : truncate(what, 2000),
-    where,
-    question ? 'Question' : KIND_NAME[i.kind],
-    question ? 'Question' : askLabel(i.ask),
-    question ? i.text.replace(/\s+/g, ' ').trim() : questionFor(i.ask, i.kind),
+    ...cells.ask,
     r.verdict.label,
     capital(r.verdict.confidence),
     r.verdict.summary,
@@ -97,6 +109,24 @@ export function resultToRow(r: CheckResult, note = ''): string[] {
 
 export function checkToRow(check: StoredCheck): string[] {
   return resultToRow(check.result, check.note);
+}
+
+/** A check opened on the web: what was asked and where, with the answer columns left empty. */
+export function webCheckToRow(w: StoredWebCheck): string[] {
+  const cells = inputCells(w.input);
+  const empty = (n: number) => Array<string>(n).fill('');
+  return [
+    localStamp(w.createdAt),
+    ...cells.head,
+    '',
+    ...cells.ask,
+    'Opened on the web',
+    '',
+    `The answer is on ${webModeSite(w.variant)} and was not saved here.`,
+    ...empty(7),
+    webModeName(w.variant),
+    w.note,
+  ];
 }
 
 /**

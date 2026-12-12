@@ -55,14 +55,15 @@ export interface CheckRunDeps {
   settings: () => Settings | null;
   /** Called when the phase changes kind (and when a run starts), so the panel can show the matching view. */
   onPhase: (p: PhasePayload) => void;
-  openWebMode: (input: CheckInput) => void;
+  /** `record` resolves true when the check may go into History (not from a private window). */
+  openWebMode: (input: CheckInput, record: Promise<boolean>) => void;
   /** A check with a working provider means the user is set up, whatever the onboarding flag says. */
   onOnboarded: () => void;
   onSaved: () => void;
 }
 
 /** Whether the tab a check applies to is in a private window (the job's tab, else the one the panel serves). */
-async function tabIsIncognito(tabId: number | undefined): Promise<boolean> {
+export async function tabIsIncognito(tabId: number | undefined): Promise<boolean> {
   try {
     const t = tabId != null ? await browser.tabs.get(tabId) : await getTargetTab();
     return !!t?.incognito;
@@ -127,7 +128,10 @@ export function useCheckRun(deps: CheckRunDeps) {
 
     const target = decideTarget(s, only);
     if (target.kind === 'webmode') {
-      depsRef.current.openWebMode(input);
+      depsRef.current.openWebMode(
+        input,
+        incognitoPromise.then((p) => !p),
+      );
       setPhase({ phase: 'idle' });
       return;
     }

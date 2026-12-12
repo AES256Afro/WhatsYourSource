@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { clearHistory, eachCheck, exportAll, listChecks, storageStats, type StoredCheck } from '@/lib/history/db';
+import { clearHistory, eachEntry, enforceSnapshotCap, exportAll, listEntries, storageStats, type HistoryEntry } from '@/lib/history/db';
 import { CSV_HEAD, csvLine, downloadBlob } from '@/lib/history/export';
+import { importHistory, type ImportReport } from '@/lib/history/import';
 import { localDay } from '@/lib/history/row';
 import { dayLabel } from './RecentList';
 import { useActionError } from '../hooks/useActionError';
@@ -8,22 +9,33 @@ import type { CheckInput } from '@/lib/messaging/protocol';
 import { Label } from './common';
 import { HistoryRow } from './HistoryRow';
 import { Camera } from './Icons';
-import { inPrivateExtensionPage } from '@/lib/storage/settings';
+import { DEFAULT_SETTINGS, inPrivateExtensionPage } from '@/lib/storage/settings';
 
 type KindFilter = CheckInput['kind'] | 'all';
 const PAGE = 100;
 
-export function HistoryView({ onOpen, refreshKey }: { onOpen: (id: string) => void; refreshKey?: number }) {
+export function HistoryView({
+  onOpen,
+  refreshKey,
+  snapshotCapMb = DEFAULT_SETTINGS.history.maxMb,
+  onImported,
+}: {
+  onOpen: (id: string) => void;
+  refreshKey?: number;
+  /** Settings → History's cap on saved pages, applied after an import as after a check. */
+  snapshotCapMb?: number;
+  onImported?: () => void;
+}) {
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<KindFilter>('all');
   const [withSnapshot, setWithSnapshot] = useState(false);
-  const [items, setItems] = useState<StoredCheck[] | null>(null);
+  const [items, setItems] = useState<HistoryEntry[] | null>(null);
   // A failed read (the database could not open) shows a line with a retry, never "Loading…" forever.
   const [loadError, setLoadError] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const filterSeq = useRef(0);
-  const [stats, setStats] = useState<{ checks: number; snapshotBytes: number } | null>(null);
+  const [stats, setStats] = useState<{ checks: number; web: number; snapshotBytes: number } | null>(null);
   const [tick, setTick] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const [privateWindow] = useState(inPrivateExtensionPage);
@@ -41,7 +53,7 @@ export function HistoryView({ onOpen, refreshKey }: { onOpen: (id: string) => vo
   useEffect(() => {
     let alive = true;
     filterSeq.current++;
-    listChecks({ query: debouncedQuery, kind, withSnapshot, limit: PAGE + 1 }).then(
+    listEntries({ query: debouncedQuery, kind, withSnapshot, limit: PAGE + 1 }).then(
       (r) => {
         if (!alive) return;
         setLoadError(null);
@@ -76,7 +88,7 @@ export function HistoryView({ onOpen, refreshKey }: { onOpen: (id: string) => vo
     const seq = filterSeq.current; // the filters this request belongs to
     setLoadingMore(true);
     try {
-      const r = await listChecks({ query: debouncedQuery, kind, withSnapshot, limit: PAGE + 1, before: last.createdAt, beforeId: last.id });
+      const r = await listEntries({ query: debouncedQuery, kind, withSnapshot, limit: PAGE + 1, before: last.createdAt, beforeId: last.id });
       if (seq !== filterSeq.current) return; // filters changed meanwhile; the effect replaced the list
       setHasMore(r.length > PAGE);
       setItems((cur) => [...(cur ?? []), ...r.slice(0, PAGE)]);
@@ -87,7 +99,13 @@ export function HistoryView({ onOpen, refreshKey }: { onOpen: (id: string) => vo
 
   const groups = useMemo(() => groupByDay(items ?? []), [items]);
 
-  const [exported, setExported] = useState<string | null>(null);
+  // The last export or import, said in the footer for a few seconds.
+  const [notice, setNotice] = useState<string | null>(null);
+  const showNotice = (text: string, ms = 4000) => {
+    setNotice(text);
+    setTimeout(() => setNotice((cur) => (cur === text ? null : cur)), ms);
+  };
+  const total = stats ? stats.checks + stats.web : null;
   const clearAll = guard('Clear all', async () => {
     if (!confirm('Delete all saved checks and page snapshots? This cannot be undone.')) return;
     await clearHistory();
@@ -100,7 +118,7 @@ export function HistoryView({ onOpen, refreshKey }: { onOpen: (id: string) => vo
     const parts: BlobPart[] = [CSV_HEAD];
     let n = 0;
     let batch = '';
-    for await (const c of eachCheck({ query: debouncedQuery, kind, withSnapshot })) {
+    for await (const c of eachEntry({ query: debouncedQuery, kind, withSnapshot })) {
       batch += csvLine(c);
       if (++n % 200 === 0) {
         parts.push(new Blob([batch]));
@@ -111,16 +129,36 @@ export function HistoryView({ onOpen, refreshKey }: { onOpen: (id: string) => vo
     // Say so when the search or a filter narrowed it: the file looks the same either way.
     const filtered = !!debouncedQuery.trim() || kind !== 'all' || withSnapshot;
     downloadBlob(new Blob(parts, { type: 'text/csv;charset=utf-8' }), `whatsyoursource-checks${filtered ? '-filtered' : ''}-${localDay()}.csv`);
-    setExported(
-      filtered && stats
-        ? `Exported ${n} matching check${n === 1 ? '' : 's'} (of ${stats.checks})`
+    showNotice(
+      filtered && total != null
+        ? `Exported ${n} matching check${n === 1 ? '' : 's'} (of ${total})`
         : `Exported ${n} check${n === 1 ? '' : 's'} as a spreadsheet`,
     );
-    setTimeout(() => setExported(null), 4000);
   });
   const exportJson = guard('Export', async () => {
     downloadBlob(await exportAll(), `whatsyoursource-history-${localDay()}.json`);
   });
+
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [importing, setImporting] = useState(false);
+  const importFile = (file: File) =>
+    void guard('Import', async () => {
+      setImporting(true);
+      setNotice('Importing…');
+      try {
+        const report = await importHistory(file, (r) => setNotice(`Importing… ${r.added + r.present + r.unreadable} read`));
+        // An import can bring more saved pages than Settings → History allows; the oldest go, as after a check.
+        await enforceSnapshotCap(snapshotCapMb * 1024 * 1024).catch((e: unknown) => console.warn('[wys] could not trim saved pages', e));
+        showNotice(importNotice(report), 10_000);
+        setTick((t) => t + 1);
+        onImported?.();
+      } catch (e) {
+        setNotice(null);
+        throw e;
+      } finally {
+        setImporting(false);
+      }
+    })();
 
   return (
     <div className="flex h-full flex-col">
@@ -132,7 +170,7 @@ export function HistoryView({ onOpen, refreshKey }: { onOpen: (id: string) => vo
           <span className="grow" />
           {stats && (
             <span className="text-[12px] text-ink-2">
-              {stats.checks} {stats.checks === 1 ? 'check' : 'checks'}
+              {total} {total === 1 ? 'check' : 'checks'}
             </span>
           )}
         </div>
@@ -185,7 +223,7 @@ export function HistoryView({ onOpen, refreshKey }: { onOpen: (id: string) => vo
           <div className="rounded-xl border border-dashed border-line-strong p-4 text-center text-[13px] text-ink-2">
             {debouncedQuery || kind !== 'all' || withSnapshot
               ? 'Nothing matches.'
-              : 'No saved checks yet. Checks you run with a key or local model appear here; checks opened on the web are not saved.'}
+              : 'No saved checks yet. Checks you run appear here: with a key or local model, the whole answer; opened on the web, what you asked and where.'}
           </div>
         ) : (
           groups.map((g) => (
@@ -205,7 +243,7 @@ export function HistoryView({ onOpen, refreshKey }: { onOpen: (id: string) => vo
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 border-t border-line bg-paper px-3.5 py-2.5 text-[11px] text-ink-2">
         <span role="status" className={`min-w-0 basis-full truncate ${actionError || loadError ? 'text-bad' : ''}`}>
-          {actionError ?? (items !== null ? loadError : null) ?? exported ?? (stats ? `${fmtBytes(stats.snapshotBytes)} of saved pages` : '')}
+          {actionError ?? (items !== null ? loadError : null) ?? notice ?? (stats ? `${fmtBytes(stats.snapshotBytes)} of saved pages` : '')}
         </span>
         <span className="grow" />
         <button
@@ -220,26 +258,61 @@ export function HistoryView({ onOpen, refreshKey }: { onOpen: (id: string) => vo
         <button
           className="wys-btn h-8 px-3 text-[12px]"
           onClick={exportJson}
-          disabled={!(stats?.checks ?? items?.length)}
+          disabled={!(total ?? items?.length)}
           aria-label="Export all checks as JSON"
           aria-describedby="wys-export-note"
         >
           Export all (JSON)
         </button>
-        <button className="wys-btn h-8 px-3 text-[12px] text-bad" onClick={clearAll} disabled={!(stats?.checks ?? items?.length)}>
+        <button
+          className="wys-btn h-8 px-3 text-[12px]"
+          onClick={() => fileInput.current?.click()}
+          // A private window's pages keep their own database, gone when the window closes.
+          disabled={importing || privateWindow}
+          aria-label="Import checks from a JSON export"
+          aria-describedby="wys-export-note"
+        >
+          Import
+        </button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept=".json,application/json"
+          className="hidden"
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = ''; // the same file can be picked again
+            if (file) importFile(file);
+          }}
+        />
+        <button className="wys-btn h-8 px-3 text-[12px] text-bad" onClick={clearAll} disabled={!(total ?? items?.length)}>
           Clear all
         </button>
         <p id="wys-export-note" className="m-0 basis-full text-[11px] leading-4 text-ink-2">
-          Spreadsheet: one row per check shown above, for Excel, Google Sheets or Numbers. JSON: every saved check with the text of its saved page; no
-          screenshots or settings, and it can’t be imported back yet.
+          Spreadsheet: the checks shown above, one row each, for Excel, Sheets or Numbers. JSON: every check with the text of its saved page, no screenshots or
+          settings. Import reads a JSON export back and skips checks already here.
         </p>
       </div>
     </div>
   );
 }
 
-function groupByDay(items: StoredCheck[]): { label: string; items: StoredCheck[] }[] {
-  const groups = new Map<string, StoredCheck[]>();
+/** What an import did, in one line. */
+export function importNotice(r: ImportReport): string {
+  const n = (k: number, one: string, many = `${one}s`) => `${k} ${k === 1 ? one : many}`;
+  const parts = [
+    r.added ? `Imported ${n(r.added, 'check')}` : r.present ? 'Nothing new to import' : 'No checks found in the file',
+    r.present ? `${n(r.present, 'was', 'were')} already in History` : '',
+    r.unreadable ? `${n(r.unreadable, 'row')} couldn’t be read` : '',
+    r.withoutPage ? `${n(r.withoutPage, 'check')} without the saved page (out of space)` : '',
+  ];
+  return parts.filter(Boolean).join('. ') + '.';
+}
+
+function groupByDay(items: HistoryEntry[]): { label: string; items: HistoryEntry[] }[] {
+  const groups = new Map<string, HistoryEntry[]>();
   for (const c of items) {
     const label = dayLabel(c.createdAt);
     groups.set(label, [...(groups.get(label) ?? []), c]);

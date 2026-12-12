@@ -547,3 +547,54 @@ test('Save as image downloads a PNG of the result, and Copy as image writes one'
   await expect(panel.getByText(/^Image copied/)).toBeVisible();
   expect(requests.filter((u) => !u.startsWith('blob:'))).toEqual([]);
 });
+
+test('a check opened on the web is kept in History, and an exported History imports back', async ({ context, extensionId }) => {
+  // The Google AI Mode tab the check opens, without the network.
+  await context.route('https://www.google.com/**', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Google</title><p>stand-in</p>' }),
+  );
+  const page = await context.newPage();
+  await page.goto('http://example.test/article');
+  await page.evaluate(() => {
+    const r = document.createRange();
+    r.selectNodeContents(document.getElementById('p')!);
+    getSelection()!.removeAllRanges();
+    getSelection()!.addRange(r);
+  });
+  const popup = await context.newPage();
+  await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+  const google = context.waitForEvent('page', (p) => p.url().startsWith('https://www.google.com/search?udm=50'));
+  await popup.getByRole('button', { name: /Open in Google AI Mode/ }).click();
+  await google;
+
+  const panel = await context.newPage();
+  await panel.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  await panel.getByRole('button', { name: 'History' }).click();
+  const row = panel.getByRole('button', { name: /definition of insanity/ });
+  await expect(row).toContainText('On the web');
+  await expect(row).toContainText('Opened in Google AI Mode');
+  await row.click();
+  await expect(panel.getByRole('button', { name: /Open again in Google AI Mode/ })).toBeVisible();
+  // The test settings have a Gemini key, so the check can also be run here.
+  await expect(panel.getByRole('button', { name: /Check with Gemini/ })).toBeVisible();
+  await panel.getByLabel('Your note').fill('AI Mode: not Einstein');
+  await panel.getByRole('button', { name: 'Back' }).click();
+  await expect(panel.getByRole('heading', { name: 'History' })).toBeVisible();
+
+  const [download] = await Promise.all([panel.waitForEvent('download'), panel.getByRole('button', { name: 'Export all checks as JSON' }).click()]);
+  const file = await download.path();
+  const exported = JSON.parse(await readFile(file, 'utf8')) as { version: number; web: { note: string; variant: string }[] };
+  expect(exported.version).toBe(2);
+  expect(exported.web).toEqual([expect.objectContaining({ note: 'AI Mode: not Einstein', variant: 'ai-mode' })]);
+
+  panel.once('dialog', (d) => void d.accept());
+  await panel.getByRole('button', { name: 'Clear all' }).click();
+  await expect(panel.getByText(/No saved checks yet/)).toBeVisible();
+
+  await panel.locator('input[type="file"]').setInputFiles(file);
+  await expect(panel.getByText('Imported 1 check.')).toBeVisible();
+  await expect(panel.getByRole('button', { name: /definition of insanity/ })).toContainText('On the web');
+  // Importing the same file again adds nothing.
+  await panel.locator('input[type="file"]').setInputFiles(file);
+  await expect(panel.getByText('Nothing new to import. 1 was already in History.')).toBeVisible();
+});

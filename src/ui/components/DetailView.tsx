@@ -1,15 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { WebModeVariant } from '@/lib/webMode';
 import { browser } from 'wxt/browser';
-import { deleteCheck, getCheck, getSnapshot, setNote, type StoredCheck, type StoredSnapshot } from '@/lib/history/db';
+import {
+  deleteCheck,
+  getCheck,
+  getEntry,
+  getSnapshot,
+  isWebCheck,
+  setNote,
+  type StoredCheck,
+  type StoredSnapshot,
+  type StoredWebCheck,
+} from '@/lib/history/db';
 import { checkToStandaloneHtml, downloadText, safeFilename } from '@/lib/history/export';
 import { buildSnapshotSrcdoc } from '@/lib/history/snapshot';
 import { isDirectQuestion, type CheckInput } from '@/lib/messaging/protocol';
 import type { Ask } from '@/lib/pipeline/question';
-import type { Settings } from '@/lib/storage/settings';
+import type { ProviderId, Settings } from '@/lib/storage/settings';
 import { Label, Pill, toneForVerdict } from './common';
 import { Camera, Download, External, Refresh, Trash } from './Icons';
 import { ResultView } from './ResultView';
+import { WebCheckView } from './WebCheckView';
 import { Toggle } from './settings/primitives';
 import { useActionError } from '../hooks/useActionError';
 
@@ -28,9 +39,12 @@ export function DetailView({
   onWebMode,
   settings,
   onSettings,
+  onRunWith,
 }: {
   id: string;
   onRecheck: (input: CheckInput) => void;
+  /** A check opened on the web, run here with a provider that is set up. */
+  onRunWith?: (input: CheckInput, provider: ProviderId) => void;
   /** The other questions this check's content could be asked. */
   otherAsks?: (input: CheckInput) => Ask[];
   onDeleted: () => void;
@@ -41,6 +55,8 @@ export function DetailView({
   onSettings?: () => void;
 }) {
   const [check, setCheck] = useState<StoredCheck | null | undefined>(undefined);
+  // A check opened on the web is shown by WebCheckView; `check` is null then.
+  const [web, setWeb] = useState<StoredWebCheck | null>(null);
   const [snapshot, setSnapshot] = useState<StoredSnapshot | null>(null);
   const [tab, setTab] = useState<Tab>('result');
   const [loadImages, setLoadImages] = useState(false);
@@ -51,8 +67,9 @@ export function DetailView({
   // Escape or a tab switch unmounts the textarea without a blur event; save whatever was typed.
   const latest = useRef<{ id: string; note: string; saved: string } | null>(null);
   useEffect(() => {
-    latest.current = check ? { id: check.id, note, saved: check.note } : null;
-  }, [check, note]);
+    const row = check ?? web;
+    latest.current = row ? { id: row.id, note, saved: row.note } : null;
+  }, [check, web, note]);
   useEffect(
     () => () => {
       const l = latest.current;
@@ -66,12 +83,14 @@ export function DetailView({
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let alive = true;
-    getCheck(id).then(
-      (c) => {
+    getEntry(id).then(
+      (e) => {
         if (!alive) return;
         setLoadError(false);
-        setCheck(c ?? null);
-        setNoteText(c?.note ?? '');
+        const w = e && isWebCheck(e) ? e : null;
+        setWeb(w);
+        setCheck(w ? null : ((e as StoredCheck | undefined) ?? null));
+        setNoteText(e?.note ?? '');
       },
       (e: unknown) => {
         console.warn('[wys] could not read the saved check', e);
@@ -91,8 +110,8 @@ export function DetailView({
   const srcdoc = useMemo(() => (snapshot && tab === 'page' ? buildSnapshotSrcdoc(snapshot, { loadImages }) : ''), [snapshot, loadImages, tab]);
   // Focus the title once the loaded view (which contains it) has rendered, so keyboard users don't land on <body>.
   useEffect(() => {
-    if (check) title.current?.focus();
-  }, [check?.id]); // eslint-disable-line react-hooks/exhaustive-deps -- once per loaded row, not on every note edit
+    if (check || web) title.current?.focus();
+  }, [check?.id, web?.id]); // eslint-disable-line react-hooks/exhaustive-deps -- once per loaded row, not on every note edit
 
   if (check === undefined && loadError)
     return (
@@ -104,6 +123,31 @@ export function DetailView({
       </div>
     );
   if (check === undefined) return <div className="p-3.5 text-[13px] text-ink-2">Loading…</div>;
+  if (web) {
+    const saveWebNote = guard('Saving the note', async () => {
+      if (note === web.note) return;
+      await setNote(web.id, note);
+      setWeb({ ...web, note });
+    });
+    const removeWeb = guard('Delete', async () => {
+      if (!confirm('Delete this check from History? This cannot be undone.')) return;
+      await deleteCheck(web.id);
+      onDeleted();
+    });
+    return (
+      <WebCheckView
+        web={web}
+        titleRef={title}
+        note={note}
+        onNoteChange={setNoteText}
+        onNoteBlur={() => void saveWebNote()}
+        onDelete={() => void removeWeb()}
+        onRunWith={onRunWith}
+        settings={settings}
+        actionError={actionError}
+      />
+    );
+  }
   if (check === null) return <div className="p-3.5 text-[13px] text-ink-2">This check is no longer in your history.</div>;
 
   const openSnapshotTab = () => {
