@@ -24,7 +24,7 @@ const CHOICES: { id: ProviderId; title: string; tag: string; tagTone: 'accent' |
     title: PROVIDER_LABELS.webmode,
     tag: 'No setup',
     tagTone: 'muted',
-    blurb: 'No key. Opens Google AI Mode in a new tab, or claude.ai or Gemini on your own plan (pick in Settings). Not saved to history.',
+    blurb: 'No key. Opens Google AI Mode in a new tab, or claude.ai or Gemini on your own plan (pick in Settings). History keeps the question, not the answer.',
     icon: <Globe size={15} />,
   },
   {

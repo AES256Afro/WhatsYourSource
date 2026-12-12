@@ -94,52 +94,56 @@ test.beforeEach(async ({ context, sw, extensionId }) => {
   // Settings as 1.3.0 and older stored them (storage.local, the key inside `settings`), so every test
   // also runs the migration into the settings database. The worker has already started (and found
   // nothing to migrate), so the database is put back to its state before the update first.
-  await sw.evaluate(async () => {
-    await chrome.storage.local.set({
-      settings: {
-        version: 1,
-        onboarded: true,
-        defaultProvider: 'gemini',
-        providers: { gemini: { apiKey: 'test-key', model: 'gemini-3.8-flash', grounding: true, urlContext: true } },
-        privacy: { snapshots: true, chip: true, disabledSites: [] },
-      },
+  // The worker's own first settings load can still be running when they are planted: it removes
+  // the old-format keys when it ends, and a first load that finds a record sweeps them. The options
+  // page then finds neither, starts from defaults, and the panel opens on setup. So the result is
+  // checked, and the settings planted again when the key did not arrive.
+  for (let attempt = 1; ; attempt++) {
+    await sw.evaluate(async () => {
+      await chrome.storage.local.set({
+        settings: {
+          version: 1,
+          onboarded: true,
+          defaultProvider: 'gemini',
+          providers: { gemini: { apiKey: 'test-key', model: 'gemini-3.8-flash', grounding: true, urlContext: true } },
+          privacy: { snapshots: true, chip: true, disabledSites: [] },
+        },
+      });
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const req = indexedDB.open('wys-settings');
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(new Error(String(req.error)));
+      });
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction('kv', 'readwrite');
+        tx.objectStore('kv').delete('settings');
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(new Error(String(tx.error)));
+      });
+      db.close();
     });
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const req = indexedDB.open('wys-settings');
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(new Error(String(req.error)));
-    });
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction('kv', 'readwrite');
-      tx.objectStore('kv').delete('settings');
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(new Error(String(tx.error)));
-    });
-    db.close();
-  });
-  // The first extension page to load the settings migrates them.
-  const opener = await context.newPage();
-  await opener.goto(`chrome-extension://${extensionId}/options.html`);
-  await expect
-    .poll(() =>
-      sw.evaluate(async () => {
-        const all = await chrome.storage.local.get(null);
-        return 'public' in all && !('settings' in all);
-      }),
-    )
-    .toBe(true);
-  await opener.close();
+    // The first extension page to load the settings migrates them.
+    const opener = await context.newPage();
+    await opener.goto(`chrome-extension://${extensionId}/options.html`);
+    await expect
+      .poll(() =>
+        sw.evaluate(async () => {
+          const all = await chrome.storage.local.get(null);
+          return 'public' in all && !('settings' in all);
+        }),
+      )
+      .toBe(true);
+    const key = await geminiKeyInSettings(opener);
+    await opener.close();
+    if (key === 'test-key') break;
+    if (attempt === 3) throw new Error('The settings migration lost the test key three times running.');
+    console.warn(`Settings migration lost the test key (attempt ${attempt}); planting the settings again.`);
+  }
 });
 
-test('after the migration storage.local holds no key, no settings and no secrets', async ({ context, sw, extensionId }) => {
-  const all = await sw.evaluate(async () => chrome.storage.local.get(null));
-  expect(all).not.toHaveProperty('settings');
-  expect(all).not.toHaveProperty('secrets');
-  expect(JSON.stringify(all)).not.toContain('test-key');
-  // The key is in the settings database, and an extension page still has it.
-  const panel = await context.newPage();
-  await panel.goto(`chrome-extension://${extensionId}/options.html`);
-  const key = await panel.evaluate(async () => {
+/** The Gemini key in the settings database, as an extension page reads it. */
+function geminiKeyInSettings(page: Page): Promise<string | undefined> {
+  return page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const req = indexedDB.open('wys-settings');
       req.onsuccess = () => resolve(req.result);
@@ -153,6 +157,17 @@ test('after the migration storage.local holds no key, no settings and no secrets
     db.close();
     return settings?.providers?.gemini?.apiKey as string | undefined;
   });
+}
+
+test('after the migration storage.local holds no key, no settings and no secrets', async ({ context, sw, extensionId }) => {
+  const all = await sw.evaluate(async () => chrome.storage.local.get(null));
+  expect(all).not.toHaveProperty('settings');
+  expect(all).not.toHaveProperty('secrets');
+  expect(JSON.stringify(all)).not.toContain('test-key');
+  // The key is in the settings database, and an extension page still has it.
+  const panel = await context.newPage();
+  await panel.goto(`chrome-extension://${extensionId}/options.html`);
+  const key = await geminiKeyInSettings(panel);
   expect(key).toBe('test-key');
 });
 
