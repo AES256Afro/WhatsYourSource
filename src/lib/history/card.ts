@@ -1,6 +1,7 @@
 import { isDirectQuestion } from '../messaging/limits';
 import type { CheckInput } from '../messaging/protocol';
 import { askLabel, questionFor } from '../pipeline/question';
+import { providerShortName } from '../providers/labels';
 import { CLAIM_STATUS_LABEL, toneForClaim, toneForVerdict, type CheckResult, type Tone } from '../pipeline/schema';
 import { domainOf } from '../util/url';
 
@@ -178,7 +179,8 @@ export function cardContent(
       : undefined,
     sources: { domains, more: pool.length - domains.length, unverified: !retrieved.length && pool.length > 0 },
     date: formatDate(r.createdAt),
-    model: joinDot(r.provider.label, r.provider.model),
+    // The name on the panel's badge: "Gemini (your key)" would read as the reader's key on a shared picture.
+    model: joinDot(r.provider.id === 'openai-compat' ? r.provider.label : providerShortName(r.provider.id), r.provider.model),
   };
 }
 
