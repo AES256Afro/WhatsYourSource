@@ -92,6 +92,8 @@ export const JobSchema = z.object({
    * popup window. A fallback window only runs jobs routed to it. Unset by producers that cannot tell.
    */
   surface: z.enum(['side', 'window']).optional(),
+  /** Not a check: the panel goes to Home so the user can pick the question for this selection first. */
+  pick: z.boolean().optional(),
   input: CheckInputSchema,
 });
 export type Job = z.infer<typeof JobSchema>;
@@ -118,6 +120,8 @@ export const MessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('wys:check'), input: CheckInputSchema }),
   /** content → background: the user's settings send page triggers to the web (Google AI Mode, claude.ai, Gemini); open it in a tab. */
   z.object({ type: z.literal('wys:open-webmode'), input: CheckInputSchema }),
+  /** content → background: the user clicked "▾" on the chip; open the panel on its question picker, run nothing. */
+  z.object({ type: z.literal('wys:choose'), input: CheckInputSchema }),
   /** background/popup → content: give me the current selection. */
   z.object({ type: z.literal('wys:get-selection') }),
   /** popup → background: open the side panel for this window/tab. */

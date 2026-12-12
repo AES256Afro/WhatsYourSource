@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { CheckResult, TimelineEvent } from '@/lib/pipeline/schema';
 import { localStamp, resultToTsvRow, TABLE_HEADINGS_TSV } from '@/lib/history/row';
 import { downloadBlob } from '@/lib/history/export';
@@ -13,6 +13,7 @@ import { requestOrigin } from '@/lib/permissions';
 import { Cite, Count, Label, ProviderBadge, TextAction, formatUsd, timeAgo } from './common';
 import { isDirectQuestion, type CheckInput } from '@/lib/messaging/protocol';
 import { askLabel, normalizeAsk, questionFor, type Ask } from '@/lib/pipeline/question';
+import { truncate } from '@/lib/util/url';
 import { Check, Copy, External, Logo, Refresh } from './Icons';
 import { InputCard } from './InputCard';
 import { Narrative } from './Narrative';
@@ -164,25 +165,7 @@ export function ResultView({
               <span className="font-semibold text-ink">{askLabel(result.input.ask)}:</span> “{questionFor(result.input.ask, result.input.kind)}”
             </p>
           )}
-          {!direct && otherAsks && otherAsks.length > 0 && onAsk && (
-            <div className="flex flex-wrap items-center gap-1.5 text-[12px] text-ink-2" role="group" aria-label="Ask instead">
-              <span aria-hidden="true">Ask instead:</span>
-              {otherAsks.map((a) => (
-                <button
-                  key={`${a.id}:${a.custom ?? ''}`}
-                  type="button"
-                  className="wys-btn h-7 max-w-[220px] px-2 text-[12px]"
-                  title={questionFor(a, result.input.kind)}
-                  onClick={() => onAsk(a)}
-                >
-                  {/* Saved questions are all "Your question"; their own words tell them apart. The name starts
-                      with the visible words, so speech control can say what it sees. */}
-                  <span className="truncate">{a.id === 'custom' && a.custom ? a.custom : askLabel(a)}</span>
-                  {a.id !== 'custom' && <span className="wys-sr-only">: {questionFor(a, result.input.kind)}</span>}
-                </button>
-              ))}
-            </div>
-          )}
+          {!direct && otherAsks && otherAsks.length > 0 && onAsk && <AskInstead asks={otherAsks} kind={result.input.kind} onAsk={onAsk} />}
         </div>
         {/* Published fact-checks lead a fact-check; for any other question they follow the answer. */}
         {!answerFirst && result.factChecks && <FactCheckBanner checks={result.factChecks} />}
@@ -502,3 +485,34 @@ function toMarkdown(r: CheckResult, followUps: FollowUp[] = r.followUps ?? []): 
 }
 
 export { toMarkdown as resultToMarkdown };
+
+/** "Ask instead": the other questions in a dropdown (there are too many for a row of buttons) and one button. */
+function AskInstead({ asks, kind, onAsk }: { asks: Ask[]; kind: CheckInput['kind']; onAsk: (a: Ask) => void }) {
+  const id = useId();
+  const [pick, setPick] = useState(0);
+  const chosen = asks[pick] ?? asks[0]!;
+  return (
+    <div className="flex items-center gap-1.5 text-[12px] text-ink-2">
+      <label htmlFor={`${id}-ask`} className="shrink-0">
+        Ask instead:
+      </label>
+      <select
+        id={`${id}-ask`}
+        className="wys-input h-7 min-w-0 grow text-[12px]"
+        value={pick}
+        title={questionFor(chosen, kind)}
+        onChange={(e) => setPick(Number(e.target.value))}
+      >
+        {/* Saved questions are all "Your question"; their own words tell them apart. */}
+        {asks.map((a, i) => (
+          <option key={`${a.id}:${a.custom ?? ''}`} value={i}>
+            {a.id === 'custom' && a.custom ? truncate(a.custom, 60) : askLabel(a)}
+          </option>
+        ))}
+      </select>
+      <button type="button" className="wys-btn h-7 shrink-0 px-2.5 text-[12px]" onClick={() => onAsk(chosen)}>
+        Ask
+      </button>
+    </div>
+  );
+}

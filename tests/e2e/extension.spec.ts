@@ -283,7 +283,7 @@ async function recordChipMessages(sw: Worker): Promise<() => Promise<{ type: str
     const g = globalThis as unknown as { __chip: unknown[] };
     g.__chip = [];
     chrome.runtime.onMessage.addListener((m: { type?: string }) => {
-      if (m?.type === 'wys:check' || m?.type === 'wys:open-webmode') g.__chip.push(m);
+      if (m?.type === 'wys:check' || m?.type === 'wys:open-webmode' || m?.type === 'wys:choose') g.__chip.push(m);
     });
   });
   return () => sw.evaluate(() => (globalThis as unknown as { __chip: { type: string; input: { text: string } }[] }).__chip);
@@ -308,6 +308,27 @@ test('a real click on the chip sends the selection the user made', async ({ cont
   await page.mouse.click(at.x, at.y);
   await expect.poll(async () => (await seen()).length).toBe(1);
   expect((await seen())[0]!.input.text).toContain('As Einstein put it');
+});
+
+test('the chip’s "▾" asks for the question picker instead of a check', async ({ context, sw }) => {
+  const seen = await recordChipMessages(sw);
+  const page = await context.newPage();
+  await page.goto('http://example.test/article');
+  await selectWithMouse(page);
+  await waitForChip(page);
+  // "▾" is the right end of the chip: the rightmost point that hits the chip's host.
+  const more = await page.evaluate(() => {
+    const host = document.querySelector('[data-wys="chip"]');
+    let best: { x: number; y: number } | null = null;
+    for (let y = 0; y < innerHeight; y += 3)
+      for (let x = 0; x < innerWidth; x += 3) if (document.elementFromPoint(x, y) === host && (!best || x > best.x)) best = { x, y };
+    return best;
+  });
+  await page.mouse.click(more!.x - 6, more!.y);
+  await expect.poll(async () => (await seen()).length).toBe(1);
+  const [msg] = await seen();
+  expect(msg!.type).toBe('wys:choose');
+  expect(msg!.input.text).toContain('As Einstein put it');
 });
 
 test('a selection the page swaps in as the chip is pressed is not sent', async ({ context, sw }) => {

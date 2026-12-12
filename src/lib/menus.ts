@@ -63,15 +63,22 @@ const TITLE: Record<PresetAskId, (noun: string) => string> = {
   timeline: (n) => `Timeline behind ${n}`,
   flaws: (n) => `Find flaws and inaccuracies in ${n}`,
   sources: (n) => `Find more sources for ${n === 'selection' ? 'the selection' : n}`,
+  tactics: (n) => `Spin and tactics in ${n === 'selection' ? 'the selection' : n}`,
+  omitted: (n) => `What's left out of ${n === 'selection' ? 'the selection' : n}`,
+  who: (n) => `Who's behind ${n === 'selection' ? 'the selection' : n}`,
 };
 
-/** The presets each target offers, in display order. Summaries and more sources are for text, not images or bare links. */
+/**
+ * The presets each target offers, in display order (as in the picker, `ASK_GROUPS`). Summaries and
+ * more sources are for text, not images or bare links; what an image leaves out is better asked as a
+ * fact-check, which already looks for its original context.
+ */
 export const MENU_PRESETS: Record<MenuTarget, readonly PresetAskId[]> = {
-  selection: ['factcheck', 'explain', 'summarize', 'timeline', 'flaws', 'sources'],
-  image: ['factcheck', 'explain', 'timeline', 'flaws'],
-  post: ['factcheck', 'explain', 'summarize', 'timeline', 'flaws', 'sources'],
-  page: ['factcheck', 'explain', 'summarize', 'timeline', 'flaws', 'sources'],
-  link: ['factcheck', 'explain', 'timeline', 'flaws'],
+  selection: ['factcheck', 'flaws', 'tactics', 'omitted', 'who', 'sources', 'timeline', 'explain', 'summarize'],
+  image: ['factcheck', 'flaws', 'tactics', 'who', 'timeline', 'explain'],
+  post: ['factcheck', 'flaws', 'tactics', 'omitted', 'who', 'sources', 'timeline', 'explain', 'summarize'],
+  page: ['factcheck', 'flaws', 'tactics', 'omitted', 'who', 'sources', 'timeline', 'explain', 'summarize'],
+  link: ['factcheck', 'flaws', 'tactics', 'omitted', 'who', 'timeline', 'explain'],
 };
 
 /**

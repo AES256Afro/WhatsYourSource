@@ -80,7 +80,7 @@ export default defineContentScript({
 
     const chip = createChip(
       () => binding,
-      () => {
+      (choose) => {
         const live = window.getSelection();
         // Focus in a frame means the user's latest selection is there, not the one this chip was for.
         const untouched = sameAsShown(live) && document.hasFocus();
@@ -89,7 +89,8 @@ export default defineContentScript({
         if (!untouched) return;
         const sel = currentSelection();
         if (!sel) return;
-        const type = settings.trigger === 'webmode' ? 'wys:open-webmode' : 'wys:check';
+        // "▾" opens the panel on its question dropdown with this selection; nothing runs until the user picks.
+        const type = choose ? 'wys:choose' : settings.trigger === 'webmode' ? 'wys:open-webmode' : 'wys:check';
         try {
           void browser.runtime
             .sendMessage({ type, input: { kind: 'text', ...sel } })
@@ -441,12 +442,14 @@ function drawnAsIs(host: Element): boolean {
 // filtered or transformed by anything on the page, including the top layer. Firefox lacks it.
 const HAS_IO_V2 = typeof IntersectionObserverEntry !== 'undefined' && 'isVisible' in IntersectionObserverEntry.prototype;
 
-function createChip(binding: () => string | null, onClick: () => void) {
+function createChip(binding: () => string | null, onClick: (choose: boolean) => void) {
   // Nothing touches the page's DOM until the first selection that deserves a chip: most page views never get one.
   let built: {
     host: HTMLDivElement;
     root: ShadowRoot;
     btn: HTMLButtonElement;
+    /** "▾": choose the question in the panel instead of asking the default. */
+    more: HTMLButtonElement;
     kbd: HTMLSpanElement;
     ask: HTMLSpanElement;
     label: HTMLSpanElement;
@@ -456,6 +459,9 @@ function createChip(binding: () => string | null, onClick: () => void) {
   let shown = false;
   // Where show() put the button, and whether the browser has confirmed it is visible there.
   let placed = { left: 0, top: 0 };
+  let placedMore = { left: 0, top: 0 };
+  // Both buttons must be confirmed visible: one observer reports each separately.
+  const visible = new WeakSet<Element>();
   let seenVisible = false;
   // The page draws the chip filtered, faded or zoomed (a dark-mode filter, a greyscale page, or an
   // attempt to hide it): it then shows as a hint that sends nothing and points to the right-click menu.
@@ -480,6 +486,10 @@ function createChip(binding: () => string | null, onClick: () => void) {
     .chip:hover { background: #0F5FA8; }
     .chip:focus-visible { outline: 2px solid #0A4A85; outline-offset: 2px; box-shadow: 0 6px 18px rgba(0,0,0,.28), 0 0 0 6px #8FC1F2; }
     .kbd { font-size: 11px; font-weight: 600; padding: 2px 5px; border-radius: 4px; background: rgba(255,255,255,.18); color: #E5E7EB; }
+    /* Nothing of "▾" may paint outside its own box: IntersectionObserver v2 counts a shadow or focus ring
+       that spills onto the main button as covering it, and the chip then hides itself. */
+    .more { padding: 6px 9px; gap: 0; box-shadow: none; border: 1px solid rgba(255,255,255,.22); }
+    .more:focus-visible { outline: none; box-shadow: inset 0 0 0 2px #8FC1F2; }
     .ask { font-weight: 500; color: #C9D2DC; }
     .ask:empty { display: none; }
     svg { flex-shrink: 0; }
@@ -492,23 +502,37 @@ function createChip(binding: () => string | null, onClick: () => void) {
     const ask = textSpan('', 'ask');
     const label = textSpan('Check source');
     btn.append(logoSvg(), label, ask, kbd);
+    const more = document.createElement('button');
+    more.className = 'chip more';
+    more.type = 'button';
+    more.title = 'Choose a question';
+    more.setAttribute('aria-label', 'Choose a question in the side panel');
+    more.textContent = '▾';
     // Our own code never changes the host after this point, so any attribute change is the page's.
     // Throw the chip away; the next selection builds a fresh one.
     const watch = new MutationObserver(() => api.destroy());
     const io = HAS_IO_V2
       ? new IntersectionObserver(
           (entries) => {
-            const e = entries[entries.length - 1] as IntersectionObserverEntry & { isVisible?: boolean };
-            seenVisible = e.isVisible === true && e.intersectionRatio > 0.99;
-            if (!seenVisible) api.hide();
+            let hidden = false;
+            for (const entry of entries) {
+              const e = entry as IntersectionObserverEntry & { isVisible?: boolean };
+              if (e.isVisible === true && e.intersectionRatio > 0.99) visible.add(e.target);
+              else {
+                visible.delete(e.target);
+                hidden = true;
+              }
+            }
+            // The two buttons may report in separate callbacks: a click counts only once both have.
+            seenVisible = !!built && visible.has(built.btn) && visible.has(built.more);
+            if (hidden) api.hide();
           },
           { threshold: [0, 1], trackVisibility: true, delay: 100 } as IntersectionObserverInit,
         )
       : null;
-    built = { host, root, btn, label, kbd, ask, watch, io };
+    built = { host, root, btn, more, label, kbd, ask, watch, io };
     setKbd(binding());
-    btn.addEventListener('pointerdown', (e) => e.preventDefault()); // keep the selection alive
-    btn.addEventListener('click', (e) => {
+    const onPress = (choose: boolean) => (e: MouseEvent) => {
       e.preventDefault();
       e.stopPropagation();
       // The hint only says where to go instead; clicking it puts it away.
@@ -516,9 +540,12 @@ function createChip(binding: () => string | null, onClick: () => void) {
       // Only a real click on a chip that looks like one: not a scripted click, and not a chip the
       // page has managed to stretch, move, cover or hide.
       if (!e.isTrusted || !intact()) return;
-      onClick();
-    });
-    root.append(style, btn);
+      onClick(choose);
+    };
+    for (const b of [btn, more]) b.addEventListener('pointerdown', (e) => e.preventDefault()); // keep the selection alive
+    btn.addEventListener('click', onPress(false));
+    more.addEventListener('click', onPress(true));
+    root.append(style, btn, more);
     return built;
   };
   const intact = (): boolean => {
@@ -526,6 +553,9 @@ function createChip(binding: () => string | null, onClick: () => void) {
     const r = built.btn.getBoundingClientRect();
     if (r.width > 420 || r.height > 80) return false;
     if (Math.abs(r.left - placed.left) > 1 || Math.abs(r.top - placed.top) > 1) return false;
+    const m = built.more.getBoundingClientRect();
+    if (m.width > 80 || m.height > 80) return false;
+    if (Math.abs(m.left - placedMore.left) > 1 || Math.abs(m.top - placedMore.top) > 1) return false;
     return drawnAsIs(built.host);
   };
   // The host is in the page only while the chip is visible. Hidden, nothing of ours is in the DOM,
@@ -543,11 +573,13 @@ function createChip(binding: () => string | null, onClick: () => void) {
   const api = {
     /** False when the page draws the chip faded, filtered or zoomed: it is shown as a hint that sends nothing. */
     show(rect: DOMRect, askName = '', opensTab = false): boolean {
-      const { btn, host, ask, label, kbd, watch, io } = built ?? build();
+      const { btn, more, host, ask, label, kbd, watch, io } = built ?? build();
       attach(host);
       shown = true;
       btn.classList.add('on');
       hinting = !drawnAsIs(host);
+      // The hint sends nothing, so it has no "▾" either.
+      more.classList.toggle('on', !hinting);
       if (hinting) {
         label.textContent = 'Right-click to check this text';
         ask.textContent = '';
@@ -564,22 +596,34 @@ function createChip(binding: () => string | null, onClick: () => void) {
       }
       const w = btn.offsetWidth || 180;
       const h = btn.offsetHeight || 32;
-      let left = rect.right - w;
+      const gap = 4;
+      const mw = hinting ? 0 : more.offsetWidth || 32;
+      const total = w + (mw ? gap + mw : 0);
+      let left = rect.right - total;
       let top = rect.bottom + 8;
       if (left < 8) left = 8;
-      if (left + w > window.innerWidth - 8) left = window.innerWidth - w - 8;
+      if (left + total > window.innerWidth - 8) left = window.innerWidth - total - 8;
       if (top + h > window.innerHeight - 8) top = rect.top - h - 8;
       if (top < 8) top = 8;
       btn.style.left = `${Math.round(left)}px`;
       btn.style.top = `${Math.round(top)}px`;
       placed = { left: Math.round(left), top: Math.round(top) };
+      placedMore = { left: Math.round(left + w + gap), top: Math.round(top) };
+      more.style.left = `${placedMore.left}px`;
+      more.style.top = `${placedMore.top}px`;
       watch.observe(host, { attributes: true });
       // Without IntersectionObserver v2 the checks at click time are all there is. A hint is not
       // watched: the filter that made it a hint also makes the observer call it hidden.
       seenVisible = !io;
       if (io) {
         io.unobserve(btn);
-        if (!hinting) io.observe(btn);
+        io.unobserve(more);
+        visible.delete(btn);
+        visible.delete(more);
+        if (!hinting) {
+          io.observe(btn);
+          io.observe(more);
+        }
       }
       return !hinting;
     },
@@ -588,7 +632,9 @@ function createChip(binding: () => string | null, onClick: () => void) {
       shown = false;
       seenVisible = false;
       built.btn.classList.remove('on');
+      built.more.classList.remove('on');
       built.io?.unobserve(built.btn);
+      built.io?.unobserve(built.more);
       built.host.remove();
     },
     destroy() {

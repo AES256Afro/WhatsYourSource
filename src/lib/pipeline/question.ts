@@ -3,7 +3,8 @@
  * Mode. The user picks one of the presets below or writes their own; "fact-check" is the default.
  * Its own module, with no imports, so the popup and the background can use it cheaply.
  */
-export const ASK_IDS = ['factcheck', 'explain', 'summarize', 'timeline', 'flaws', 'sources', 'custom'] as const;
+// Stored settings keep the id, so ids are never renamed; new presets go before 'custom'. Display order is ASK_GROUPS.
+export const ASK_IDS = ['factcheck', 'explain', 'summarize', 'timeline', 'flaws', 'sources', 'tactics', 'omitted', 'who', 'custom'] as const;
 export type AskId = (typeof ASK_IDS)[number];
 export type PresetAskId = Exclude<AskId, 'custom'>;
 
@@ -93,7 +94,7 @@ export const ASK_PRESETS: Record<PresetAskId, Preset> = {
   },
   flaws: {
     label: 'Find the flaws',
-    hint: 'Picks it apart: errors, spin and weak reasoning, and what holds up',
+    hint: 'Picks it apart: errors and weak reasoning, and what holds up',
     question: {
       text: 'What in this is wrong, misleading or badly argued, and what does it get right?',
       image: 'What about this image or the way it is presented is inaccurate or misleading, and what is genuine?',
@@ -112,7 +113,53 @@ export const ASK_PRESETS: Record<PresetAskId, Preset> = {
       'List each source you found in the "sources" field and say in the answer what each one adds: whether it is the original, independent reporting, or a confirmation or contradiction. Then, as always, say how far the content can be trusted and where it comes from.',
     ),
   },
+  tactics: {
+    label: 'Spin and tactics',
+    hint: 'Names inflammatory, dismissive or propaganda tactics, quoting the words, and who gains from them',
+    question: {
+      text: 'Is this trying to push my reaction rather than inform me? What tactics does it use, and who gains from them?',
+      image: 'Is this image, or the way it is presented, trying to push my reaction rather than inform me? What tactics does it use, and who gains from them?',
+      page: 'Is this page trying to push my reaction rather than inform me? What tactics does it use, and who gains from them?',
+      post: 'Is this post trying to push my reaction rather than inform me? What tactics does it use, and who gains from them?',
+    },
+    detail: same(
+      'List each tactic as its own claim: quote the exact words, name the tactic in plain words, and say what the evidence supports instead. Tactics to look for: inflammatory or loaded wording, appeals to fear or outrage, us-versus-them framing, false urgency, dismissing a point by ridicule, a label or an attack on the person instead of answering it, downplaying scale ("only a few"), straw-manning the other side, whataboutism and changing the subject. Say who publishes it and who gains if readers accept it. Strong wording about something that is true and serious is not a tactic: if the content is fair, say so and list no tactics.',
+    ),
+  },
+  omitted: {
+    label: "What's left out",
+    hint: 'Lists the facts, figures and voices it leaves out that would change the picture',
+    question: {
+      text: 'What does this leave out that would change how a reader understands it?',
+      image: 'What does this image leave out (cropping, the moment before or after, the setting) that would change how a viewer understands it?',
+      page: 'What does this page leave out that would change how a reader understands it?',
+      post: 'What does this post leave out that would change how a reader understands it?',
+    },
+    detail: same(
+      'List each omission as its own claim, with the source that shows it: facts or figures that cut the other way, the fuller quote or the rest of the document, the time period or comparison that changes the meaning, and the people affected or involved who are not heard from. Say for each one whether leaving it out changes the conclusion or only the tone. Every piece of writing leaves things out: list only what matters to the conclusion, and say so if nothing important is missing.',
+    ),
+  },
+  who: {
+    label: "Who's behind it",
+    hint: 'Who wrote or posted it, who owns or funds them, and their record with fact-checkers',
+    question: {
+      text: 'Who is behind this: who wrote it, who owns or funds them, and what is their track record?',
+      image: 'Who is behind this image: who made it and first published it, who owns or funds them, and what is their track record?',
+      page: 'Who is behind this page: who wrote it, who owns or funds the site, and what is its track record?',
+      post: 'Who is behind this post: who is the account, who owns or funds them, and what is their track record?',
+    },
+    detail: same(
+      'Name the author and the publisher or account, who owns or funds them, and any stated political, commercial or government affiliation (state media, campaigns, advocacy groups, sponsors). For the track record, cite published fact-checks, corrections or ratings of that outlet or account by name, with dates. Report only what sources document: do not judge a person or account from this one piece, and say plainly when little is known about them.',
+    ),
+  },
 };
+
+/** The picker's groups, in display order. Every preset is in exactly one. */
+export const ASK_GROUPS: readonly { label: string; ids: readonly PresetAskId[] }[] = [
+  { label: 'Is it true and fair?', ids: ['factcheck', 'flaws', 'tactics', 'omitted'] },
+  { label: 'Where it comes from', ids: ['who', 'sources', 'timeline'] },
+  { label: 'Understand it', ids: ['explain', 'summarize'] },
+];
 
 const CUSTOM_DETAIL =
   'Answer that question first and directly, from what you can find. Then, as always, say how far the content can be trusted and where it comes from.';
@@ -179,7 +226,7 @@ export function savedAsks(saved: readonly string[] | undefined): Ask[] {
 }
 
 /** The preset ids, in display order. */
-export const PRESET_ASK_IDS = ASK_IDS.filter((id): id is PresetAskId => id !== 'custom');
+export const PRESET_ASK_IDS: readonly PresetAskId[] = ASK_GROUPS.flatMap((g) => g.ids);
 
 /**
  * Every question on offer: the presets, then the user's saved questions. A single string is read as
