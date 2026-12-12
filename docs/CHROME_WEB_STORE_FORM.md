@@ -1,6 +1,6 @@
-# Chrome Web Store developer dashboard: every field, ready to paste (1.4.1)
+# Chrome Web Store developer dashboard: every field, ready to paste (1.5.0)
 
-Dashboard: https://chrome.google.com/webstore/devconsole → your item → **Package** → *Upload new package* for an update (**New item** the first time). Files come from the [v1.4.1 release](https://github.com/AES256Afro/WhatsYourSource/releases/tag/v1.4.1) and the `store/` folder of this repo. Work through the tabs in the order below; the dashboard will not let you submit until every tab shows a tick.
+Dashboard: https://chrome.google.com/webstore/devconsole → your item → **Package** → *Upload new package* for an update (**New item** the first time). Files come from the [v1.5.0 release](https://github.com/AES256Afro/WhatsYourSource/releases/tag/v1.5.0) and the `store/` folder of this repo. Work through the tabs in the order below; the dashboard will not let you submit until every tab shows a tick.
 
 ---
 
@@ -8,9 +8,9 @@ Dashboard: https://chrome.google.com/webstore/devconsole → your item → **Pac
 
 | Field | Entry |
 |---|---|
-| Upload | `whatsyoursource-1.4.1-chrome.zip` (from the GitHub release, or `npm run zip`) |
+| Upload | `whatsyoursource-1.5.0-chrome.zip` (from the GitHub release, or `npm run zip`) |
 
-The dashboard reads the name, version (1.4.1), description and icon from the manifest inside the zip.
+The dashboard reads the name, version (1.5.0), description and icon from the manifest inside the zip.
 
 ---
 
@@ -38,14 +38,17 @@ HOW IT WORKS
 
 CHOOSE WHAT TO ASK
 • Fact-check: is it accurate, what context is it missing, where is the original source.
+• Find the flaws: what is wrong or badly argued, and what holds up.
+• Spin and tactics: inflammatory, dismissive or propaganda wording, each quoted and named, and who gains from it.
+• What's left out: the facts, figures and voices it leaves out that would change the picture.
+• Who's behind it: who wrote or posted it, who owns or funds them, and their record with fact-checkers.
+• Find more sources: other reporting, the original or primary source, and what confirms or contradicts it.
+• Timeline: the key events in date order, each with its source.
 • Explain it: what they are talking about, in plain terms, with the background needed to follow it.
 • Summarize: the main points, who is saying it and what they want the reader to take away.
-• Timeline: the key events in date order, each with its source.
-• Find the flaws: what is wrong, misleading or badly argued, and what holds up.
-• Find more sources: other reporting, the original or primary source, and what confirms or contradicts it.
 • Your own questions: save up to eight in Settings; each one is also on the right-click menu.
 • Ask the model directly: type a question in the side panel with nothing selected; the answer comes with sources.
-Pick one in the side panel for the checks you start there, or set a default for highlighting, the shortcut and the address bar; the right-click menu names the question on each item. On any result, "Ask instead" puts a different question to the same content.
+Pick one from the list in the side panel for the checks you start there, or set a default for highlighting, the shortcut and the address bar. The ▾ on the highlight chip opens that list before anything is sent, and the right-click menu names the question on each item. On any result, "Ask instead" puts a different question to the same content.
 
 CHECK MORE THAN TEXT
 • Images: right-click → Fact-check this image. Metadata (EXIF, Content Credentials, AI-generator hints) is read on your device first, then the image is checked for its earliest appearance. Reverse image search on Google Lens, TinEye, Bing and Yandex. Images you have checked before are recognised.
@@ -72,6 +75,7 @@ KEEP A LOG
 • Export your history as a spreadsheet (CSV): one row per check, with the title, topic, question, verdict, answer, timeline, sources and your note. It opens in Excel, Google Sheets and Numbers.
 • "Copy as spreadsheet row" on any result adds one check to a sheet you already keep.
 • Export a single check as a self-contained HTML file.
+• Export your whole history as a JSON file and import it back, in this browser or another; checks already there are skipped.
 • Save any result as an image (PNG) to share: what was checked, the question, the verdict, the claims with their ratings, the original source, the source sites and the date. It is drawn in your browser from the result; nothing is uploaded.
 The file is made in your browser and goes where you put it.
 
@@ -111,7 +115,7 @@ Open source (MIT): https://github.com/AES256Afro/WhatsYourSource
 ### Single purpose
 
 ```
-WhatsYourSource has one purpose: to check content the user explicitly selects (highlighted text, an image, a social post, a link or the current page) against sources: it sends the selection and the question the user chose (fact-check, explain, timeline, find the flaws, or their own) to the AI provider the user configured with the user's own key, and shows the answer, a verdict, the likely original source and the sources that were read; with no key, it opens the question instead in the web AI the user picked (Google AI Mode or AI Overview, claude.ai or Gemini) in a new tab. It does not read pages on its own, does not modify pages beyond its own selection chip, and collects no data for the developer.
+WhatsYourSource has one purpose: to check content the user explicitly selects (highlighted text, an image, a social post, a link or the current page) against sources: it sends the selection and the question the user chose (fact-check, find the flaws, spin and tactics, what's left out, who's behind it, explain, timeline, or their own) to the AI provider the user configured with the user's own key, and shows the answer, a verdict, the likely original source and the sources that were read; with no key, it opens the question instead in the web AI the user picked (Google AI Mode or AI Overview, claude.ai or Gemini) in a new tab. It does not read pages on its own, does not modify pages beyond its own selection chip, and collects no data for the developer.
 ```
 
 ### Permission justifications
@@ -121,7 +125,7 @@ Paste one per box; the dashboard lists exactly the permissions in the manifest.
 | Permission | Justification |
 |---|---|
 | **activeTab** | Reads the current selection and takes a visible-area screenshot of the tab the user acted on, only after the user's own gesture (context menu, keyboard shortcut, toolbar button). The screenshot is used when an image cannot be downloaded (the user has not allowed its site, or the host blocks the download) and for the local page copy saved to the user's history. |
-| **contextMenus** | Adds the right-click items "Fact-check", "Explain", "Summarize", "Timeline behind", "Find flaws and inaccuracies in", "Find more sources for" and the user's saved questions for the selection, the image, the post, the page or the linked page (plus your own question when you have written one), and "Open selection in …" naming the web page the user picked (Google AI Mode, claude.ai or Gemini). |
+| **contextMenus** | Adds the right-click items "Fact-check", "Find flaws and inaccuracies in", "Spin and tactics in", "What's left out of", "Who's behind", "Find more sources for", "Timeline behind", "Explain", "Summarize" and the user's saved questions for the selection, the image, the post, the page or the linked page (plus your own question when you have written one), and "Open selection in …" naming the web page the user picked (Google AI Mode, claude.ai or Gemini). |
 | **scripting** | Injects a one-off script into the tab a check was started from, at the moment of the check, to produce the sanitised copy of the page that is saved locally with the result, and to read the selection on pages that were open before the extension was installed. Never runs without a user-initiated check on that tab. If the user picks the Gemini app for no-key checks and grants gemini.google.com, it also registers a small script on gemini.google.com/app that types the user's question into Gemini's message box when the extension opened that tab for a check; it never sends the message. |
 | **sidePanel** | The results, settings and history live in the side panel. |
 | **storage** | storage.local: a small copy of the chip settings for the script on pages (the settings and the user's API keys themselves are in the extension's IndexedDB on this device, never synced). storage.session: the hand-off of a pending check between the background worker and the side panel, and the one-time question waiting for a Gemini tab (two minutes at most, spent on first use). |

@@ -2,7 +2,7 @@
 
 All notable changes to WhatsYourSource. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [1.5.0] - 2026-12-12
 
 ### Added
 - Three questions: **Spin and tactics** (inflammatory, dismissive or propaganda tactics, each quoted and named, and who gains from them), **What's left out** (the facts, figures and voices whose absence changes the conclusion) and **Who's behind it** (author, owner, funding, affiliations, and published fact-checks of that outlet or account). Each tells the model to say so when it finds nothing, rather than invent findings. They are on the panel, the popup, Settings and the right-click menu.
@@ -16,6 +16,7 @@ All notable changes to WhatsYourSource. The format follows [Keep a Changelog](ht
 - Find the flaws covers errors and weak reasoning; wording and framing tactics moved to Spin and tactics.
 - The JSON export is version 2: it adds the checks opened on the web. Import reads versions 1 and 2. The history database moves to version 4 to hold them.
 - The Copy button under a result says "Copied" only for its own Markdown copy, not after "Copy as spreadsheet row" or the image actions.
+- Builds and release zips are written to `dist/` instead of the hidden `.output/` (only matters when building from source).
 
 ## [1.4.1] - 2026-12-08
 

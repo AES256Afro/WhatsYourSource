@@ -648,3 +648,15 @@ Not covered: Firefox (not run); an import of a multi-gigabyte file (the reader i
 - Onboarding's "On the web (no key)" choice still said "Not saved to history." It now says "History keeps the question, not the answer.", as Settings and the popup do since the web checks went into History.
 - The e2e `beforeEach` plants old-format settings, deletes the settings record and lets the options page migrate them. The service worker's own first settings load can still be running at that moment: `migrate()` removes the old-format keys when it ends, and a first load that finds a record sweeps them. The options page then migrates defaults and the panel opens on setup. Seen twice in full runs on 2026-12-11 (the Save as image test, then the axe test). The fixture now reads the migrated key back through an extension page and plants again, up to three times, when it is missing; it prints a warning when it does.
 - Verified: 452 unit, build:all, Playwright 18 tests × 4 (72 passed, no retry needed), and the retry path forced once (warning printed, settings planted again, test passed).
+
+### 2026-12-12 · Release 1.5.0
+
+Everything on main since 1.4.1: Save as image and Copy as image (PR #18), web checks kept in History and History → Import (#19), three new questions with grouped question dropdowns and the chip's ▾, plus the onboarding copy and e2e seeding fix (#20), and the build output in `dist/` (#21). A minor version for the new features. The history database is now version 4, so History does not survive going back to 1.4.1.
+
+Store copy: the description in `CHROME_WEB_STORE_FORM.md` lists the nine questions in the picker's order, the chip's ▾, and JSON export and import; the single-purpose sentence, the `contextMenus` justification and `PERMISSIONS.md` name the current right-click items. Permissions are unchanged from 1.4.1.
+
+Verified on main plus this commit: compile, lint, format:check, 452 unit tests, build:all, zip and zip:firefox into `dist/` (the manifest says 1.5.0; the sources zip holds no zip), web-ext lint (0 errors, the same 9 warnings), 18 Playwright tests.
+
+Recorded, not done: S3-O12 (zod/mini), S5-C2 (job runner tests), M4; nothing in 1.5.0 tried by hand in Firefox, Gemini fill included; the store screenshots do not show image paste, the language setting, the question dropdown or Save as image.
+
+Released as 1.5.0 on 2026-12-12 (tag v1.5.0).

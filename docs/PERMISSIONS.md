@@ -4,7 +4,7 @@ Single purpose: check the origin and reliability of text, images and pages the u
 
 | Permission | Why it is needed | When it is used |
 |---|---|---|
-| `contextMenus` | Right-click items for the selection, image, post, page or link: Fact-check, Explain, Summarize, Timeline behind, Find flaws and inaccuracies in, Find more sources for, the user's saved questions, and "Open selection in" the chosen web AI | Menus are built at install and when settings change; clicks are user-initiated |
+| `contextMenus` | Right-click items for the selection, image, post, page or link: Fact-check, Find flaws and inaccuracies in, Spin and tactics in, What's left out of, Who's behind, Find more sources for, Timeline behind, Explain, Summarize, the user's saved questions, and "Open selection in" the chosen web AI | Menus are built at install and when settings change; clicks are user-initiated |
 | `storage` | A small copy of the chip settings for the script on pages (`storage.local`; settings and API keys themselves are in the extension's own IndexedDB on this device, never synced) the pending-job handoff between background and side panel, and the one-time question handed to a Gemini tab, kept two minutes at most and spent on first use (`storage.session`) | Always |
 | `unlimitedStorage` | History keeps page snapshots in IndexedDB; a few hundred checks with snapshots exceed the default quota | When saving a check |
 | `activeTab` | Read the selection and take a visible-area screenshot of the tab the user acted on (image fallback, snapshot) | Only after a user gesture on that tab (menu, shortcut, toolbar) |
