@@ -4,11 +4,11 @@ import AxeBuilder from '@axe-core/playwright';
 import { chromium, expect, test as base, type BrowserContext, type Page, type Worker } from '@playwright/test';
 
 /**
- * Loads .output/chrome-mv3 into Chromium and exercises the real wiring:
+ * Loads dist/chrome-mv3 into Chromium and exercises the real wiring:
  * content script on a page, background ↔ content messaging, the job handoff through
  * storage.session, and the side panel running a (mocked) Gemini check end to end.
  */
-const EXT_PATH = path.resolve('.output/chrome-mv3');
+const EXT_PATH = path.resolve('dist/chrome-mv3');
 
 // Code inside sw.evaluate() runs in the extension's service worker, where `chrome` exists.
 

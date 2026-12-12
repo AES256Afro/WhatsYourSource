@@ -16,7 +16,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "lint:firefox": "web-ext lint --source-dir .output/firefox-mv3",
+    "lint:firefox": "web-ext lint --source-dir dist/firefox-mv3",
     "icons": "node scripts/make-icons.mjs",
     "preview": "vite -c vite.preview.config.ts",
     "postinstall": "wxt prepare",

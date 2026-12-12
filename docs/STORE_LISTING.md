@@ -47,7 +47,7 @@ Data-use disclosures: the extension does not collect or transmit user data to th
 ## AMO specifics
 
 - License: MIT.
-- Source code: submit the repository tarball; build instructions in README (Node 22.12+, 24 or 26+, `npm ci`, `npm run build:firefox`, output in `.output/firefox-mv3`). The published zip is produced by `npm run zip:firefox`.
+- Source code: submit the repository tarball; build instructions in README (Node 22.12+, 24 or 26+, `npm ci`, `npm run build:firefox`, output in `dist/firefox-mv3`). The published zip is produced by `npm run zip:firefox`.
 - Data collection disclosure: `websiteContent` (required), declared in the manifest. No other category.
 - Privacy policy URL: https://github.com/AES256Afro/WhatsYourSource/blob/main/docs/PRIVACY.md
 - Support URL: https://github.com/AES256Afro/WhatsYourSource/issues

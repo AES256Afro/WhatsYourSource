@@ -50,9 +50,9 @@ Nothing leaves your browser until you start a check (or press Verify on a key in
 npm install
 npm run dev            # Chrome, with hot reload
 npm run dev:firefox    # Firefox
-npm run build:all      # .output/chrome-mv3 and .output/firefox-mv3
+npm run build:all      # dist/chrome-mv3 and dist/firefox-mv3
 npm test               # unit tests (vitest)
-npm run test:e2e       # loads .output/chrome-mv3 into Chromium/Edge with Playwright and runs a mocked check end to end
+npm run test:e2e       # loads dist/chrome-mv3 into Chromium/Edge with Playwright and runs a mocked check end to end
 npm run preview        # side panel + popup in a plain browser tab against a fake browser API
                        # (?scenario=fresh|home|popup|local|image), handy for UI work without reloading the extension
 npm run lint           # ESLint (type-aware) · npm run format: Prettier
@@ -67,13 +67,13 @@ npm run notices        # regenerates public/THIRD_PARTY_NOTICES.txt after a depe
 npm run build:all && npm run zip && npm run zip:firefox
 ```
 
-writes `.output/whatsyoursource-<version>-chrome.zip` (Chrome Web Store and Edge Add-ons), `-firefox.zip` (AMO) and `-sources.zip` (AMO source submission; build with Node 22.12+, 24 or 26+ (`"engines"` in `package.json`), `npm ci`, `npm run build:firefox`). `npm run lint:firefox` runs the AMO linter; the warnings it reports are explained in `docs/STORE_LISTING.md`. Screenshots and promo tiles come from `npm run screenshots` with `npm run preview` running. The version comes from `package.json`.
+writes `dist/whatsyoursource-<version>-chrome.zip` (Chrome Web Store and Edge Add-ons), `-firefox.zip` (AMO) and `-sources.zip` (AMO source submission; build with Node 22.12+, 24 or 26+ (`"engines"` in `package.json`), `npm ci`, `npm run build:firefox`). `npm run lint:firefox` runs the AMO linter; the warnings it reports are explained in `docs/STORE_LISTING.md`. Screenshots and promo tiles come from `npm run screenshots` with `npm run preview` running. The version comes from `package.json`.
 
 See [MILESTONES.md](MILESTONES.md) for the plan to release, [docs/SWEEPS.md](docs/SWEEPS.md) for the audit ledger and [docs/STORE_LISTING.md](docs/STORE_LISTING.md) for the store copy.
 
 On Firefox, the floating chip opens the panel in a small window (Firefox only lets the sidebar open from the context menu, the toolbar button or the shortcut); the other triggers open the real sidebar.
 
-Load the unpacked build from `.output/chrome-mv3` (chrome://extensions → Developer mode → Load unpacked) or run `npm run dev:firefox`, which launches Firefox with the extension temporarily installed.
+Load the unpacked build from `dist/chrome-mv3` (chrome://extensions → Developer mode → Load unpacked) or run `npm run dev:firefox`, which launches Firefox with the extension temporarily installed.
 
 ### Layout
 

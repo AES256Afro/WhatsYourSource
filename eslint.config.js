@@ -5,6 +5,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
+  // `.output` was the build folder before `dist`; checkouts made before the switch still have one.
   { ignores: ['.output/**', '.wxt/**', 'node_modules/**', 'dist/**', 'web-ext-artifacts/**', 'test-results/**', 'playwright-report/**'] },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
