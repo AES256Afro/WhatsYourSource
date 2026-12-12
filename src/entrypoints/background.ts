@@ -350,6 +350,17 @@ export default defineBackground(() => {
           );
         return true;
       }
+      case 'wys:choose': {
+        if (!fromChip(sender)) return false;
+        const tab = sender.tab;
+        void openPanel(tab)
+          .then((surface) => enqueueJob(msg.input, tab?.id, tab?.windowId, { incognito: tab?.incognito, surface, pick: true }))
+          .then(
+            () => sendResponse({ ok: true }),
+            (e: unknown) => sendResponse({ ok: false, error: String(e) }),
+          );
+        return true;
+      }
       case 'wys:open-webmode': {
         if (!fromChip(sender)) return false;
         void loadSettingsWithoutSecrets()

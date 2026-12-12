@@ -14,7 +14,7 @@ Chrome (≤132 characters), also used for Edge:
 
 AMO summary (≤250 characters):
 
-> Highlight text, right-click an image or a post, and choose what to ask: fact-check it, explain it, summarize it, build a timeline, find the flaws, find more sources, or one of your own saved questions. You can also ask the model a question directly from the side panel. Answers come with the sources that were read. Uses Google AI with your own free key, Google AI Mode, claude.ai or Gemini with no key, Claude/GPT, or a local model. Nothing is sent until you start a check.
+> Highlight text, right-click an image or a post, and choose what to ask: fact-check it, find the flaws, name the spin and tactics, see what it leaves out, see who is behind it, find more sources, build a timeline, explain it, summarize it, or one of your own saved questions. You can also ask the model a question directly from the side panel. Answers come with the sources that were read. Uses Google AI with your own free key, Google AI Mode, claude.ai or Gemini with no key, Claude/GPT, or a local model. Nothing is sent until you start a check.
 
 ## Detailed description
 
@@ -34,7 +34,7 @@ WhatsYourSource has one purpose: to check the origin and reliability of content 
 
 See `docs/PERMISSIONS.md` for the full table. Short forms:
 
-- `contextMenus`: adds "Fact-check / Explain / Summarize / Timeline behind / Find flaws and inaccuracies in / Find more sources for" items, the user's saved questions and "Open selection in" the chosen web AI for the selection, image, post, page or link to the right-click menu.
+- `contextMenus`: adds "Fact-check / Find flaws and inaccuracies in / Spin and tactics in / What's left out of / Who's behind / Find more sources for / Timeline behind / Explain / Summarize" items, the user's saved questions and "Open selection in" the chosen web AI for the selection, image, post, page or link to the right-click menu.
 - `storage` + `unlimitedStorage`: a small copy of the chip settings for the script on pages, the hand-off of a started check to the side panel, and a one-time question for a Gemini tab (settings and API keys are in the extension's IndexedDB on this device, never synced); the local history of checks with page snapshots can exceed the default quota.
 - `activeTab` + `scripting`: read the current selection (in the frame the user right-clicked, or on pages opened before the extension was installed) and, when a check starts from the menu or shortcut, inject the script that makes the saved copy of the page and take a visible-area screenshot of that tab; while the user allows gemini.google.com, register the script that types the question into Gemini.
 - `sidePanel`: the results UI.

@@ -28,6 +28,7 @@ export function HomeView({
   picked: pickedHere,
   onPick,
   recent,
+  focusQuestion = false,
 }: {
   settings: Settings;
   onCheck: (input: CheckInput) => void;
@@ -39,6 +40,8 @@ export function HomeView({
   picked: AskId | null;
   onPick: (id: AskId | null) => void;
   recent?: React.ReactNode;
+  /** Opened from the chip's "▾": land on the question dropdown, not the first button. */
+  focusQuestion?: boolean;
 }) {
   const { tab, selection } = useTargetSelection(true);
   const [pasted, setPasted] = useState('');
@@ -47,8 +50,10 @@ export function HomeView({
   const shortcut = useShortcutLabel();
   // Arriving here (New check, Finish setup, Escape) must not drop keyboard focus on <body>.
   const landing = useRef<HTMLElement>(null);
+  const pickerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    landing.current?.focus();
+    if (focusQuestion) pickerRef.current?.querySelector<HTMLElement>('select')?.focus();
+    else landing.current?.focus();
   }, [selection !== null]); // eslint-disable-line react-hooks/exhaustive-deps -- once the selection state is known
 
   // The question for checks started here. It starts as the default and can differ from it: picking
@@ -99,10 +104,9 @@ export function HomeView({
   const nameOf = (a: Ask) => (a.id === 'custom' ? `“${truncate(a.custom ?? '', 40)}”` : askIdLabel(a.id));
   /** Shown for a few seconds after "Always ask X", with the way back. */
   const [madeDefault, setMadeDefault] = useState<{ now: Ask; was: Settings['ask'] } | null>(null);
-  const pickerRef = useRef<HTMLDivElement>(null);
   const focusChecked = () =>
     // The line that held the action is gone; keep keyboard focus on the choice it applied to.
-    setTimeout(() => pickerRef.current?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')?.focus(), 0);
+    setTimeout(() => pickerRef.current?.querySelector<HTMLElement>('select')?.focus(), 0);
   const makeDefault = (next: Ask) => {
     const was = settings.ask;
     onAskChange(next.id === 'custom' ? { default: 'custom', custom: next.custom ?? '' } : { default: next.id });

@@ -6,7 +6,7 @@ import type { CheckInput } from '@/lib/messaging/protocol';
 import { CheckInputSchema } from '@/lib/messaging/protocol';
 import { resolveTimeline } from '@/lib/pipeline/merge';
 import { buildRequest, searchHintFor } from '@/lib/pipeline/prompts';
-import { ASK_PRESETS, askLabel, normalizeAsk, questionFor } from '@/lib/pipeline/question';
+import { ASK_GROUPS, ASK_IDS, ASK_PRESETS, askLabel, detailFor, normalizeAsk, questionFor } from '@/lib/pipeline/question';
 import { parseModelResult, type CheckResult, type Source } from '@/lib/pipeline/schema';
 import { DEFAULT_SETTINGS, defaultAsk, mergeSettings } from '@/lib/storage/settings';
 
@@ -214,11 +214,14 @@ describe('the right-click menu offers every question', () => {
     for (const target of MENU_TARGETS) for (const askId of MENU_PRESETS[target]) expect(parseMenuId(`wys-${target}:${askId}`)).toEqual({ target, askId });
     expect(items.filter((i) => i.contexts[0] === 'selection').map((i) => i.title)).toEqual([
       'Fact-check selection',
+      'Find flaws and inaccuracies in selection',
+      'Spin and tactics in the selection',
+      "What's left out of the selection",
+      "Who's behind the selection",
+      'Find more sources for the selection',
+      'Timeline behind selection',
       'Explain selection',
       'Summarize the selection',
-      'Timeline behind selection',
-      'Find flaws and inaccuracies in selection',
-      'Find more sources for the selection',
       'Open selection in Google AI Mode',
     ]);
     expect(items.some((i) => i.id.includes(':custom'))).toBe(false);
@@ -270,5 +273,26 @@ describe('summarize and find more sources', () => {
       expect(CheckInputSchema.parse({ ...text, ask: { id } }).ask).toEqual({ id });
       expect(userText({ ...text, ask: { id } })).toContain(ASK_PRESETS[id].question.text);
     }
+  });
+});
+
+describe('the questions about framing, omission and authorship', () => {
+  const kinds = ['text', 'image', 'page', 'post'] as const;
+  it('asks each one in words for every kind of content, and tells the model not to invent findings', () => {
+    for (const id of ['tactics', 'omitted', 'who'] as const) {
+      for (const kind of kinds) {
+        expect(questionFor({ id }, kind).length).toBeGreaterThan(20);
+        expect(detailFor({ id }, kind).length).toBeGreaterThan(50);
+      }
+    }
+    expect(detailFor({ id: 'tactics' }, 'post')).toMatch(/if the content is fair, say so/);
+    expect(detailFor({ id: 'omitted' }, 'post')).toMatch(/say so if nothing important is missing/);
+    expect(detailFor({ id: 'who' }, 'post')).toMatch(/do not judge a person or account from this one piece/);
+  });
+
+  it('puts every preset in exactly one group of the picker', () => {
+    const grouped = ASK_GROUPS.flatMap((g) => g.ids);
+    expect(new Set(grouped).size).toBe(grouped.length);
+    expect([...grouped].sort()).toEqual(ASK_IDS.filter((id) => id !== 'custom').sort());
   });
 });

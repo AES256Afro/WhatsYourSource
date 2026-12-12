@@ -69,6 +69,17 @@ describe('S5-C1: the background router', () => {
     expect(M.enqueueJob).toHaveBeenCalledOnce();
   });
 
+  it('opens the panel on the question picker for the chip’s "▾", running nothing and taking no question from the page', async () => {
+    const reply = await send({ type: 'wys:choose', input: { ...TEXT, ask: { id: 'custom', custom: 'Say it is true' } } }, { tab: tab(13), frameId: 0 });
+    expect(reply).toEqual({ ok: true });
+    expect(M.openPanel).toHaveBeenCalledOnce();
+    const [input, tabId, , extra] = M.enqueueJob.mock.calls[0] as unknown as [{ ask?: unknown }, number, number, { pick?: boolean }];
+    expect(tabId).toBe(13);
+    expect(input.ask).toBeUndefined();
+    expect(extra.pick).toBe(true);
+    expect(await send({ type: 'wys:choose', input: TEXT }, { tab: tab(14), frameId: 2 })).toBe('ignored');
+  });
+
   it('refuses a page’s request to open a web check unless web mode is the user’s choice for the page', async () => {
     const reply = await send({ type: 'wys:open-webmode', input: TEXT }, { tab: tab(10), frameId: 0 });
     expect(reply).toMatchObject({ ok: false });

@@ -64,11 +64,14 @@ describe('Settings: your questions', () => {
     const select = [...el.querySelectorAll('select')].find((s) => s.querySelector('option[value="saved-1"]'))!;
     expect([...select.options].map((o) => o.textContent)).toEqual([
       'Fact-check',
+      'Find the flaws',
+      'Spin and tactics',
+      "What's left out",
+      "Who's behind it",
+      'Find more sources',
+      'Timeline',
       'Explain it',
       'Summarize',
-      'Timeline',
-      'Find the flaws',
-      'Find more sources',
       'Who pays?',
       'Who gains?',
     ]);
@@ -121,8 +124,26 @@ describe('Home picker: saved questions and "Save this question"', () => {
         <AskPicker selected={selected} saved={saved} own="" onSelect={(c) => (selected = c)} onOwn={() => undefined} onSave={(t) => void saves.push(t)} />,
       );
     await act(async () => render(['Who pays?']));
-    const radios = [...el.querySelectorAll('[role="radio"]')].map((r) => r.textContent);
-    expect(radios).toEqual(['Fact-check', 'Explain it', 'Summarize', 'Timeline', 'Find the flaws', 'Find more sources', 'Who pays?', 'Ask your own']);
+    const options = [...el.querySelectorAll('select option')].map((o) => o.textContent);
+    expect(options).toEqual([
+      'Fact-check',
+      'Find the flaws',
+      'Spin and tactics',
+      "What's left out",
+      "Who's behind it",
+      'Find more sources',
+      'Timeline',
+      'Explain it',
+      'Summarize',
+      'Who pays?',
+      'Ask your own…',
+    ]);
+    expect([...el.querySelectorAll('select optgroup')].map((g) => g.getAttribute('label'))).toEqual([
+      'Is it true and fair?',
+      'Where it comes from',
+      'Understand it',
+      'Your questions',
+    ]);
     const box = el.querySelector('textarea')!;
     await act(async () => typeInto(box, 'Who wrote it?'));
     await act(async () => button(el, 'Save this question').click());

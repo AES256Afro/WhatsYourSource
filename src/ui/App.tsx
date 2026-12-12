@@ -42,6 +42,10 @@ export function App() {
   const [focusProvider, setFocusProvider] = useState<ProviderId | undefined>(undefined);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [historyTick, setHistoryTick] = useState(0);
+  const [pickSeq, setPickSeq] = useState(0);
+  /** Set by a "▾" that arrives during a check: 'running' until that check's input is known. */
+  const choosing = useRef<'running' | CheckInput | null>(null);
+  const busyRef = useRef(false);
   // The question picked on the home screen, kept while the panel stays open (the home view itself comes and goes).
   // It is remembered with the default it was picked under: a default changed since (in Settings or
   // the popup) is the newer choice, and the pick no longer applies.
@@ -72,7 +76,19 @@ export function App() {
   const { phase, start, cancel, clearSetup, busy } = useCheckRun({
     settings: () => settingsRef.current,
     // Each transition of the run moves the panel to the matching view (the user may navigate away in between).
-    onPhase: (p) => setView(p.phase === 'setup' ? 'settings' : p.phase === 'idle' ? 'home' : p.phase),
+    onPhase: (p) => {
+      // After a "▾", the check that was already running finishes into Recent instead of pulling the
+      // user off the question they are choosing. Any other check (a new input) ends that.
+      const c = choosing.current;
+      if (c && p.phase === 'checking') {
+        if (c === 'running') choosing.current = p.run.input;
+        else if (c !== p.run.input) choosing.current = null;
+      } else if (c && (p.phase === 'result' || p.phase === 'error')) {
+        choosing.current = null;
+        return;
+      }
+      setView(p.phase === 'setup' ? 'settings' : p.phase === 'idle' ? 'home' : p.phase);
+    },
     openWebMode: (input, record) => void openWebMode(input, record),
     onOnboarded: () => void update((cur) => ({ ...cur, onboarded: true })),
     onSaved: () => setHistoryTick((t) => t + 1),
@@ -85,6 +101,13 @@ export function App() {
     const handle = (job: Job) => {
       if (seenJobs.current.has(job.id)) return;
       seenJobs.current.add(job.id);
+      // The chip's "▾": a fresh Home reads the selection again and lands on the question dropdown.
+      if (job.pick) {
+        choosing.current = busyRef.current ? 'running' : null;
+        setPickSeq((n) => n + 1);
+        setView('home');
+        return;
+      }
       void start(job.input, { tabId: job.tabId, incognito: job.incognito });
     };
     const off = onJob(handle);
@@ -103,6 +126,9 @@ export function App() {
     setFocusProvider(provider);
     setView('settings');
   };
+  useEffect(() => {
+    busyRef.current = busy;
+  }, [busy]);
   const running = busy && view !== 'checking';
   /** Where "back" goes from a secondary view: the running check, else home. */
   const primary: View = running ? 'checking' : 'home';
@@ -286,6 +312,8 @@ export function App() {
       default:
         return (
           <HomeView
+            key={pickSeq}
+            focusQuestion={pickSeq > 0}
             settings={settings}
             onCheck={(i) => void start(i)}
             onWebMode={(input) => void openWebMode(input, notPrivate())}

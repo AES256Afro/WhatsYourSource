@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { truncate } from '@/lib/util/url';
 import {
   ASK_PRESETS,
   cleanCustomQuestion,
   CUSTOM_ASK_BUTTON,
   MAX_CUSTOM_QUESTION,
   MAX_SAVED_QUESTIONS,
-  PRESET_ASK_IDS,
+  ASK_GROUPS,
   askIdLabel,
   questionFor,
   type AskKind,
@@ -32,8 +33,8 @@ function choiceOf(key: string, saved: readonly string[]): AskChoice {
 }
 
 /**
- * Picks the question a check asks: a preset, one of the user's saved questions, or new words typed
- * under "Ask your own". The owner decides what a choice means (the next check on the home screen).
+ * Picks the question a check asks from a dropdown: a preset, one of the user's saved questions, or new
+ * words typed under "Ask your own". The owner decides what a choice means (the next check on the home screen).
  */
 export function AskPicker({
   selected,
@@ -76,7 +77,6 @@ export function AskPicker({
     return () => clearTimeout(t);
   }, [draft]); // eslint-disable-line react-hooks/exhaustive-deps -- only the draft restarts the timer
 
-  const keys = [...PRESET_ASK_IDS, ...saved.map((_, i) => `saved-${i}`), 'own'];
   const current = keyOf(selected, saved);
 
   const box = useRef<HTMLTextAreaElement>(null);
@@ -91,17 +91,6 @@ export function AskPicker({
   const select = (key: string) => {
     focusWanted.current = key === 'own';
     if (key !== current) onSelect(choiceOf(key, saved));
-    else if (key === 'own') box.current?.focus();
-  };
-  // Arrow keys move between the options, as in any radio group.
-  const onKey = (e: React.KeyboardEvent) => {
-    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
-    if (!step || (e.target as HTMLElement).getAttribute('role') !== 'radio') return;
-    focusWanted.current = false; // arrowing through the options never jumps into the text box
-    e.preventDefault();
-    const next = keys[(keys.indexOf(current) + step + keys.length) % keys.length]!;
-    if (next !== current) onSelect(choiceOf(next, saved));
-    document.getElementById(`${id}-${next}`)?.focus();
   };
 
   const typed = cleanCustomQuestion(draft);
@@ -110,28 +99,26 @@ export function AskPicker({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <div role="radiogroup" aria-label="Question to ask" className="flex flex-wrap gap-1.5" onKeyDown={onKey}>
-        {keys.map((k) => {
-          const on = k === current;
-          const isSaved = k.startsWith('saved-');
-          const text = isSaved ? (saved[Number(k.slice(6))] ?? '') : k === 'own' ? CUSTOM_ASK_BUTTON : askIdLabel(k as PresetAskId);
-          return (
-            <button
-              key={k}
-              id={`${id}-${k}`}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              tabIndex={on ? 0 : -1}
-              title={isSaved ? text : undefined}
-              className={`wys-btn h-8 min-w-0 px-2.5 text-[12px] ${isSaved ? 'max-w-full' : ''} ${on ? 'border-accent bg-accent-wash font-semibold text-accent' : ''}`}
-              onClick={() => select(k)}
-            >
-              {isSaved ? <span className="block max-w-[220px] truncate">{text}</span> : text}
-            </button>
-          );
-        })}
-      </div>
+      {/* A dropdown, not a row of buttons: nine presets and up to eight saved questions do not fit a narrow panel. */}
+      <select id={`${id}-pick`} aria-label="Question to ask" className="wys-input h-8 text-[13px]" value={current} onChange={(e) => select(e.target.value)}>
+        {ASK_GROUPS.map((g) => (
+          <optgroup key={g.label} label={g.label}>
+            {g.ids.map((k) => (
+              <option key={k} value={k}>
+                {askIdLabel(k)}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+        <optgroup label="Your questions">
+          {saved.map((q, i) => (
+            <option key={`saved-${i}`} value={`saved-${i}`}>
+              {truncate(q, 60)}
+            </option>
+          ))}
+          <option value="own">{CUSTOM_ASK_BUTTON}…</option>
+        </optgroup>
+      </select>
       {current === 'own' ? (
         <>
           <label htmlFor={`${id}-custom`} className="wys-sr-only">

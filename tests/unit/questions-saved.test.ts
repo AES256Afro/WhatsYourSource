@@ -67,7 +67,7 @@ describe('saved questions in settings', () => {
     ]);
     const all = availableAsks(['A?', 'B?']);
     expect(all.filter((a) => a.id === 'custom')).toHaveLength(2);
-    expect(all.slice(0, 6).map((a) => a.id)).toEqual(['factcheck', 'explain', 'summarize', 'timeline', 'flaws', 'sources']);
+    expect(all.slice(0, 9).map((a) => a.id)).toEqual(['factcheck', 'flaws', 'tactics', 'omitted', 'who', 'sources', 'timeline', 'explain', 'summarize']);
     expect(availableAsks('Only one?').at(-1)).toEqual({ id: 'custom', custom: 'Only one?' });
   });
 

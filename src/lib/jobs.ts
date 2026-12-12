@@ -14,7 +14,7 @@ export async function enqueueJob(
   input: CheckInput,
   tabId?: number,
   windowId?: number,
-  extra: { incognito?: boolean; surface?: Job['surface'] } = {},
+  extra: { incognito?: boolean; surface?: Job['surface']; pick?: boolean } = {},
 ): Promise<Job> {
   const job: Job = { id: crypto.randomUUID(), createdAt: Date.now(), tabId, windowId, ...extra, input: clampInput(input) };
   await browser.storage.session.set({ [KEY]: job });
