@@ -1,7 +1,5 @@
-import type { Claim } from '@/lib/pipeline/schema';
+import { CLAIM_STATUS_LABEL as STATUS_LABEL, type Claim } from '@/lib/pipeline/schema';
 import { Cite, Count, Label, Pill, toneForClaim } from './common';
-
-const STATUS_LABEL = { supported: 'Supported', disputed: 'Disputed', misleading: 'Misleading', unverified: 'Unverified' } as const;
 
 export function ClaimList({ claims }: { claims: Claim[] }) {
   if (claims.length === 0) return null;

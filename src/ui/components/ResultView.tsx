@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CheckResult, TimelineEvent } from '@/lib/pipeline/schema';
 import { localStamp, resultToTsvRow, TABLE_HEADINGS_TSV } from '@/lib/history/row';
+import { downloadBlob } from '@/lib/history/export';
+import { canCopyImage, copyPng, resultCardFilename, resultCardPng } from '../resultCard';
 import type { ProviderId, Settings } from '@/lib/storage/settings';
 import { webModeName, type WebModeVariant } from '@/lib/webMode';
 import { ClaimList } from './ClaimList';
@@ -88,23 +90,46 @@ export function ResultView({
   const seenBefore = useSeenBefore(result);
   const thread = useFollowUps(result, settings, saved);
   const direct = isDirectQuestion(result.input);
-  // Copy outcome goes into the footer's live region, so it is announced and survives a failed clipboard write.
-  const [copyNote, setCopyNote] = useState<{ ok: boolean; text: string } | null>(null);
-  const copyText = async (text: string, done: string, failed: string, ms = 3500) => {
+  // Copy and save outcomes go into the footer's live region, so they are announced and survive a failed write.
+  // `markdown` marks the action bar's Copy, the only one whose button shows the outcome.
+  const [copyNote, setCopyNote] = useState<{ ok: boolean; text: string; markdown?: boolean } | null>(null);
+  const report = async (run: () => Promise<unknown>, done: string, failed: (e: unknown) => string, ms = 3500, markdown = false) => {
     try {
-      await navigator.clipboard.writeText(text);
-      setCopyNote({ ok: true, text: done });
-    } catch {
-      setCopyNote({ ok: false, text: failed });
+      await run();
+      setCopyNote({ ok: true, text: done, markdown });
+    } catch (e) {
+      setCopyNote({ ok: false, text: failed(e) });
     }
     setTimeout(() => setCopyNote(null), ms);
   };
+  const copyText = (text: string, done: string, failed: string, ms?: number, markdown?: boolean) =>
+    report(
+      () => navigator.clipboard.writeText(text),
+      done,
+      () => failed,
+      ms,
+      markdown,
+    );
   // Plain text only, and no NUL characters (some applications stop reading a paste at the first one).
-  const copy = () => copyText(toMarkdown(result, thread.items).replaceAll('\0', ''), 'Copied as Markdown', 'Couldn’t copy. Select the text instead', 2500);
+  const copy = () =>
+    copyText(toMarkdown(result, thread.items).replaceAll('\0', ''), 'Copied as Markdown', 'Couldn’t copy. Select the text instead', 2500, true);
   // One tab-separated row, in the columns of the History export: paste it under the last row of a
   // sheet in Excel, Google Sheets or Numbers to add this check to a log you already keep.
   const copyRow = () => copyText(resultToTsvRow(result, note ?? ''), 'Row copied. Paste it under the last row of your sheet', 'Couldn’t copy the row');
   const copyHeadings = () => copyText(TABLE_HEADINGS_TSV, 'Headings copied. Paste them into row 1 of a new sheet', 'Couldn’t copy the headings');
+  // A picture of the result, drawn here from its fields (see lib/history/card.ts).
+  const saveImage = () =>
+    report(
+      async () => downloadBlob(await resultCardPng(result), resultCardFilename(result)),
+      'Image saved as a PNG download',
+      (e) => `Couldn’t make the image${e instanceof Error && e.message ? `: ${e.message}` : ''}`,
+    );
+  const copyImage = () =>
+    report(
+      async () => copyPng(await resultCardPng(result)),
+      'Image copied. Paste it where you want to share it',
+      () => 'Couldn’t copy the image. Use Save as image instead',
+    );
   const usd = formatUsd(result.usage?.estUsd);
   const verdictRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -324,6 +349,8 @@ export function ResultView({
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] text-ink-2">
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             {compare}
+            <TextAction onClick={() => void saveImage()}>Save as image</TextAction>
+            {canCopyImage() && <TextAction onClick={() => void copyImage()}>Copy as image</TextAction>}
             <TextAction onClick={() => void copyRow()}>Copy as spreadsheet row</TextAction>
             <TextAction onClick={() => void copyHeadings()}>Copy column headings</TextAction>
           </span>
@@ -355,7 +382,8 @@ export function ResultView({
         <div className={`flex shrink-0 gap-2 bg-paper px-3.5 py-2.5 ${settings ? '' : 'border-t border-line'}`}>
           {/* The outcome shows on the button itself: the status line is far down the scrolled result. */}
           <button className="wys-btn wys-btn-narrow" onClick={() => void copy()} aria-label="Copy as Markdown" title="Copy as Markdown">
-            {copyNote?.ok ? <Check size={15} /> : <Copy size={15} />} <span className="wys-btn-label">{copyNote?.ok ? 'Copied' : 'Copy'}</span>
+            {copyNote?.ok && copyNote.markdown ? <Check size={15} /> : <Copy size={15} />}{' '}
+            <span className="wys-btn-label">{copyNote?.ok && copyNote.markdown ? 'Copied' : 'Copy'}</span>
           </button>
           <button className="wys-btn wys-btn-narrow" onClick={onRecheck} aria-label="Re-check" title="Re-check">
             <Refresh size={15} /> <span className="wys-btn-label">Re-check</span>

@@ -72,6 +72,7 @@ KEEP A LOG
 • Export your history as a spreadsheet (CSV): one row per check, with the title, topic, question, verdict, answer, timeline, sources and your note. It opens in Excel, Google Sheets and Numbers.
 • "Copy as spreadsheet row" on any result adds one check to a sheet you already keep.
 • Export a single check as a self-contained HTML file.
+• Save any result as an image (PNG) to share: what was checked, the question, the verdict, the claims with their ratings, the original source, the source sites and the date. It is drawn in your browser from the result; nothing is uploaded.
 The file is made in your browser and goes where you put it.
 
 PRIVACY

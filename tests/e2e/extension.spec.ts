@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { chromium, expect, test as base, type BrowserContext, type Page, type Worker } from '@playwright/test';
@@ -505,4 +506,44 @@ test('an image chosen on Home is checked without a page', async ({ context, exte
   await panel.locator('input[type="file"]').setInputFiles({ name: 'private-name.png', mimeType: 'image/png', buffer: png });
   await expect(panel.getByText('Misattributed', { exact: true })).toBeVisible({ timeout: 20_000 });
   await expect(panel.getByText(/inline image/)).toBeVisible();
+});
+
+test('Save as image downloads a PNG of the result, and Copy as image writes one', async ({ context, sw, extensionId }) => {
+  const page = await context.newPage();
+  await page.goto('http://example.test/article');
+  const tabId = await sw.evaluate(async () => (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0]!.id!);
+  await sw.evaluate(
+    async ({ tabId }) => {
+      await chrome.storage.session.set({
+        pendingJob: {
+          id: 'e2e-card',
+          createdAt: Date.now(),
+          tabId,
+          input: { kind: 'text', text: 'the definition of insanity', pageUrl: 'http://example.test/article', pageTitle: 'Why we keep repeating ourselves' },
+        },
+      });
+    },
+    { tabId },
+  );
+  const panel = await context.newPage();
+  await panel.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  await expect(panel.getByText('Misattributed', { exact: true })).toBeVisible({ timeout: 20_000 });
+
+  // The card is drawn from the result in the panel: nothing is fetched or sent while it is made.
+  const requests: string[] = [];
+  context.on('request', (r) => requests.push(r.url()));
+  const [download] = await Promise.all([panel.waitForEvent('download'), panel.getByRole('button', { name: 'Save as image' }).click()]);
+  expect(download.suggestedFilename()).toMatch(/^Misattributed-.*\.png$/);
+  const file = await readFile(await download.path());
+  // PNG signature, then the IHDR chunk: width and height, big-endian.
+  expect([...file.subarray(0, 8)]).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  expect(file.readUInt32BE(16)).toBe(1200);
+  expect(file.readUInt32BE(20)).toBeGreaterThan(600);
+  await expect(panel.getByText('Image saved as a PNG download')).toBeVisible();
+
+  // Playwright cannot grant clipboard access to an extension origin, so the clipboard is not read back:
+  // the panel reports a write the browser refused, and this checks that none was refused.
+  await panel.getByRole('button', { name: 'Copy as image' }).click();
+  await expect(panel.getByText(/^Image copied/)).toBeVisible();
+  expect(requests.filter((u) => !u.startsWith('blob:'))).toEqual([]);
 });

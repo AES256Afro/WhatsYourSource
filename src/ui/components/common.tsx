@@ -1,21 +1,8 @@
 import type { ReactNode } from 'react';
-import { type ClaimStatus, type Tone } from '@/lib/pipeline/schema';
+import { type Tone } from '@/lib/pipeline/schema';
 import { Sparkle } from './Icons';
 
-export { toneForVerdict, type Tone } from '@/lib/pipeline/schema';
-
-export function toneForClaim(status: ClaimStatus): Tone {
-  switch (status) {
-    case 'supported':
-      return 'ok';
-    case 'disputed':
-      return 'bad';
-    case 'misleading':
-      return 'warn';
-    default:
-      return 'muted';
-  }
-}
+export { toneForClaim, toneForVerdict, type Tone } from '@/lib/pipeline/schema';
 
 const TONE_PILL: Record<Tone, string> = {
   ok: 'bg-ok-soft text-ok',
