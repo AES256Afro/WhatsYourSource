@@ -728,3 +728,13 @@ Verified: compile, lint, format:check, 542 unit tests, build, 20 Playwright test
 
 Not done: no release; 1.6.0 on GitHub still has the squashed preview until the owner asks for 1.6.1.
 
+### 2026-12-14 · Release 1.6.1
+
+One fix since 1.6.0: the preview on the Image to share screen was squashed whenever the screen was taller than the panel (PR #27, the entry above). A patch version; the owner asked for it. The same pull request rearranged the store screenshots, which are not part of the extension. Permissions, the history database and the settings are unchanged.
+
+Version strings and release links in the store documents say 1.6.1. The store description is unchanged from 1.6.0.
+
+Verified on main plus this commit: compile, lint, format:check, 542 unit tests, build:all (both manifests say 1.6.1), web-ext lint (0 errors, the same 9 warnings), 20 Playwright tests.
+
+Recorded, not done: the list under Release 1.6.0 stands, except that the store screenshots now show the image screen and an account result.
+

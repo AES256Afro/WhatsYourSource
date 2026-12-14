@@ -2,7 +2,7 @@
 
 All notable changes to WhatsYourSource. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [1.6.1] - 2026-12-14
 
 ### Fixed
 - Image to share: the preview on the screen was squashed whenever the screen was taller than the panel, which is nearly always for the square layouts. It now keeps the picture's shape and the screen scrolls. The saved and copied images were never affected.
