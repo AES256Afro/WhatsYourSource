@@ -17,6 +17,7 @@ Setup: `npm run build:firefox`, then about:debugging → This Firefox → Load T
 6. Right-click the selection: every item is there (Fact-check, Explain, Summarize, Timeline behind, Find flaws, Find more sources, saved questions, Open selection in …). Run two of them.
 7. Right-click an image on another site than the page: "Fact-check this image". Firefox asks for that site; refuse once (a screenshot is used, with an "Allow … and check again" button), then allow.
 8. Right-click inside a post on a social site: "Fact-check this post" reads the post, not the whole page.
+   On a reply's own page (x.com/name/status/ID), "This page" in the panel checks that reply, not the first post of the thread.
 9. `Alt+Shift+S` with text selected starts a check. Type `wys einstein insanity quote` in the address bar and press Enter.
 
 ## Web handoffs

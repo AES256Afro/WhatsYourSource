@@ -738,3 +738,13 @@ Verified on main plus this commit: compile, lint, format:check, 542 unit tests, 
 
 Recorded, not done: the list under Release 1.6.0 stands, except that the store screenshots now show the image screen and an account result.
 
+### 2026-12-14 · Check the reply in the address; release 1.6.2
+
+The owner reported that on person B's reply to person A, opened at B's own address, a check focused on A's post. Cause: "This page" (panel, popup, shortcut, page menu) sent only `{ url, title }`; the model cannot read X, so it searched for the thread and checked its first post. Nothing named the post the address points at.
+
+Fix (PR #29): `postKeyOf` names the post a single-post address points at (X/Twitter `/status/ID`, Bluesky `/profile/h/post/ID`, Threads `/@h/post/ID`, Mastodon-style `/@h/123`). `extractFocusedPost` reads the post on the page whose permalink has that key, and the posts above it as `thread` (the first and the two nearest, 1,000 characters each). `focusPostOfPage` (`src/lib/post/focus.ts`) turns a page check into that post check, read from the tab with a 1.5 s budget; it keeps the page check when the tab shows another address, does not answer, or returns a different post, and never touches account questions. Called in `useCheckRun.start`, `openWebFromPage` (new checks only, not "Compare in"), and the background page menu, the post menu's fallback and the shortcut. The prompt puts `thread` in `earlier-post` untrusted blocks after the post and says whose post the question is about; the chat handoff keeps the answered post inside the quote fence. Right-click "this post" gets the same context; a reply below the page's post gets the posts up to and including it. Bluesky's thread items (`postThreadItem-by-`) were added to the list of post containers.
+
+Verified: compile, eslint on src/tests/preview/scripts, format:check, 553 unit tests (11 new in `reply-focus.test.ts`), build:all, 20 Playwright tests. Release 1.6.2: version strings in the store documents; one sentence added to the store description's "Posts" line. Permissions, the history database and the settings are unchanged.
+
+Recorded, not done: not tried on live X (the fix needs the page's own post to link to `/status/ID` through its time; if X stops doing that, checks fall back to page checks). Bluesky thread pages may not link a post to itself, with the same fallback. `npm run lint` (`eslint .`) also scans `.claude/worktrees/` in this checkout and fails there.
+

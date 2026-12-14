@@ -2,6 +2,13 @@
 
 All notable changes to WhatsYourSource. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.6.2] - 2026-12-14
+
+### Fixed
+- On a reply's own page (for example x.com/B/status/2, where B answered A), checking "This page" from the panel, the popup, the shortcut or the page's right-click menu checked A's post, the first of the thread. Only the page's address and title were sent, so the model found the thread and started at its top. The check is now about the post the address names: the extension reads that post from the page and sends it as a post. The posts it answers (the first of the thread and up to two nearest, at most 1,000 characters each) go with it, marked as context only, and the model is told to check the reply's claims, and theirs only where the reply repeats or relies on them. On claude.ai and Gemini the answered post goes inside the quoted text, with "check the reply, not the post it answers". Works on X, Bluesky, Threads and Mastodon-style `/@name/123` addresses. When the page does not show a post with that address, the check is of the page as before.
+- Right-click → Fact-check this post on such a page sends the same context. A reply further down gets the conversation above the page's post and the page's post itself, not the other replies listed in between.
+- Questions about an account are unchanged.
+
 ## [1.6.1] - 2026-12-14
 
 ### Fixed
