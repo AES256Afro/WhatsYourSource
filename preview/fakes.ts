@@ -1,6 +1,7 @@
 /**
  * Dev-only harness: runs the side panel / popup outside the browser extension runtime.
- * `?scenario=` picks the seeded state: fresh (onboarding), home, nosel, result, history, popup, local, image.
+ * `?scenario=` picks the seeded state: fresh (onboarding), home, nosel, result, history, popup, local, image, account
+ * (the tab is a made-up account's page, with canned posts to read).
  * Never shipped — only used by `npm run preview`.
  */
 import { fakeBrowser } from 'wxt/testing/fake-browser';
@@ -50,6 +51,117 @@ const IMAGE_ANSWER = `Older than claimed: this photo is real, but it is not from
 }
 \`\`\``;
 
+/** The account scenario: a made-up account and made-up posts, as the content script would read them from the site. */
+const ACCOUNT_URL = 'https://x.com/ridgeline_report';
+const status = (id: number) => `${ACCOUNT_URL}/status/19992844${id}`;
+const ACCOUNT_POSTS = [
+  {
+    text: '“The definition of insanity is doing the same thing over and over again and expecting different results.” Einstein. Remember that before Measure R.',
+    postedAt: '2026-12-12T17:41:00.000Z',
+    permalink: status(12),
+    author: 'Ridgeline Report @ridgeline_report',
+    stats: '212 replies, 96 reposts, 1,480 likes, 84,000 views',
+  },
+  {
+    text: 'Measure R would cap rent increases at 3% a year for buildings more than 15 years old. The city’s own housing report says 41% of renters here pay over a third of their income in rent.',
+    postedAt: '2026-12-10T15:02:00.000Z',
+    permalink: status(10),
+    author: 'Ridgeline Report @ridgeline_report',
+    stats: '58 replies, 140 reposts, 902 likes, 41,000 views',
+  },
+  {
+    text: 'Agreed.',
+    postedAt: '2026-12-08T09:30:00.000Z',
+    permalink: status(8),
+    author: 'Ridgeline Report @ridgeline_report',
+    context: 'Replying to @oakdale_renters',
+  },
+  {
+    text: 'Our rents went up 11% this year. Measure R is the only thing on the ballot that does anything about it.',
+    postedAt: '2026-12-07T20:15:00.000Z',
+    permalink: 'https://x.com/oakdale_renters/status/1999284407',
+    author: 'Oakdale Renters @oakdale_renters',
+    context: 'Ridgeline Report reposted',
+  },
+  {
+    text: 'Rent control has failed everywhere it has been tried. Ask St. Paul: permits for new housing fell by more than 80% in the three months after its 2021 ordinance passed.',
+    postedAt: '2026-11-30T18:20:00.000Z',
+    permalink: status(30),
+    author: 'Ridgeline Report @ridgeline_report',
+    stats: '301 replies, 410 reposts, 2,100 likes, 120,000 views',
+  },
+  { text: 'Big day tomorrow.', postedAt: '2026-11-02T22:10:00.000Z', permalink: status(2), author: 'Ridgeline Report @ridgeline_report' },
+  {
+    text: 'We asked every council candidate where they stand on Measure R. Four support it, two oppose it and one would not say. Their full answers are in the thread below.',
+    postedAt: '2026-10-14T16:00:00.000Z',
+    permalink: status(14),
+    author: 'Ridgeline Report @ridgeline_report',
+    stats: '44 replies, 73 reposts, 388 likes, 22,000 views',
+  },
+  {
+    text: 'A rent cap is worth a look if it exempts new construction. That is how Oregon wrote its 2019 law, and building there did not stop.',
+    postedAt: '2026-06-02T14:45:00.000Z',
+    permalink: status(6),
+    author: 'Ridgeline Report @ridgeline_report',
+    stats: '19 replies, 31 reposts, 204 likes, 9,800 views',
+  },
+];
+
+const ACCOUNT_TOPIC_ANSWER = `@ridgeline_report has posted about rent control four times since June, and its position has hardened: in June it called a rent cap worth a look if new construction is exempt, and by late November it said rent control has failed everywhere. Its December posts describe Measure R and urge readers to vote against it. All four posts were read on X itself.
+
+\`\`\`json
+{
+  "title": "Ridgeline Report on rent control",
+  "topic": "politics",
+  "verdict": { "label": "4 posts found", "kind": "unverified", "confidence": "high", "summary": "The account moved from open to a rent cap with exemptions (June) to opposing rent control and Measure R (November on)." },
+  "originalSource": null,
+  "claims": [],
+  "posts": [
+    { "text": "Measure R would cap rent increases at 3% a year for buildings more than 15 years old…", "date": "2026-12-10", "url": "${status(10)}", "note": "Describes what Measure R does and cites the city's housing report." },
+    { "text": "Rent control has failed everywhere it has been tried. Ask St. Paul…", "date": "2026-11-30", "url": "${status(30)}", "note": "Its strongest statement against rent control, with a figure from St. Paul." },
+    { "text": "We asked every council candidate where they stand on Measure R…", "date": "2026-10-14", "url": "${status(14)}", "note": "Reports the candidates' positions without taking one." },
+    { "text": "A rent cap is worth a look if it exempts new construction…", "date": "2026-06-02", "url": "${status(6)}", "note": "Its earliest post on the subject, and the most favorable." }
+  ],
+  "sources": [
+    { "title": "Ridgeline Report on X", "url": "${status(10)}", "date": "2026-12-10" },
+    { "title": "Ridgeline Report on X", "url": "${status(30)}", "date": "2026-11-30" },
+    { "title": "Ridgeline Report on X", "url": "${status(6)}", "date": "2026-06-02" }
+  ],
+  "evidence": null,
+  "timeline": [
+    { "date": "2 June 2026", "event": "Calls a rent cap worth a look if new construction is exempt, citing Oregon's 2019 law.", "sourceUrl": "${status(6)}" },
+    { "date": "30 November 2026", "event": "Says rent control has failed everywhere it has been tried.", "sourceUrl": "${status(30)}" },
+    { "date": "10 December 2026", "event": "Sets out what Measure R would do, two days before urging a vote against it.", "sourceUrl": "${status(10)}" }
+  ],
+  "missingContext": null,
+  "wouldChange": null,
+  "notes": null
+}
+\`\`\``;
+
+const ACCOUNT_RECENT_ANSWER = `Three of @ridgeline_report's recent posts say something a reader can use: its summary of Measure R, its claim about St. Paul, and its survey of the council candidates. The rest of what the page showed was a reply, a repost and one-line posts.
+
+\`\`\`json
+{
+  "title": "Ridgeline Report's recent posts",
+  "topic": "politics",
+  "verdict": { "label": "3 posts picked", "kind": "unverified", "confidence": "high", "summary": "Recent posts are mostly about Measure R, the rent measure on the local ballot." },
+  "originalSource": null,
+  "claims": [],
+  "posts": [
+    { "text": "Measure R would cap rent increases at 3% a year for buildings more than 15 years old…", "date": "2026-12-10", "url": "${status(10)}", "note": "States what the measure does and gives a figure from the city's housing report." },
+    { "text": "Rent control has failed everywhere it has been tried. Ask St. Paul…", "date": "2026-11-30", "url": "${status(30)}", "note": "Makes a sweeping claim and one specific, checkable figure." },
+    { "text": "We asked every council candidate where they stand on Measure R…", "date": "2026-10-14", "url": "${status(14)}", "note": "Original reporting: each candidate's position." }
+  ],
+  "sources": [{ "title": "Ridgeline Report on X", "url": "${status(10)}", "date": "2026-12-10" }],
+  "evidence": null,
+  "timeline": [],
+  "missingContext": null,
+  "wouldChange": null,
+  "notes": null
+}
+\`\`\``;
+
 const FOLLOW_UP_ANSWER = `The earliest wording Quote Investigator found is from a 1981 Narcotics Anonymous draft, which has no named author. Rita Mae Brown used a near-identical line in her 1983 novel Sudden Death, which is why she is often credited.
 
 Einstein's name only becomes attached in the 1990s, decades after his death, so no primary source links him to it.`;
@@ -76,8 +188,17 @@ export async function installFakes(scenario: string) {
   b.tabs.captureVisibleTab = async () => {
     throw new Error('no screenshot in preview');
   };
-  b.tabs.sendMessage = async (_id: number, msg: { type: string }) => {
-    if (msg.type === 'wys:get-selection') return scenario === 'nosel' ? { text: '', pageUrl: SELECTION.pageUrl, pageTitle: SELECTION.pageTitle } : SELECTION;
+  const account = scenario === 'account';
+  b.tabs.sendMessage = async (id: number, msg: { type: string }) => {
+    if (msg.type === 'wys:get-selection') {
+      if (account) return { text: '', pageUrl: ACCOUNT_URL, pageTitle: 'Ridgeline Report (@ridgeline_report) / X' };
+      return scenario === 'nosel' ? { text: '', pageUrl: SELECTION.pageUrl, pageTitle: SELECTION.pageTitle } : SELECTION;
+    }
+    // Only the tab the panel opened to read the account's posts answers; `?posts=none` makes it a sign-in wall.
+    if (msg.type === 'wys:collect-posts' && id === 2) {
+      const none = new URLSearchParams(location.search).get('posts') === 'none';
+      return { pageUrl: `${ACCOUNT_URL}?reading`, posts: none ? [] : ACCOUNT_POSTS, more: false };
+    }
     return null;
   };
   const TAB = {
@@ -88,8 +209,8 @@ export async function installFakes(scenario: string) {
     highlighted: true,
     pinned: false,
     incognito: false,
-    url: SELECTION.pageUrl,
-    title: SELECTION.pageTitle,
+    url: account ? ACCOUNT_URL : SELECTION.pageUrl,
+    title: account ? 'Ridgeline Report (@ridgeline_report) / X' : SELECTION.pageTitle,
   };
   b.tabs.query = async () => [TAB];
   b.scripting = {
@@ -97,9 +218,12 @@ export async function installFakes(scenario: string) {
   };
   b.tabs.get = async () => TAB;
   b.tabs.create = async ({ url }: { url: string }) => {
-    window.open(url, '_blank', 'noopener');
+    // The account scenario reads canned posts from this tab; the real site is never opened.
+    if (!account) window.open(url, '_blank', 'noopener');
     return { ...TAB, id: 2, url };
   };
+  b.tabs.remove = async () => undefined;
+  b.tabs.update = async () => TAB;
 
   const g = globalThis as unknown as { chrome: unknown; browser: unknown };
   g.chrome = fakeBrowser;
@@ -161,8 +285,20 @@ export async function installFakes(scenario: string) {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
     if (url.includes('generativelanguage.googleapis.com') && url.includes('streamGenerateContent')) {
       // A follow-up question gets prose, as the real model is asked to give.
-      const followUp = typeof init?.body === 'string' && init.body.includes('follow-up question');
-      return new Response(geminiStream(followUp ? FOLLOW_UP_ANSWER : scenario === 'image' ? IMAGE_ANSWER : CANNED_ANSWER, scenario === 'image'), {
+      const body = typeof init?.body === 'string' ? init.body : '';
+      const followUp = body.includes('follow-up question');
+      // A question about an account is told apart by its own system prompt.
+      const aboutAccount = body.includes('asking one question about what that account has posted');
+      const answer = followUp
+        ? FOLLOW_UP_ANSWER
+        : aboutAccount
+          ? body.includes('Which of this account')
+            ? ACCOUNT_RECENT_ANSWER
+            : ACCOUNT_TOPIC_ANSWER
+          : scenario === 'image'
+            ? IMAGE_ANSWER
+            : CANNED_ANSWER;
+      return new Response(geminiStream(answer, scenario === 'image', aboutAccount), {
         status: 200,
         headers: { 'Content-Type': 'text/event-stream' },
       });
@@ -205,22 +341,27 @@ export async function installFakes(scenario: string) {
   };
 }
 
-function geminiStream(answer: string, image = false): ReadableStream<Uint8Array> {
+function geminiStream(answer: string, image = false, aboutAccount = false): ReadableStream<Uint8Array> {
   const enc = new TextEncoder();
   const chunk = (o: unknown) => enc.encode(`data: ${JSON.stringify(o)}\n\n`);
   const words = answer.split(/(?<=\s)/);
-  const queries = image
-    ? ['jakarta flood photo 2019 reuters', 'storm photo reverse image earliest']
-    : ['einstein insanity quote origin', 'definition of insanity earliest appearance'];
-  const chunks = image
-    ? [
-        { web: { uri: 'https://vertexaisearch.cloud.google.com/grounding-api-redirect/1', title: 'reuters.com' } },
-        { web: { uri: 'https://vertexaisearch.cloud.google.com/grounding-api-redirect/2', title: 'snopes.com' } },
-      ]
-    : [
-        { web: { uri: 'https://vertexaisearch.cloud.google.com/grounding-api-redirect/1', title: 'quoteinvestigator.com' } },
-        { web: { uri: 'https://vertexaisearch.cloud.google.com/grounding-api-redirect/2', title: 'en.wikiquote.org' } },
-      ];
+  const queries = aboutAccount
+    ? ['ridgeline_report x.com rent control']
+    : image
+      ? ['jakarta flood photo 2019 reuters', 'storm photo reverse image earliest']
+      : ['einstein insanity quote origin', 'definition of insanity earliest appearance'];
+  // The search finds nothing more for the account: its posts were read on the site.
+  const chunks = aboutAccount
+    ? []
+    : image
+      ? [
+          { web: { uri: 'https://vertexaisearch.cloud.google.com/grounding-api-redirect/1', title: 'reuters.com' } },
+          { web: { uri: 'https://vertexaisearch.cloud.google.com/grounding-api-redirect/2', title: 'snopes.com' } },
+        ]
+      : [
+          { web: { uri: 'https://vertexaisearch.cloud.google.com/grounding-api-redirect/1', title: 'quoteinvestigator.com' } },
+          { web: { uri: 'https://vertexaisearch.cloud.google.com/grounding-api-redirect/2', title: 'en.wikiquote.org' } },
+        ];
   return new ReadableStream({
     async start(controller) {
       const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -243,10 +384,12 @@ function geminiStream(answer: string, image = false): ReadableStream<Uint8Array>
               content: { parts: [] },
               groundingMetadata: {
                 groundingChunks: chunks,
-                searchEntryPoint: {
-                  renderedContent:
-                    '<div style="font-family:system-ui;display:flex;gap:6px;flex-wrap:wrap"><a style="border:1px solid #ddd;border-radius:999px;padding:5px 10px;font-size:12px;color:#222;text-decoration:none" href="https://www.google.com/search?q=einstein+insanity+quote+origin">einstein insanity quote origin</a><a style="border:1px solid #ddd;border-radius:999px;padding:5px 10px;font-size:12px;color:#222;text-decoration:none" href="https://www.google.com/search?q=narcotics+anonymous+1981+insanity">narcotics anonymous 1981 insanity</a></div>',
-                },
+                searchEntryPoint: aboutAccount
+                  ? undefined
+                  : {
+                      renderedContent:
+                        '<div style="font-family:system-ui;display:flex;gap:6px;flex-wrap:wrap"><a style="border:1px solid #ddd;border-radius:999px;padding:5px 10px;font-size:12px;color:#222;text-decoration:none" href="https://www.google.com/search?q=einstein+insanity+quote+origin">einstein insanity quote origin</a><a style="border:1px solid #ddd;border-radius:999px;padding:5px 10px;font-size:12px;color:#222;text-decoration:none" href="https://www.google.com/search?q=narcotics+anonymous+1981+insanity">narcotics anonymous 1981 insanity</a></div>',
+                    },
               },
             },
           ],

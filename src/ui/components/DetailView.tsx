@@ -216,6 +216,7 @@ export function DetailView({
               otherAsks={otherAsks?.(check.result.input)}
               note={note}
               onAsk={(ask) => onRecheck({ ...check.result.input, ask })}
+              onCheckPost={onRecheck}
               saved
               snapshotNote={check.hasSnapshot ? 'Saved with page snapshot' : 'Saved'}
               settings={settings}

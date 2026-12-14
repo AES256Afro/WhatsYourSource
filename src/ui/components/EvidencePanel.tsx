@@ -127,6 +127,8 @@ export function WhatWasSent({ result, searchTool, snapshotSaved }: { result: Che
   if (i.kind === 'text' && i.surrounding) also.push(`${i.surrounding.length.toLocaleString()} characters of surrounding text`);
   if ('pageTitle' in i && i.pageTitle) also.push('the page title');
   if (i.kind === 'image' && i.nearbyText) also.push('text near the image');
+  if (i.kind === 'page' && i.account?.posts.length)
+    also.push(`${i.account.posts.length} post${i.account.posts.length === 1 ? '' : 's'} read from ${i.account.site} in your browser`);
   if (i.kind === 'post' && (i.links.length || i.images.length))
     also.push(
       `${i.links.length} link${i.links.length === 1 ? '' : 's'} and ${i.images.length} image address${i.images.length === 1 ? '' : 'es'} from the post`,

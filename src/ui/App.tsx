@@ -198,6 +198,7 @@ export function App() {
                 },
               )
             }
+            onCheckPost={(input) => void start(input, phase.rerun)}
             secondOpinions={LLM_PROVIDER_IDS.filter((id) => id !== phase.result.provider.id && providerReady(settings, id)).map((id) => ({
               id,
               label: providerDisplayName(id, settings),

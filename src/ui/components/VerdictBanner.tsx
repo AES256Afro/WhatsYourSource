@@ -14,7 +14,7 @@ const STYLES: Record<Tone, { box: string; title: string; text: string; ring: str
 const CONFIDENCE = { high: 'High', medium: 'Medium', low: 'Low' } as const;
 
 /** The first thing on a result. Focusable so the panel can move the keyboard user here when a check finishes. */
-export const VerdictBanner = forwardRef<HTMLDivElement, { verdict: CheckResult['verdict'] }>(function VerdictBanner({ verdict }, ref) {
+export const VerdictBanner = forwardRef<HTMLDivElement, { verdict: CheckResult['verdict']; plain?: boolean }>(function VerdictBanner({ verdict, plain }, ref) {
   const tone = toneForVerdict(verdict.kind);
   const s = STYLES[tone];
   const Icon = tone === 'ok' ? Check : verdict.kind === 'older-than-claimed' ? Clock : tone === 'muted' ? Info : Alert;
@@ -32,9 +32,12 @@ export const VerdictBanner = forwardRef<HTMLDivElement, { verdict: CheckResult['
             {verdict.label}
           </h2>
           <span className="grow" />
-          <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${s.ring}`}>
-            {CONFIDENCE[verdict.confidence]} confidence
-          </span>
+          {/* `plain`: the banner says what a search found, so there is no rating to be confident in. */}
+          {!plain && (
+            <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${s.ring}`}>
+              {CONFIDENCE[verdict.confidence]} confidence
+            </span>
+          )}
         </div>
         {verdict.summary && <p className={`wys-measure m-0 text-[13px] leading-[18px] ${s.text}`}>{verdict.summary}</p>}
       </div>

@@ -28,7 +28,7 @@ The text for every store is the block in `docs/CHROME_WEB_STORE_FORM.md` ("Descr
 
 ## Single-purpose statement (Chrome)
 
-WhatsYourSource has one purpose: to check the origin and reliability of content the user explicitly selects (text, an image, a post or the current page) by sending it to the AI provider the user configured and showing the sources found, or, with no key, by opening the question in a web AI (Google AI Mode or AI Overview, claude.ai, Gemini) in a new tab. It does not read pages on its own, does not modify pages beyond its own selection chip, and collects no data.
+WhatsYourSource has one purpose: to check the origin and reliability of content the user explicitly selects (text, an image, a post, the current page, or the posts of the account whose page is open) by sending it to the AI provider the user configured and showing the sources found, or, with no key, by opening the question in a web AI (Google AI Mode or AI Overview, claude.ai, Gemini) in a new tab. It does not read pages on its own, does not modify pages beyond its own selection chip, and collects no data.
 
 ## Permission justifications (Chrome "Privacy practices" tab)
 
@@ -39,7 +39,7 @@ See `docs/PERMISSIONS.md` for the full table. Short forms:
 - `activeTab` + `scripting`: read the current selection (in the frame the user right-clicked, or on pages opened before the extension was installed) and, when a check starts from the menu or shortcut, inject the script that makes the saved copy of the page and take a visible-area screenshot of that tab; while the user allows gemini.google.com, register the script that types the question into Gemini.
 - `sidePanel`: the results UI.
 - Host permissions for `generativelanguage.googleapis.com`, `api.anthropic.com`, `api.openai.com`, `api.search.brave.com`, `api.tavily.com`: direct calls to the provider the user picked, with the user's own key. `factchecktools.googleapis.com`, `web.archive.org`: the two optional evidence lookups (published fact-checks, first-archived dates). `localhost` / `127.0.0.1`: local models.
-- Content script on all sites: declared for all sites so the chip can appear on any page, which is why the browser shows site access at install.
+- Content script on all sites: declared for all sites so the chip can appear on any page, which is why the browser shows site access at install. For a question about an account it also lists the posts shown in a tab the side panel opened on that account's page, at the user's click.
 - Optional `<all_urls>` (requested in a click, with an explanation): per site, to download the file of an image on another site than the page; all sites, so a local model can read the pages its search found; gemini.google.com, so the question can be typed into Gemini. The extension downloads a page or image file only from the page the check started on or from a site the user allowed; without that it uses a screenshot or search snippets, and Gemini gets the question on the clipboard to paste.
 
 Data-use disclosures: the extension does not collect or transmit user data to the developer. Website content the user selects is sent to the third-party AI provider the user configured, using the user's own credentials, or opened in the web AI the user chose when no key is set, only when the user starts a check. Not sold, not used for unrelated purposes, not used for creditworthiness or lending.

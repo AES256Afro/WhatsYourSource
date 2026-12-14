@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export { clampInput, clampSelection, INLINE_IMAGE_SENTINEL, isDirectQuestion, LIMITS, MAX_DIRECT_QUESTION, MAX_INLINE_IMAGE_URL } from './limits';
 import { LIMITS, MAX_DIRECT_QUESTION, MAX_INLINE_IMAGE_URL } from './limits';
-import { ASK_IDS, MAX_CUSTOM_QUESTION } from '../pipeline/question';
+import { ASK_IDS, MAX_CUSTOM_QUESTION, MAX_TOPIC } from '../pipeline/question';
 
 /**
  * Everything that crosses a process boundary (content script ↔ background ↔ side panel)
@@ -17,7 +17,11 @@ const httpUrl = url.refine((u) => /^https?:\/\//i.test(u), 'http(s) only');
  * pages from the user's choice; never accepted from a web page (the background removes it from
  * anything a content script sends).
  */
-export const AskSchema = z.object({ id: z.enum(ASK_IDS), custom: z.string().max(MAX_CUSTOM_QUESTION).optional() });
+export const AskSchema = z.object({
+  id: z.enum(ASK_IDS),
+  custom: z.string().max(MAX_CUSTOM_QUESTION).optional(),
+  topic: z.string().max(MAX_TOPIC).optional(),
+});
 const ask = AskSchema.optional();
 
 export const TextInputSchema = z
@@ -48,11 +52,38 @@ export const ImageInputSchema = z.object({
   ask,
 });
 
+/** One post as the page showed it. Every string is the page's, so it reaches a model only as untrusted content. */
+export const AccountPostSchema = z.object({
+  text: z.string().min(1).max(LIMITS.accountPost),
+  postedAt: z.string().max(LIMITS.short).optional(),
+  permalink: httpUrl.optional(),
+  /** The page's own count line ("12 replies, 40 reposts"), when it has one. */
+  stats: z.string().max(LIMITS.short).optional(),
+});
+export type AccountPost = z.infer<typeof AccountPostSchema>;
+
+/**
+ * An account's posts, read by the side panel from the site in the user's browser, for a question
+ * about the account (`ask.id` 'account-topic' or 'account-recent'). The page is the account's own.
+ * Set only by the extension's own pages; the background drops it from anything a content script sends.
+ */
+export const AccountPostsSchema = z.object({
+  site: z.string().max(LIMITS.short),
+  handle: z.string().min(1).max(LIMITS.short),
+  /** The page the posts were read from: the account's page, or the site's search of it. */
+  readFrom: httpUrl.optional(),
+  posts: z.array(AccountPostSchema).max(LIMITS.accountPosts),
+  /** Posts on that page that were left out, so the result can say what it did not look at. */
+  skipped: z.object({ replies: z.number(), reposts: z.number(), short: z.number() }).optional(),
+});
+export type AccountPosts = z.infer<typeof AccountPostsSchema>;
+
 export const PageInputSchema = z.object({
   kind: z.literal('page'),
   url,
   title: z.string().max(LIMITS.title),
   excerpt: z.string().max(LIMITS.excerpt).optional(),
+  account: AccountPostsSchema.optional(),
   ask,
 });
 
@@ -130,10 +161,32 @@ export const MessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('wys:locate-image'), srcUrl: z.string() }),
   /** background → content: extract the post under the last right-click. */
   z.object({ type: z.literal('wys:extract-post') }),
+  /** side panel → content: the posts on this page as they stand; with `scroll`, move down afterwards so more load. */
+  z.object({ type: z.literal('wys:collect-posts'), scroll: z.boolean().optional() }),
   /** gemini-fill (on gemini.google.com) → background: the question waiting under this one-time token (lib/webTab.ts). */
   z.object({ type: z.literal('wys:claim-web-prompt'), token: z.string().max(64) }),
 ]);
 export type Message = z.infer<typeof MessageSchema>;
+
+/** A post as the content script found it on a page, before the panel decides whose it is. */
+export const CollectedPostSchema = z.object({
+  text: z.string().max(LIMITS.postText),
+  postedAt: z.string().max(LIMITS.short).optional(),
+  permalink: z.string().max(LIMITS.url).optional(),
+  author: z.string().max(LIMITS.short).optional(),
+  stats: z.string().max(LIMITS.short).optional(),
+  /** What the block shows above the post's words: who reposted it, whom it answers. */
+  context: z.string().max(240).optional(),
+});
+export type CollectedPost = z.infer<typeof CollectedPostSchema>;
+/** content → side panel: the reply to `wys:collect-posts`. */
+export const CollectedPostsSchema = z.object({
+  pageUrl: z.string().max(LIMITS.url),
+  posts: z.array(CollectedPostSchema).max(80),
+  /** The page can still be moved down (it was not at its end when read). */
+  more: z.boolean(),
+});
+export type CollectedPosts = z.infer<typeof CollectedPostsSchema>;
 
 /** content → side panel: where an image sits on screen, for the screenshot fallback. */
 export const LocateImageReplySchema = z.object({

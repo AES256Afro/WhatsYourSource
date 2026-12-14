@@ -1,4 +1,6 @@
 import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { chromium, expect, test as base, type BrowserContext, type Page, type Worker } from '@playwright/test';
@@ -582,6 +584,212 @@ test('Save as image downloads a PNG of the result, and Copy as image writes one'
   await panel.getByRole('button', { name: 'Copy as image' }).click();
   await expect(panel.getByText(/^Image copied/)).toBeVisible();
   expect(requests.filter((u) => !u.startsWith('blob:'))).toEqual([]);
+});
+
+/** A mocked Gemini reply carrying `answer`; `seen` collects the request bodies. */
+async function answerWith(context: BrowserContext, answer: string, seen: string[] = []): Promise<string[]> {
+  await context.route('https://generativelanguage.googleapis.com/**', (route) => {
+    seen.push(route.request().postData() ?? '');
+    return route.fulfill({
+      status: 200,
+      contentType: 'text/event-stream',
+      body: sse([
+        { candidates: [{ content: { parts: [{ text: answer }] }, finishReason: 'STOP' }], usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 20 } },
+      ]),
+    });
+  });
+  return seen;
+}
+
+test('Make image to share draws each layout at its own size, on the device', async ({ context, sw, extensionId }) => {
+  // An answer with dated events, so the timeline layout is offered too.
+  await answerWith(
+    context,
+    `Quote Investigator traced it to 1981.
+
+\`\`\`json
+{"verdict":{"label":"Misattributed","kind":"misattributed","confidence":"high","summary":"Einstein never said or wrote this."},
+ "claims":[{"text":"Einstein said it","status":"disputed","note":"Not in his papers or letters.","sourceUrls":["https://quoteinvestigator.com/2017/03/23/same/"]}],
+ "sources":[{"title":"QI article","url":"https://quoteinvestigator.com/2017/03/23/same/","date":"2017"}],
+ "evidence":{"for":[],"against":["It first appears in print in 1981.","It was credited to Einstein from the 1990s on."]},
+ "timeline":[{"date":"1981","event":"Appears in Narcotics Anonymous literature.","sourceUrl":null},{"date":"1983","event":"Rita Mae Brown uses it in a novel.","sourceUrl":null},{"date":"1990s","event":"It circulates with Einstein's name.","sourceUrl":null}]}
+\`\`\``,
+  );
+  const page = await context.newPage();
+  await page.goto('http://example.test/article');
+  const tabId = await sw.evaluate(async () => (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0]!.id!);
+  await sw.evaluate(
+    async ({ tabId }) => {
+      await chrome.storage.session.set({
+        pendingJob: {
+          id: 'e2e-share',
+          createdAt: Date.now(),
+          tabId,
+          input: { kind: 'text', text: 'the definition of insanity', pageUrl: 'http://example.test/article', pageTitle: 'Why we keep repeating ourselves' },
+        },
+      });
+    },
+    { tabId },
+  );
+  const panel = await context.newPage();
+  await panel.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  await expect(panel.getByText('Misattributed', { exact: true })).toBeVisible({ timeout: 20_000 });
+
+  // From here on nothing may be fetched or sent: the picture is drawn in the panel from the result.
+  const requests: string[] = [];
+  context.on('request', (r) => requests.push(r.url()));
+  await panel.getByRole('button', { name: 'Make image to share' }).click();
+  await expect(panel.getByRole('heading', { name: 'Image to share' })).toBeVisible();
+  await expect(panel.getByRole('img', { name: /^Preview of the image/ })).toBeVisible();
+  await expect(panel.getByLabel('Note text')).toHaveValue(
+    'Einstein never said or wrote this. It first appears in print in 1981. It was credited to Einstein from the 1990s on.',
+  );
+  expect(await axeProblems(panel), 'Image to share').toEqual([]);
+
+  const sizes = { note: [1200, 675], correction: [1080, 1080], timeline: [1080, 1080], sides: [1200, 675] } as const;
+  expect(
+    await panel
+      .getByLabel('Layout')
+      .locator('option')
+      .evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value)),
+  ).toEqual(Object.keys(sizes));
+  for (const [layout, [width, height]] of Object.entries(sizes)) {
+    await panel.getByLabel('Layout').selectOption(layout);
+    // The preview is the picture itself; its size on screen follows the layout once it is redrawn.
+    await expect(panel.getByRole('img', { name: /^Preview of the image/ })).toHaveJSProperty('naturalWidth', width);
+    await expect(panel.getByRole('img', { name: /^Preview of the image/ })).toHaveJSProperty('naturalHeight', height);
+    const [download] = await Promise.all([panel.waitForEvent('download'), panel.getByRole('button', { name: 'Save PNG' }).click()]);
+    expect(download.suggestedFilename()).toMatch(new RegExp(`^Misattributed-.*-${layout}\\.png$`));
+    const file = await readFile(await download.path());
+    expect([...file.subarray(0, 8)], layout).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    expect(file.readUInt32BE(16), layout).toBe(width);
+    expect(file.readUInt32BE(20), layout).toBe(height);
+    // A drawn picture, not an empty frame: text and boxes do not compress to nothing.
+    expect(file.length, layout).toBeGreaterThan(15_000);
+  }
+  await expect(panel.getByText('Some text was shortened to fit.')).toHaveCount(0);
+
+  // The user's own wording goes on the picture; the clipboard itself cannot be read back from an extension page here.
+  await panel.getByLabel('Layout').selectOption('note');
+  await panel.getByLabel('Note text').fill('He never said it.');
+  await expect(panel.getByText('Your wording.')).toBeVisible();
+  await panel.getByRole('button', { name: 'Copy image' }).click();
+  await expect(panel.getByText(/^Image copied/)).toBeVisible();
+  // The screen's own script is loaded from the extension on first use; nothing else is requested.
+  expect(requests.filter((u) => !u.startsWith('blob:') && !u.startsWith(`chrome-extension://${extensionId}/`))).toEqual([]);
+
+  await panel.getByRole('button', { name: 'Back to the result' }).click();
+  await expect(panel.getByRole('button', { name: 'Make image to share' })).toBeFocused();
+});
+
+test('a question about an account reads its posts in a tab it opens and closes, and lists them', async ({ context, extensionId }) => {
+  // A small site served from this machine: routes do not reach a tab the extension opens itself,
+  // and no real site may be contacted. Accounts live at /@name, as on Mastodon. Like X, it sends a
+  // visitor of the account's page on to a page that is not the account's (here its search).
+  const post = (href: string, time: string, above: string, words: string) =>
+    `<article><header><a href="/@ridgeline">Ridgeline</a> <a href="${href}"><time datetime="${time}">then</time></a></header>${above}<div lang="en">${words}</div></article>`;
+  const OWN = 'Measure R would cap rent increases at 3% a year for buildings more than 15 years old, the housing report says.';
+  const OLDER = 'We asked every council candidate where they stand on Measure R. Four support it, two oppose it and one would not say.';
+  const REPOST = 'Our rents went up 11% this year and nothing else on the ballot does anything about it at all.';
+  const visited: string[] = [];
+  const server = createServer((req, res) => {
+    const url = new URL(req.url ?? '/', 'http://127.0.0.1');
+    visited.push(url.pathname + url.search);
+    if (url.pathname === '/@ridgeline') {
+      res.writeHead(302, { Location: '/search?q=from%3Aridgeline' });
+      return res.end();
+    }
+    const body =
+      url.pathname === '/search'
+        ? `${post('/@ridgeline/101', '2026-12-10T15:02:00.000Z', '', OWN)}
+           ${post('/@someone/7', '2026-12-07T20:15:00.000Z', '<p>Ridgeline boosted</p>', REPOST)}
+           ${post('/@ridgeline/98', '2026-12-08T09:30:00.000Z', '<p>Replying to @someone</p>', 'Agreed.')}
+           ${post('/@ridgeline/95', '2026-11-02T22:10:00.000Z', '', 'Big day tomorrow.')}
+           ${post('/@ridgeline/90', '2026-10-14T16:00:00.000Z', '', OLDER)}`
+        : post('/@ridgeline/101', '2026-12-10T15:02:00.000Z', '', OWN);
+    res.writeHead(200, { 'Content-Type': 'text/html' });
+    res.end(`<!doctype html><html><head><title>Ridgeline (@ridgeline)</title></head><body><main>${body}</main></body></html>`);
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  try {
+    const sent = await answerWith(
+      context,
+      `Two of its recent posts say something a reader can use.
+
+\`\`\`json
+{"title":"Ridgeline's recent posts","verdict":{"label":"2 posts picked","kind":"supported","confidence":"high","summary":"Mostly about Measure R."},
+ "claims":[],
+ "posts":[{"text":"Measure R would cap rent increases…","date":"2026-12-10","url":"${origin}/@ridgeline/101","note":"Says what the measure does."},
+          {"text":"A post only the model wrote down.","date":"2026","url":"${origin}/@ridgeline/1","note":null}],
+ "sources":[{"title":"Ridgeline","url":"${origin}/@ridgeline/101","date":"2026"}],
+ "timeline":[{"date":"October 2026","event":"Surveys the council candidates.","sourceUrl":null}]}
+\`\`\``,
+    );
+
+    const page = await context.newPage();
+    await page.goto(`${origin}/@ridgeline/101`);
+    const panel = await context.newPage();
+    await panel.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+
+    // Only on an account's page does the picker offer the questions about it.
+    const picker = panel.getByLabel('Question to ask');
+    await expect(picker.locator('optgroup[label="About this account"] option')).toHaveText(['Posts about a topic…', 'Recent posts worth reading']);
+    await picker.selectOption('account-topic');
+    await expect(panel.getByText('Account on this page')).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Search posts' })).toBeDisabled();
+    await picker.selectOption('account-recent');
+    expect(await axeProblems(panel), 'Home with the account card').toEqual([]);
+
+    const opened: Page[] = [];
+    context.on('page', (p) => opened.push(p));
+    await panel.getByRole('button', { name: 'Find posts' }).click();
+    // The tab it reads has moved on to a page that is no account's; the card stays and counts all the same.
+    await expect(panel.getByRole('button', { name: /^Reading posts… \d+/ })).toBeVisible({ timeout: 15_000 });
+    await expect(panel.getByRole('heading', { name: 'What was found' })).toBeVisible({ timeout: 40_000 });
+
+    // It read the account's page in a tab of its own, and closed it again.
+    expect(opened).toHaveLength(1);
+    expect(visited).toContain('/@ridgeline');
+    // (The browser's own first blank tab aside.)
+    await expect
+      .poll(() =>
+        context
+          .pages()
+          .map((p) => p.url())
+          .filter((u) => u !== 'about:blank'),
+      )
+      .toEqual([`${origin}/@ridgeline/101`, panel.url()]);
+
+    // The model got the account's own posts as untrusted content, and none of the rest of the page.
+    const request = sent.find((body) => body.includes('account-posts')) ?? '';
+    expect(request).toContain('asking one question about what that account has posted');
+    for (const kept of [OWN.slice(0, 60), OLDER.slice(0, 60), '2026-12-10T15:02:00.000Z', `${origin}/@ridgeline/101`]) expect(request, kept).toContain(kept);
+    for (const left of [REPOST.slice(0, 40), 'Agreed.', 'Big day tomorrow.']) expect(request, left).not.toContain(left);
+
+    // What was found is not rated, whatever kind the model gave it.
+    await expect(panel.locator('#wys-verdict-h')).toHaveText('2 posts picked');
+    await expect(panel.getByText(/confidence/)).toHaveCount(0);
+    // A post it read is shown in the page's words with its link; one the model only wrote is marked, with no link.
+    const posts = panel.locator('ol li').filter({ has: panel.locator('p') });
+    await expect(posts).toHaveCount(2);
+    await expect(posts.nth(0)).toContainText(OWN);
+    await expect(posts.nth(0).getByRole('link', { name: 'Open post' })).toHaveAttribute('href', `${origin}/@ridgeline/101`);
+    await expect(posts.nth(1)).toContainText('Found by search; wording not confirmed');
+    await expect(posts.nth(1).getByRole('link')).toHaveCount(0);
+    await expect(panel.getByText('Read 2 posts by @ridgeline on 127.0.0.1. Left out: 1 reply, 1 post by others and 1 post under 15 words.')).toBeVisible();
+    await expect(panel.getByRole('heading', { name: /^Over time/ })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Make image to share' })).toHaveCount(0);
+    await expect(panel.getByText(/Saved to history/)).toBeVisible();
+    expect(await axeProblems(panel), 'the result of an account question').toEqual([]);
+
+    // One of the posts can then be fact-checked as a post.
+    await posts.nth(0).getByRole('button', { name: 'Fact-check this post' }).click();
+    await expect(panel.getByText(/^Checked post/)).toBeVisible({ timeout: 20_000 });
+    expect(sent.at(-1)).toContain('kind=\\"post\\"');
+  } finally {
+    server.close();
+  }
 });
 
 test('a check opened on the web is kept in History, and an exported History imports back', async ({ context, extensionId }) => {

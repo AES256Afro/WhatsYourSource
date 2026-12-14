@@ -6,7 +6,7 @@ import type { CheckInput } from '@/lib/messaging/protocol';
 import { CheckInputSchema } from '@/lib/messaging/protocol';
 import { resolveTimeline } from '@/lib/pipeline/merge';
 import { buildRequest, searchHintFor } from '@/lib/pipeline/prompts';
-import { ASK_GROUPS, ASK_IDS, ASK_PRESETS, askLabel, detailFor, normalizeAsk, questionFor } from '@/lib/pipeline/question';
+import { ASK_GROUPS, ASK_IDS, ASK_PRESETS, askLabel, detailFor, isAccountAskId, normalizeAsk, questionFor } from '@/lib/pipeline/question';
 import { parseModelResult, type CheckResult, type Source } from '@/lib/pipeline/schema';
 import { DEFAULT_SETTINGS, defaultAsk, mergeSettings } from '@/lib/storage/settings';
 
@@ -293,6 +293,7 @@ describe('the questions about framing, omission and authorship', () => {
   it('puts every preset in exactly one group of the picker', () => {
     const grouped = ASK_GROUPS.flatMap((g) => g.ids);
     expect(new Set(grouped).size).toBe(grouped.length);
-    expect([...grouped].sort()).toEqual(ASK_IDS.filter((id) => id !== 'custom').sort());
+    // The questions about an account are not presets: they are offered only on an account's page.
+    expect([...grouped].sort()).toEqual(ASK_IDS.filter((id) => id !== 'custom' && !isAccountAskId(id)).sort());
   });
 });

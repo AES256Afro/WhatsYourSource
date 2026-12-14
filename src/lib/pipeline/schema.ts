@@ -153,6 +153,11 @@ export const ModelResultSchema = z.object({
     (v): unknown[] => (Array.isArray(v) ? (v as unknown[]).filter((t) => isRecord(t) && typeof t.event === 'string' && t.event.trim()) : []),
     z.array(z.object({ date: looseStr, event: z.string().min(1), sourceUrl: looseStr })),
   ),
+  /** An account's posts, for a question about the account; absent from every other answer. */
+  posts: z.preprocess(
+    (v) => (Array.isArray(v) ? (v as unknown[]).filter((p) => isRecord(p) && typeof p.text === 'string' && p.text.trim()) : undefined),
+    z.array(z.object({ text: z.string().min(1), date: looseStr, url: looseStr, note: looseStr })).optional(),
+  ),
   missingContext: looseText,
   wouldChange: looseText,
   notes: looseText,
@@ -181,6 +186,18 @@ export interface TimelineEvent {
   date?: string;
   event: string;
   sourceId?: number;
+}
+
+/** One of an account's posts, in the answer to a question about the account. */
+export interface FoundPost {
+  text: string;
+  date?: string;
+  /** The post's address: the one the page gave, or one the provider's search retrieved. Never one the model only wrote. */
+  url?: string;
+  /** What it says about the topic, or why it is worth reading. */
+  note?: string;
+  /** The extension read this post on the site itself, so the words and the address are the site's, not the model's. */
+  read: boolean;
 }
 
 /** Broad subjects a check is filed under, for the user's own records. */
@@ -245,6 +262,8 @@ export interface CheckResult {
   topic?: Topic;
   /** Dated events, earliest first, when the question asked for them or the order matters. */
   timeline?: TimelineEvent[];
+  /** The account's posts that answer a question about the account. */
+  posts?: FoundPost[];
   /** The strongest points each way, so the reader sees the case, not just the verdict. */
   evidence?: { for: string[]; against: string[] };
   missingContext?: string;
