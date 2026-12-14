@@ -283,6 +283,14 @@ export function buildRequest(input: CheckInput, extra?: RequestExtras): Generate
           truncate(input.text, 5000),
         ),
       ];
+      if (input.thread?.length) {
+        const who = input.author ? `the post by ${truncate(input.author, 60)}` : 'the post above';
+        lines.push(
+          `The post is a reply. The posts it answers follow, earliest first. They are context only: the question is about ${who}, not about them. Use them to understand what the reply responds to; check the claims the reply makes, and theirs only where the reply repeats or relies on them.\n${input.thread
+            .map((t) => untrusted('earlier-post', { author: t.author, permalink: webPageUrl(t.permalink) }, truncate(t.text, 1000)))
+            .join('\n')}`,
+        );
+      }
       if (input.images.length) lines.push(`Images attached to the post:\n${untrusted('image-urls', {}, input.images.slice(0, 4).join('\n'))}`);
       if (input.links.length) {
         lines.push(`Links in the post:\n${untrusted('link-urls', {}, input.links.slice(0, 8).join('\n'))}`);

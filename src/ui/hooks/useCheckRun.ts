@@ -15,6 +15,7 @@ import { decideTarget } from '@/lib/pipeline/target';
 import { cheapestModel, createProvider, providerRunLabel } from '@/lib/providers/registry';
 import type { ProviderId, Settings } from '@/lib/storage/settings';
 import { getTargetTab } from '@/lib/tabs';
+import { focusPostOfPage } from '@/lib/post/focus';
 import { browser } from 'wxt/browser';
 
 /** The earlier result a new one follows (a second opinion, or another question about the same content), so the new one can point back at it. */
@@ -97,9 +98,10 @@ export function useCheckRun(deps: CheckRunDeps) {
     if (!s) return;
     // The question travels with the input from here on (prompt, web mode, history, re-checks):
     // the one picked for this check, else the default from Settings.
-    const input: CheckInput = { ...raw, ask: normalizeAsk(raw.ask ?? defaultAsk(s)) };
     const myRun = ++runSeq.current;
     const stale = () => runSeq.current !== myRun;
+    const input: CheckInput = await focusPostOfPage({ ...raw, ask: normalizeAsk(raw.ask ?? defaultAsk(s)) }, tabId);
+    if (stale()) return;
     // The phase kind last shown by this run: the view follows changes of kind (checking → result),
     // not every progress update, so History and Settings stay usable while a check runs.
     let shownKind: PhasePayload['phase'] | null = null;
