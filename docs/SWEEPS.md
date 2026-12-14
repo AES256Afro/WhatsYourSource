@@ -697,3 +697,16 @@ Verified: compile, lint, format:check, 542 unit tests (new: `share-image.test.ts
 Not covered: the built extension doing the whole reading on live X (tab opened, read, closed); pasting a copied picture into X's reply box; Firefox (not run); Reddit and `/@name` sites have no search of one account's posts here, so a topic is looked for in what the account's page lists and by the model's web search; the store screenshots show neither feature; the store description in `CHROME_WEB_STORE_FORM.md` does not mention them yet (the single-purpose sentence and the content-script justification do). "Recent posts worth reading" leaves out replies, posts by others and posts under 15 words, then lets the model pick up to six that make a claim, cite a source or give detail; the owner has not confirmed that definition.
 
 Merged with main after the new icon landed (same day): the pictures draw the new mark, a magnifier over quotation marks, from `lib/mark.ts` (`drawMark` in `ui/resultCard.ts`), as `Logo` does in the panel. Checked again after the merge: compile, lint, format:check, 542 unit tests, build:all, web-ext lint, 20 Playwright tests, and the note and the correction looked at in light and dark.
+
+### 2026-12-14 · Release 1.6.0
+
+Everything on main since 1.5.0: the new icon (PR #24), and the image-to-share screen with its four layouts plus the two questions about an account (PR #25). A minor version for the new features; the owner named the number. The history database and the settings are unchanged from 1.5.0, and so are the permissions.
+
+Store copy: the description in `CHROME_WEB_STORE_FORM.md` gains an Accounts line under "Check more than text", a line on images sized for posting under "Keep a log", and the privacy paragraph names the posts read for a question about an account among what is sent. The single-purpose sentence and the content-script justification already covered them (#25). Version strings and release links in the store documents say 1.6.0.
+
+Store images regenerated from this commit: the five screenshots now show the "Make image to share" button under a verdict and the two account questions in the dropdown's list. File names and order are unchanged.
+
+Verified on main plus this commit: compile, lint, format:check, 542 unit tests, build:all (both manifests say 1.6.0), web-ext lint (0 errors, the same 9 warnings), 20 Playwright tests.
+
+Recorded, not done: S3-O12 (zod/mini), S5-C2 (job runner tests), M4; nothing in 1.6.0 tried by hand in Firefox; the built extension has not read live X end to end (the reader's code was run on a signed-in X search page on 2026-12-14, the whole flow only against the e2e fixture); pasting a copied picture into X's reply box is untried; the store screenshots show neither the image screen nor an account result; "posts worth reading" is the rule in the 2026-12-14 entry above, which the owner has not confirmed.
+

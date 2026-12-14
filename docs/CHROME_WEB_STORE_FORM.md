@@ -1,6 +1,6 @@
-# Chrome Web Store developer dashboard: every field, ready to paste (1.5.0)
+# Chrome Web Store developer dashboard: every field, ready to paste (1.6.0)
 
-Dashboard: https://chrome.google.com/webstore/devconsole → your item → **Package** → *Upload new package* for an update (**New item** the first time). Files come from the [v1.5.0 release](https://github.com/AES256Afro/WhatsYourSource/releases/tag/v1.5.0) and the `store/` folder of this repo. Work through the tabs in the order below; the dashboard will not let you submit until every tab shows a tick.
+Dashboard: https://chrome.google.com/webstore/devconsole → your item → **Package** → *Upload new package* for an update (**New item** the first time). Files come from the [v1.6.0 release](https://github.com/AES256Afro/WhatsYourSource/releases/tag/v1.6.0) and the `store/` folder of this repo. Work through the tabs in the order below; the dashboard will not let you submit until every tab shows a tick.
 
 ---
 
@@ -8,9 +8,9 @@ Dashboard: https://chrome.google.com/webstore/devconsole → your item → **Pac
 
 | Field | Entry |
 |---|---|
-| Upload | `whatsyoursource-1.5.0-chrome.zip` (from the GitHub release, or `npm run zip`) |
+| Upload | `whatsyoursource-1.6.0-chrome.zip` (from the GitHub release, or `npm run zip`) |
 
-The dashboard reads the name, version (1.5.0), description and icon from the manifest inside the zip.
+The dashboard reads the name, version (1.6.0), description and icon from the manifest inside the zip.
 
 ---
 
@@ -54,6 +54,7 @@ CHECK MORE THAN TEXT
 • Images: right-click → Fact-check this image. Metadata (EXIF, Content Credentials, AI-generator hints) is read on your device first, then the image is checked for its earliest appearance. Reverse image search on Google Lens, TinEye, Bing and Yandex. Images you have checked before are recognised.
 • Posts: right-click anywhere in a social post → Fact-check this post. The post's text, links and images are checked together.
 • Links and pages: right-click a link → Fact-check linked page; check the page you are on; or paste any text or link into the panel.
+• Accounts: on an account's page (X, Bluesky, Reddit, or any site with /@name addresses), ask what it has posted about a topic you type, or which of its recent posts are worth reading. The panel opens the account's page, or the site's search of it, in a tab, reads the posts shown there and closes the tab. These two questions list posts and rate nothing; any post in the list can then be fact-checked on its own.
 
 EVIDENCE THAT DOES NOT DEPEND ON THE AI
 • Published fact-checks from PolitiFact, Snopes, AFP, Full Fact and hundreds more (free Google Fact Check Tools key).
@@ -77,10 +78,11 @@ KEEP A LOG
 • Export a single check as a self-contained HTML file.
 • Export your whole history as a JSON file and import it back, in this browser or another; checks already there are skipped.
 • Save any result as an image (PNG) to share: what was checked, the question, the verdict, the claims with their ratings, the original source, the source sites and the date. It is drawn in your browser from the result; nothing is uploaded.
+• Make an image sized for posting: a note for a reply, a correction, a timeline or a side-by-side, in light or dark, with wording you can edit. The note always says a reader shared it, so it cannot pass for a label from the site. "Reply text" copies a short line with the source links, since links in a picture cannot be clicked.
 The file is made in your browser and goes where you put it.
 
 PRIVACY
-• Nothing is sent anywhere until you start a check. Then only the selection (or image, or page URL) and your question go to the provider you configured, with your own key. Every result shows exactly what was sent, and to whom.
+• Nothing is sent anywhere until you start a check. Then only the selection (or image, or page URL, or the posts read for a question about an account) and your question go to the provider you configured, with your own key. Every result shows exactly what was sent, and to whom.
 • No accounts, no servers of our own, no analytics, no telemetry.
 • API keys are stored locally, never synced, and never read by the script that runs on web pages.
 • The chip can be turned off globally or per site.

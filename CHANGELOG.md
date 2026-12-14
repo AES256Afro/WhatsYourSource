@@ -2,7 +2,7 @@
 
 All notable changes to WhatsYourSource. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [1.6.0] - 2026-12-14
 
 ### Added
 - **Make image to share** under the verdict of a result (and in History): a picture of the check at a size made for posting, with four layouts. **Note, for replies** (1200 × 675) is for pasting under a post: a heading, the verdict, a few sentences, up to three sources and a footer. **Correction** (1080 × 1080) leads with what was checked and the verdict, then up to three points of evidence. **Timeline** shows the dated events of a check that has them, square for a few events and 1080 × 1350 for more, and says how many it left out. **Side by side** (1200 × 675) puts what was checked beside what the record shows. Pick light or dark, choose whether to include the sources, the date, the extension's name and what was checked, and reword the text; the sources stay as the check found them. Text shrinks to fit before it is cut, and the screen says when something was cut. **Copy image**, **Save PNG**, and **Reply text**, which copies a short line with the source links, since links inside a picture cannot be followed.
