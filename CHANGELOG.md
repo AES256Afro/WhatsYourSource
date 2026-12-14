@@ -2,6 +2,11 @@
 
 All notable changes to WhatsYourSource. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Changed
+- The topic box for "Posts about a topic" suggests "e.g. memory" instead of "e.g. rent control", an example with no political lean.
+
 ## [1.6.2] - 2026-12-14
 
 ### Fixed
