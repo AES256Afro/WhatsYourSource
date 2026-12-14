@@ -2,6 +2,7 @@ import { defineContentScript } from '#imports';
 import { browser } from 'wxt/browser';
 import { clampSelection, INLINE_IMAGE_SENTINEL, LIMITS } from '@/lib/messaging/limits';
 import type { SelectionInfo } from '@/lib/messaging/protocol';
+import { MARK } from '@/lib/mark';
 import { collectPosts, extractPost } from '@/lib/post/extract';
 import { shortcutLabelForPlatform } from '@/lib/shortcut';
 import { PUBLIC_KEY, readPublicSettings, SHORTCUT_KEY, siteAllowed, type PublicSettings } from '@/lib/storage/publicSettings';
@@ -414,14 +415,17 @@ function logoSvg(): SVGSVGElement {
   }))
     svg.setAttribute(k, v);
   const circle = document.createElementNS(NS, 'circle');
-  circle.setAttribute('cx', '10.5');
-  circle.setAttribute('cy', '10.5');
-  circle.setAttribute('r', '6.5');
+  circle.setAttribute('cx', String(MARK.ring.cx));
+  circle.setAttribute('cy', String(MARK.ring.cy));
+  circle.setAttribute('r', String(MARK.ring.r));
   const handle = document.createElementNS(NS, 'path');
-  handle.setAttribute('d', 'M20 20l-4.5-4.5');
-  const tick = document.createElementNS(NS, 'path');
-  tick.setAttribute('d', 'M8 10.5l1.8 1.8 3.2-3.6');
-  svg.append(circle, handle, tick);
+  handle.setAttribute('d', MARK.handle);
+  handle.setAttribute('stroke-width', '3');
+  const quotes = document.createElementNS(NS, 'path');
+  quotes.setAttribute('d', MARK.quotes);
+  quotes.setAttribute('fill', '#8FC1F2');
+  quotes.setAttribute('stroke', 'none');
+  svg.append(circle, handle, quotes);
   return svg;
 }
 
