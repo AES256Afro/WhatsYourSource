@@ -758,3 +758,13 @@ Verified: compile, eslint on src/tests/preview, format:check, 553 unit tests, bu
 Release 1.6.3 on the owner's word: version strings in `package.json`, the lock file and the store documents; the CHANGELOG's Unreleased section becomes 1.6.3. Checked again at 1.6.3: compile, eslint on src/tests/preview/scripts, format:check, 553 unit tests, build:all, 20 Playwright tests. Permissions, the history database, the settings, the store description and the screenshots are unchanged.
 
 Recorded, not done: the preview harness (`preview/fakes.ts`), the store screenshot `03-account-posts` (`scripts/screenshots.mjs` types "rent control") and several unit tests still use rent control as their sample topic.
+
+### 2026-12-14 · Store screenshots: a neutral sample account
+
+The owner asked for the store screenshot to match the neutral topic example. The preview harness's account (`preview/fakes.ts`, still @ridgeline_report) now posts about memory: brain-training games in June, researchers' doubts in October, sleep in November, a review in December, plus the reply, repost and one-liners the "recent posts" question leaves out. Both canned answers, their topic (science) and the search hint follow. The 14 October post was added to the topic answer's sources so its timeline entry cites the right post. `scripts/screenshots.mjs` types "memory".
+
+Regenerated: `03-account-posts.png`, and `04-timeline-and-questions.png`, whose History panel lists the account check. 01, 02, 05 and the promo tiles came out pixel-identical and were left as committed.
+
+Verified: compile, eslint on src/tests/preview/scripts, format:check, 553 unit tests, build:all, 20 Playwright tests.
+
+Recorded, not done: unit tests (`account*.test.ts*`) and one e2e test still use rent control or Measure R as sample data; they are not shown to users.
