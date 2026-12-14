@@ -21,13 +21,13 @@ Plain captures of the side panel, three per image.
 
 ![The home screen with the question picker, a fact-check result, its claims and sources](store/01-fact-check.png)
 
-![Timeline picked, the check while it runs, the timeline answer](store/02-timeline.png)
+![Image to share: the note for replies, the correction and the timeline layouts](store/02-image-to-share.png)
 
-![A question asked from the home screen, its answer with sources, the history list](store/03-ask-a-question.png)
+![A question about an account: the topic typed on its page, the posts found, how its view changed over time](store/03-account-posts.png)
 
-![An image check, what was read from the file on your device, a saved page](store/04-image-and-saved-page.png)
+![A timeline answer, a question asked directly with its answer, the history list](store/04-timeline-and-questions.png)
 
-![Settings: the ways to check, the default question and your saved questions, the first-run screen](store/05-settings.png)
+![An image check, what was read from the file on your device, the ways to check in Settings](store/05-image-check-and-settings.png)
 
 ## Install
 

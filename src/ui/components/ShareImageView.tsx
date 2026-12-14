@@ -136,7 +136,8 @@ export function ShareImageView({ result, onBack, embedded }: { result: CheckResu
             Couldn’t draw the image: {failed}
           </p>
         ) : (
-          <div className="overflow-hidden rounded-lg border border-line bg-surface-2" style={{ aspectRatio: `${size.width} / ${size.height}` }}>
+          // shrink-0: this box clips its picture, so a column short of room would squash it instead of scrolling.
+          <div className="shrink-0 overflow-hidden rounded-lg border border-line bg-surface-2" style={{ aspectRatio: `${size.width} / ${size.height}` }}>
             {preview && (
               <img
                 src={preview.url}

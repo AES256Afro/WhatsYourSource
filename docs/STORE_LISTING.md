@@ -62,10 +62,10 @@ Data-use disclosures: the extension does not collect or transmit user data to th
 Generated at 1280×800 (Chrome, Edge) and reused for AMO by `npm run screenshots`. Each is three captures of the panel side by side, as it runs, on a plain background: no scene, no captions, no slogans.
 
 1. `01-fact-check.png`: the home screen with the question picker, a fact-check result, its claims and sources.
-2. `02-timeline.png`: Timeline picked, the check while it runs, the timeline answer.
-3. `03-ask-a-question.png`: a question typed into Ask a question on the home screen, its answer with sources, the history list.
-4. `04-image-and-saved-page.png`: an image check, what was read from the file on the device, a saved page.
-5. `05-settings.png`: the ways to check, the default question and your saved questions, the first-run screen.
+2. `02-image-to-share.png`: the Image to share screen with three layouts: the note for replies (dark), the correction (light) and the timeline.
+3. `03-account-posts.png`: a question about an account: "Posts about a topic…" with the topic typed on the account's page, the posts found, and how its view changed over time. The account and its posts are made up.
+4. `04-timeline-and-questions.png`: a timeline answer, a question asked directly from the home screen with its answer, the history list.
+5. `05-image-check-and-settings.png`: an image check, what was read from the file on the device, the ways to check in Settings.
 
 Promo images (Chrome): small tile 440×280 (`promo-440x280.png`), marquee 1400×560 (`promo-1400x560.png`): the icon and the name, nothing else.
 

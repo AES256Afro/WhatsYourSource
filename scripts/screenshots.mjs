@@ -80,24 +80,49 @@ await scrollTo('Claims found');
 const claims = await panel();
 await compose('01-fact-check', [home, result, claims]);
 
-// 2. A timeline: picked on the home screen, while it runs, the answer.
+// 2. Image to share: the screen with three of its layouts, each as it draws the result above.
+await page.getByRole('button', { name: 'Make image to share' }).click();
+await page.getByRole('heading', { name: 'Image to share' }).waitFor();
+/** The layout and colours picked on the screen, once the picture has been drawn again. */
+async function shareWith(layout, colors) {
+  const before = await page.locator('img[alt^="Preview"]').getAttribute('src');
+  await page.getByLabel('Layout').selectOption({ label: layout });
+  await page.getByLabel('Colors').selectOption({ label: colors });
+  // A new picture has a new address; the first one is already there when nothing changed.
+  await page
+    .waitForFunction((old) => document.querySelector('img[alt^="Preview"]')?.getAttribute('src') !== old, before, { timeout: 5000 })
+    .catch(() => undefined);
+  await page.locator('img[alt^="Preview"]').evaluate((img) => (img.complete ? undefined : new Promise((done) => (img.onload = done))));
+  await page.waitForTimeout(200);
+  return panel();
+}
+await page.locator('img[alt^="Preview"]').waitFor();
+const note = await shareWith('Note, for replies', 'Dark');
+const correction = await shareWith('Correction, square', 'Light');
+const timelineImage = await shareWith('Timeline', 'Dark');
+await compose('02-image-to-share', [note, correction, timelineImage]);
+
+// 3. A question about an account: the topic typed on its page, the posts found, and how its view changed.
+await open('scenario=account');
+await page.getByRole('combobox', { name: 'Question to ask' }).selectOption('account-topic');
+await page.getByLabel('Topic').fill('rent control');
+const accountHome = await panel();
+await page.getByRole('button', { name: 'Search posts' }).click();
+await saved();
+const posts = await panel();
+await scrollTo('Over time');
+const overTime = await panel();
+await compose('03-account-posts', [accountHome, posts, overTime]);
+
+// 4. A timeline, a question asked directly from the home screen, and the history list.
 await open('scenario=home');
 await page.getByRole('combobox', { name: 'Question to ask' }).selectOption({ label: 'Timeline' });
-const pickTimeline = await panel();
 await checkSource();
-await page.getByText('Searched').first().waitFor({ timeout: 20_000 });
-const checking = await panel();
 await saved();
 const timeline = await panel();
-await compose('02-timeline', [pickTimeline, checking, timeline]);
-
-// 3. A question asked directly from the home screen, its answer with sources, and the history list.
 await open('scenario=home');
 const askBox = page.getByRole('textbox', { name: 'Ask a question' });
 await askBox.fill('Did Einstein really say insanity is doing the same thing over and over?');
-await askBox.evaluate((el) => el.scrollIntoView({ block: 'center' }));
-await page.waitForTimeout(300);
-const asking = await panel();
 await page.getByRole('button', { name: /^Ask$/ }).click();
 await saved();
 const answer = await panel();
@@ -105,38 +130,21 @@ await page.getByRole('button', { name: 'History' }).click();
 await page.getByRole('heading', { name: 'History' }).waitFor();
 await page.waitForTimeout(400);
 const history = await panel();
-await compose('03-ask-a-question', [asking, answer, history]);
+await compose('04-timeline-and-questions', [timeline, answer, history]);
 
-// 4. An image check, what was read from the file on the device, and a saved page.
+// 5. An image check, what was read from the file on the device, and the ways to check in Settings.
 await open('scenario=image');
 await page.getByText('Provenance').first().waitFor({ timeout: 30_000 });
 await saved();
 const image = await panel();
 await scrollTo('Provenance');
 const provenance = await panel();
-await page.getByRole('button', { name: 'History' }).click();
-await page.getByRole('heading', { name: 'History' }).waitFor();
-// The first check that has a saved page (earlier images leave several checks in the preview's history).
-await page.getByRole('button', { name: /With snapshot/ }).click();
-await page.waitForTimeout(400);
-await page.locator('button.wys-card').first().click();
-await page.getByRole('tab', { name: /Saved page/ }).click();
-await page.waitForTimeout(900);
-const savedPage = await panel();
-await compose('04-image-and-saved-page', [image, provenance, savedPage]);
-
-// 5. Settings: the ways to check, the default question and your saved questions, and the first-run screen.
 await open('scenario=local');
 await page.getByRole('button', { name: 'Settings' }).click();
 await page.getByText('How checks are done').waitFor();
 await page.waitForTimeout(300);
 const providers = await panel();
-await scrollTo('Question');
-const question = await panel();
-await open('scenario=fresh');
-await page.getByText('Check the source of anything you read').waitFor();
-const firstRun = await panel();
-await compose('05-settings', [providers, question, firstRun]);
+await compose('05-image-check-and-settings', [image, provenance, providers]);
 
 // Promo tiles: the icon and the name on the same plain background.
 for (const [w, h, name] of [

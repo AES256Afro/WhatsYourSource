@@ -710,3 +710,21 @@ Verified on main plus this commit: compile, lint, format:check, 542 unit tests, 
 
 Recorded, not done: S3-O12 (zod/mini), S5-C2 (job runner tests), M4; nothing in 1.6.0 tried by hand in Firefox; the built extension has not read live X end to end (the reader's code was run on a signed-in X search page on 2026-12-14, the whole flow only against the e2e fixture); pasting a copied picture into X's reply box is untried; the store screenshots show neither the image screen nor an account result; "posts worth reading" is the rule in the 2026-12-14 entry above, which the owner has not confirmed.
 
+### 2026-12-14 · Store screenshots show the new screens; preview squashed on Image to share
+
+The owner asked for store screenshots that show the two features of 1.6.0. The stores take five images, so the set was rearranged rather than extended (`scripts/screenshots.mjs`):
+
+1. `01-fact-check.png`: unchanged in content.
+2. `02-image-to-share.png`: the Image to share screen three times: the note for replies in dark, the correction in light, the timeline.
+3. `03-account-posts.png`: "Posts about a topic…" with a topic typed on an account's page, the posts found, and "Over time". The preview's account scenario supplies a made-up account and posts.
+4. `04-timeline-and-questions.png`: a timeline answer, a directly asked question with its answer, the history list.
+5. `05-image-check-and-settings.png`: an image check, the provenance read on the device, the ways to check in Settings.
+
+Dropped to make room: Home with Timeline picked, the check while it runs, Home with a question typed, a saved page, the default question and saved questions in Settings, the first-run screen. File names 02 to 05 changed; the README, `STORE_LISTING.md` and the upload order in `CHROME_WEB_STORE_FORM.md` name the new ones.
+
+Found while making image 2, and fixed: the preview on the Image to share screen was squashed whenever the screen's content was taller than the panel. The box that holds the picture clips it (`overflow-hidden`), which makes it a flex item that may shrink to nothing, so a full column squeezed it instead of scrolling. With a 760 px panel that is every square layout, and the note too. It now has `shrink-0`. Only the on-screen preview was wrong; the PNG was always drawn at its full size. 1.6.0 shipped with this. The e2e test of the screen now compares the preview's shape on screen with the picture's own for every layout; it failed before the fix and passes after.
+
+Verified: compile, lint, format:check, 542 unit tests, build, 20 Playwright tests; all five images looked at.
+
+Not done: no release; 1.6.0 on GitHub still has the squashed preview until the owner asks for 1.6.1.
+
