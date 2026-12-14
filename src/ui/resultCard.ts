@@ -1,6 +1,7 @@
 import { CARD_PALETTES, cardContent, cardText, layoutCard, type CardLayout, type Measure } from '@/lib/history/card';
 import { safeFilename } from '@/lib/history/export';
 import { layoutShare, shareContent, type ShareOptions } from '@/lib/history/shareImage';
+import { MARK } from '@/lib/mark';
 import type { CheckResult } from '@/lib/pipeline/schema';
 
 /** Device pixels per CSS pixel in the PNG: the 600-pixel layout becomes a 1200-pixel image, sharp on phones. */
@@ -69,7 +70,7 @@ function drawCard(ctx: CanvasRenderingContext2D, layout: CardLayout, scale: numb
         ctx.stroke();
       }
     } else if (op.kind === 'icon') {
-      drawLens(ctx, op.x, op.y, op.size, op.color);
+      drawMark(ctx, op.x, op.y, op.size, op.color);
     } else {
       ctx.font = op.font;
       ctx.fillStyle = op.color;
@@ -79,23 +80,23 @@ function drawCard(ctx: CanvasRenderingContext2D, layout: CardLayout, scale: numb
   }
 }
 
-/** The toolbar icon's lens with a tick (components/Icons.tsx `Logo`), on its 24-unit grid. */
-function drawLens(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, color: string): void {
-  const u = size / 24;
+/** The extension's mark (lib/mark.ts), drawn as `Logo` draws it in the panel: ring and handle stroked, quotation marks filled. */
+function drawMark(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, color: string): void {
   ctx.save();
   ctx.translate(x, y);
+  // The mark is on a 24-unit grid.
+  ctx.scale(size / 24, size / 24);
   ctx.strokeStyle = color;
-  ctx.lineWidth = 2.2 * u;
+  ctx.fillStyle = color;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
-  ctx.arc(10.5 * u, 10.5 * u, 6.5 * u, 0, Math.PI * 2);
-  ctx.moveTo(20 * u, 20 * u);
-  ctx.lineTo(15.5 * u, 15.5 * u);
-  ctx.moveTo(8 * u, 10.5 * u);
-  ctx.lineTo(9.8 * u, 12.3 * u);
-  ctx.lineTo(13 * u, 8.7 * u);
+  ctx.arc(MARK.ring.cx, MARK.ring.cy, MARK.ring.r, 0, Math.PI * 2);
   ctx.stroke();
+  ctx.lineWidth = 2.8;
+  ctx.stroke(new Path2D(MARK.handle));
+  ctx.fill(new Path2D(MARK.quotes));
   ctx.restore();
 }
 

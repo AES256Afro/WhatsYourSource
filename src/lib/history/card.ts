@@ -291,7 +291,7 @@ export interface CardText {
   color: string;
   align?: 'right';
 }
-/** The extension's own mark (the lens with a tick), stroked inside a square of `size` at `x`, `y`. */
+/** The extension's own mark (lib/mark.ts), drawn inside a square of `size` at `x`, `y`. */
 export interface CardIcon {
   kind: 'icon';
   name: 'lens';
