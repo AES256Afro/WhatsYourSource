@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 import sharp from 'sharp';
+import { iconSvg } from './icon-svg.mjs';
 
 const BASE = process.env.WYS_PREVIEW_URL ?? 'http://localhost:5174';
 const STORE = 'store';
@@ -146,7 +147,7 @@ for (const [w, h, name] of [
   const scale = w / 440;
   await tile.setContent(`<!doctype html><html><body style="margin:0;width:${w}px;height:${h}px;background:${BG};display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#fff">
     <div style="display:flex;align-items:center;gap:${18 * scale}px">
-      <svg width="${56 * scale}" height="${56 * scale}" viewBox="0 0 24 24" fill="none" stroke="#8FC1F2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.8" cy="10.8" r="5.8"/><path d="M19.5 19.5l-4.2-4.2"/><path d="M8.4 10.9l1.7 1.7 3-3.4"/></svg>
+      ${iconSvg(Math.round(64 * scale))}
       <div style="font-size:${30 * scale}px;font-weight:700;letter-spacing:-0.01em">WhatsYourSource</div>
     </div></body></html>`);
   await tile.screenshot({ path: `${OUT}/${name}.png` });

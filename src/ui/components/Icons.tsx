@@ -1,4 +1,5 @@
 import type { SVGProps } from 'react';
+import { MARK } from '@/lib/mark';
 
 type P = SVGProps<SVGSVGElement> & { size?: number };
 
@@ -25,9 +26,9 @@ export const Logo = (p: P) =>
   base(
     { strokeWidth: 2.2, ...p },
     <>
-      <circle cx="10.5" cy="10.5" r="6.5" />
-      <path d="M20 20l-4.5-4.5" />
-      <path d="M8 10.5l1.8 1.8 3.2-3.6" />
+      <circle cx={MARK.ring.cx} cy={MARK.ring.cy} r={MARK.ring.r} />
+      <path d={MARK.handle} strokeWidth={2.8} />
+      <path d={MARK.quotes} fill="currentColor" stroke="none" />
     </>,
   );
 export const Clock = (p: P) =>

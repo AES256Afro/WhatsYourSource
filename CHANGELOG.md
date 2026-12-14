@@ -2,6 +2,11 @@
 
 All notable changes to WhatsYourSource. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Changed
+- New icon: a magnifier over a pair of quotation marks, ink on an amber tile. The toolbar icon has its own drawing at 16 and 32 pixels, with a heavier ring and handle, so the quotation marks stay readable. The mark in the panel, the popup, the saved-page view and the highlight chip is the same shape in one color. The store images show it.
+
 ## [1.5.0] - 2026-12-12
 
 ### Added
