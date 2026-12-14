@@ -2,6 +2,11 @@
 
 All notable changes to WhatsYourSource. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Changed
+- Store screenshots 3 and 4: the sample account posts about memory and brain-training games instead of a rent measure on a local ballot, and screenshot 3 types "memory" as the topic. The extension itself is unchanged.
+
 ## [1.6.3] - 2026-12-14
 
 ### Changed

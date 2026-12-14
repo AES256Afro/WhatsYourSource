@@ -56,14 +56,14 @@ const ACCOUNT_URL = 'https://x.com/ridgeline_report';
 const status = (id: number) => `${ACCOUNT_URL}/status/19992844${id}`;
 const ACCOUNT_POSTS = [
   {
-    text: '“The definition of insanity is doing the same thing over and over again and expecting different results.” Einstein. Remember that before Measure R.',
+    text: '“The definition of insanity is doing the same thing over and over again and expecting different results.” Einstein. Remember that before your next New Year’s resolution.',
     postedAt: '2026-12-12T17:41:00.000Z',
     permalink: status(12),
     author: 'Ridgeline Report @ridgeline_report',
     stats: '212 replies, 96 reposts, 1,480 likes, 84,000 views',
   },
   {
-    text: 'Measure R would cap rent increases at 3% a year for buildings more than 15 years old. The city’s own housing report says 41% of renters here pay over a third of their income in rent.',
+    text: 'A large review of brain-training studies found that people got better at the games they practised, and little sign that their everyday memory improved.',
     postedAt: '2026-12-10T15:02:00.000Z',
     permalink: status(10),
     author: 'Ridgeline Report @ridgeline_report',
@@ -74,17 +74,17 @@ const ACCOUNT_POSTS = [
     postedAt: '2026-12-08T09:30:00.000Z',
     permalink: status(8),
     author: 'Ridgeline Report @ridgeline_report',
-    context: 'Replying to @oakdale_renters',
+    context: 'Replying to @oakdale_library',
   },
   {
-    text: 'Our rents went up 11% this year. Measure R is the only thing on the ballot that does anything about it.',
+    text: 'Memory café every Thursday at 10 in the main branch: puzzles, music and coffee. Everyone welcome.',
     postedAt: '2026-12-07T20:15:00.000Z',
-    permalink: 'https://x.com/oakdale_renters/status/1999284407',
-    author: 'Oakdale Renters @oakdale_renters',
+    permalink: 'https://x.com/oakdale_library/status/1999284407',
+    author: 'Oakdale Library @oakdale_library',
     context: 'Ridgeline Report reposted',
   },
   {
-    text: 'Rent control has failed everywhere it has been tried. Ask St. Paul: permits for new housing fell by more than 80% in the three months after its 2021 ordinance passed.',
+    text: 'Sleep does more for memory than any app. People who slept after learning a list remembered more of it the next day than people who stayed awake.',
     postedAt: '2026-11-30T18:20:00.000Z',
     permalink: status(30),
     author: 'Ridgeline Report @ridgeline_report',
@@ -92,14 +92,14 @@ const ACCOUNT_POSTS = [
   },
   { text: 'Big day tomorrow.', postedAt: '2026-11-02T22:10:00.000Z', permalink: status(2), author: 'Ridgeline Report @ridgeline_report' },
   {
-    text: 'We asked every council candidate where they stand on Measure R. Four support it, two oppose it and one would not say. Their full answers are in the thread below.',
+    text: 'We asked five memory researchers whether brain-training apps help everyday memory. Three said no, one said only for older adults and one said it is too early to tell. Their full answers are in the thread below.',
     postedAt: '2026-10-14T16:00:00.000Z',
     permalink: status(14),
     author: 'Ridgeline Report @ridgeline_report',
     stats: '44 replies, 73 reposts, 388 likes, 22,000 views',
   },
   {
-    text: 'A rent cap is worth a look if it exempts new construction. That is how Oregon wrote its 2019 law, and building there did not stop.',
+    text: 'Ten minutes of brain-training games a day could keep your memory sharp. Worth a try.',
     postedAt: '2026-06-02T14:45:00.000Z',
     permalink: status(6),
     author: 'Ridgeline Report @ridgeline_report',
@@ -107,31 +107,33 @@ const ACCOUNT_POSTS = [
   },
 ];
 
-const ACCOUNT_TOPIC_ANSWER = `@ridgeline_report has posted about rent control four times since June, and its position has hardened: in June it called a rent cap worth a look if new construction is exempt, and by late November it said rent control has failed everywhere. Its December posts describe Measure R and urge readers to vote against it. All four posts were read on X itself.
+const ACCOUNT_TOPIC_ANSWER = `@ridgeline_report has posted about memory four times since June, and its view of brain-training games has cooled: in June it said ten minutes a day could keep memory sharp, in October it reported that most of the researchers it asked doubt the apps help, and in December it shared a review that found little effect on everyday memory. In November it pointed to sleep instead. All four posts were read on X itself.
 
 \`\`\`json
 {
-  "title": "Ridgeline Report on rent control",
-  "topic": "politics",
-  "verdict": { "label": "4 posts found", "kind": "unverified", "confidence": "high", "summary": "The account moved from open to a rent cap with exemptions (June) to opposing rent control and Measure R (November on)." },
+  "title": "Ridgeline Report on memory",
+  "topic": "science",
+  "verdict": { "label": "4 posts found", "kind": "unverified", "confidence": "high", "summary": "The account moved from recommending brain-training games (June) to reporting that they do little for everyday memory (October on), and points to sleep instead (November)." },
   "originalSource": null,
   "claims": [],
   "posts": [
-    { "text": "Measure R would cap rent increases at 3% a year for buildings more than 15 years old…", "date": "2026-12-10", "url": "${status(10)}", "note": "Describes what Measure R does and cites the city's housing report." },
-    { "text": "Rent control has failed everywhere it has been tried. Ask St. Paul…", "date": "2026-11-30", "url": "${status(30)}", "note": "Its strongest statement against rent control, with a figure from St. Paul." },
-    { "text": "We asked every council candidate where they stand on Measure R…", "date": "2026-10-14", "url": "${status(14)}", "note": "Reports the candidates' positions without taking one." },
-    { "text": "A rent cap is worth a look if it exempts new construction…", "date": "2026-06-02", "url": "${status(6)}", "note": "Its earliest post on the subject, and the most favorable." }
+    { "text": "A large review of brain-training studies found that people got better at the games they practised…", "date": "2026-12-10", "url": "${status(10)}", "note": "Reports what a review of brain-training studies found, without naming the review." },
+    { "text": "Sleep does more for memory than any app…", "date": "2026-11-30", "url": "${status(30)}", "note": "Recommends sleep over apps, with one finding about sleep after learning." },
+    { "text": "We asked five memory researchers whether brain-training apps help everyday memory…", "date": "2026-10-14", "url": "${status(14)}", "note": "Reports the researchers' answers without taking a side." },
+    { "text": "Ten minutes of brain-training games a day could keep your memory sharp…", "date": "2026-06-02", "url": "${status(6)}", "note": "Its earliest post on the subject, and the most favorable to brain training." }
   ],
   "sources": [
     { "title": "Ridgeline Report on X", "url": "${status(10)}", "date": "2026-12-10" },
     { "title": "Ridgeline Report on X", "url": "${status(30)}", "date": "2026-11-30" },
+    { "title": "Ridgeline Report on X", "url": "${status(14)}", "date": "2026-10-14" },
     { "title": "Ridgeline Report on X", "url": "${status(6)}", "date": "2026-06-02" }
   ],
   "evidence": null,
   "timeline": [
-    { "date": "2 June 2026", "event": "Calls a rent cap worth a look if new construction is exempt, citing Oregon's 2019 law.", "sourceUrl": "${status(6)}" },
-    { "date": "30 November 2026", "event": "Says rent control has failed everywhere it has been tried.", "sourceUrl": "${status(30)}" },
-    { "date": "10 December 2026", "event": "Sets out what Measure R would do, two days before urging a vote against it.", "sourceUrl": "${status(10)}" }
+    { "date": "2 June 2026", "event": "Says ten minutes of brain-training games a day could keep memory sharp.", "sourceUrl": "${status(6)}" },
+    { "date": "14 October 2026", "event": "Reports that three of five memory researchers it asked say the apps do not help everyday memory.", "sourceUrl": "${status(14)}" },
+    { "date": "30 November 2026", "event": "Says sleep does more for memory than any app.", "sourceUrl": "${status(30)}" },
+    { "date": "10 December 2026", "event": "Shares a review that found gains on the practised games and little on everyday memory.", "sourceUrl": "${status(10)}" }
   ],
   "missingContext": null,
   "wouldChange": null,
@@ -139,19 +141,19 @@ const ACCOUNT_TOPIC_ANSWER = `@ridgeline_report has posted about rent control fo
 }
 \`\`\``;
 
-const ACCOUNT_RECENT_ANSWER = `Three of @ridgeline_report's recent posts say something a reader can use: its summary of Measure R, its claim about St. Paul, and its survey of the council candidates. The rest of what the page showed was a reply, a repost and one-line posts.
+const ACCOUNT_RECENT_ANSWER = `Three of @ridgeline_report's recent posts say something a reader can use: its summary of a review of brain-training studies, its post on sleep and memory, and its survey of memory researchers. The rest of what the page showed was a reply, a repost and one-line posts.
 
 \`\`\`json
 {
   "title": "Ridgeline Report's recent posts",
-  "topic": "politics",
-  "verdict": { "label": "3 posts picked", "kind": "unverified", "confidence": "high", "summary": "Recent posts are mostly about Measure R, the rent measure on the local ballot." },
+  "topic": "science",
+  "verdict": { "label": "3 posts picked", "kind": "unverified", "confidence": "high", "summary": "Recent posts are mostly about memory: brain-training apps and sleep." },
   "originalSource": null,
   "claims": [],
   "posts": [
-    { "text": "Measure R would cap rent increases at 3% a year for buildings more than 15 years old…", "date": "2026-12-10", "url": "${status(10)}", "note": "States what the measure does and gives a figure from the city's housing report." },
-    { "text": "Rent control has failed everywhere it has been tried. Ask St. Paul…", "date": "2026-11-30", "url": "${status(30)}", "note": "Makes a sweeping claim and one specific, checkable figure." },
-    { "text": "We asked every council candidate where they stand on Measure R…", "date": "2026-10-14", "url": "${status(14)}", "note": "Original reporting: each candidate's position." }
+    { "text": "A large review of brain-training studies found that people got better at the games they practised…", "date": "2026-12-10", "url": "${status(10)}", "note": "States what the review found, without naming it." },
+    { "text": "Sleep does more for memory than any app…", "date": "2026-11-30", "url": "${status(30)}", "note": "Makes one specific, checkable claim about sleep and learning." },
+    { "text": "We asked five memory researchers whether brain-training apps help everyday memory…", "date": "2026-10-14", "url": "${status(14)}", "note": "Original reporting: each researcher's answer." }
   ],
   "sources": [{ "title": "Ridgeline Report on X", "url": "${status(10)}", "date": "2026-12-10" }],
   "evidence": null,
@@ -346,7 +348,7 @@ function geminiStream(answer: string, image = false, aboutAccount = false): Read
   const chunk = (o: unknown) => enc.encode(`data: ${JSON.stringify(o)}\n\n`);
   const words = answer.split(/(?<=\s)/);
   const queries = aboutAccount
-    ? ['ridgeline_report x.com rent control']
+    ? ['ridgeline_report x.com memory']
     : image
       ? ['jakarta flood photo 2019 reuters', 'storm photo reverse image earliest']
       : ['einstein insanity quote origin', 'definition of insanity earliest appearance'];

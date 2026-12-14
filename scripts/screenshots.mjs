@@ -105,7 +105,7 @@ await compose('02-image-to-share', [note, correction, timelineImage]);
 // 3. A question about an account: the topic typed on its page, the posts found, and how its view changed.
 await open('scenario=account');
 await page.getByRole('combobox', { name: 'Question to ask' }).selectOption('account-topic');
-await page.getByLabel('Topic').fill('rent control');
+await page.getByLabel('Topic').fill('memory');
 const accountHome = await panel();
 await page.getByRole('button', { name: 'Search posts' }).click();
 await saved();
