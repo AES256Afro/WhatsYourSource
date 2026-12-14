@@ -666,3 +666,14 @@ Released as 1.5.0 on 2026-12-12 (tag v1.5.0).
 The five store screenshots were last made from 1.3.3. `scripts/screenshots.mjs` picked Timeline with a radio button, which the question dropdown replaced; it now chooses it from the "Question to ask" dropdown. Regenerated all five (1280×800, dark): they show the question dropdown on Home and "Ask instead" on a result, History with Import, the Answer language setting, and the first-run screen with the corrected "On the web" line. Promo tiles came out byte-identical. File names and order are unchanged, so the README and the store form need no edit.
 
 Not shown: a pasted image, Save as image, a web check in History. A native dropdown's open list does not appear in a page screenshot, so image 2 shows the closed dropdown with Timeline in it.
+
+### 2026-12-14 · New icon
+
+The owner picked form 6F from the icon mockups: a magnifier over a pair of quotation marks, ink (#16181B) on an amber (#E3A008) tile, with the handle running off the corner. It replaces the white lens and tick on blue.
+
+- `scripts/icon-svg.mjs` is the drawing, with three sets of weights: 16 px, 32 px, and 48 px and up. At 16 px a ring that is right at 128 px would be under two pixels wide, and quotation marks inside a lens inside a tile about two pixels across; so the lens fills the tile and the small sizes get a heavier ring and handle. `make-icons.mjs` renders it to `public/icon/` (16, 32, 48, 96, 128) and `screenshots.mjs` uses it for the two promo tiles.
+- `src/lib/mark.ts` is the same shape in one color on a 24 grid, used by `Logo` (top bar, popup, options, saved-page view, the Check source and New check buttons) and by the highlight chip. It imports nothing, so the content script stays small. The panel keeps its blue accent; only the mark's shape changed.
+- An amber tile needs no rim on a dark toolbar. A dark tile does, and white on amber is too faint at 16 px; both were tried in the mockups and dropped.
+- Store images regenerated: the five screenshots (the new mark in the top bar and on the buttons) and both promo tiles.
+
+Not done: the store listings still show the old icon until the next release is uploaded. Nothing tried by hand in Firefox.
