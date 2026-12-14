@@ -1,5 +1,6 @@
 import { saveWebCheck } from '@/lib/history/db';
 import type { CheckInput } from '@/lib/messaging/protocol';
+import { focusPostOfPage } from '@/lib/post/focus';
 import type { Ask } from '@/lib/pipeline/question';
 import { inPrivateExtensionPage } from '@/lib/storage/settings';
 import { isChatVariant, webModeName, type WebModeVariant } from '@/lib/webMode';
@@ -22,6 +23,8 @@ export async function openWebFromPage(
 ): Promise<{ ok: boolean; note: string }> {
   const { record, ...open } = opts;
   try {
+    // A new check of a post's own page asks about that post; "Compare in" (no record) reopens a saved check as it was.
+    if (record !== undefined && record !== false) input = await focusPostOfPage(input, open.sourceTab?.id);
     const opened = await openWebMode(input, variant, ask, { ...open, copy });
     // A Firefox private window's pages have a database of their own that is gone when it closes.
     if ((await record) && !inPrivateExtensionPage()) {

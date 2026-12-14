@@ -3,7 +3,7 @@ import { browser } from 'wxt/browser';
 import { clampSelection, INLINE_IMAGE_SENTINEL, LIMITS } from '@/lib/messaging/limits';
 import type { SelectionInfo } from '@/lib/messaging/protocol';
 import { MARK } from '@/lib/mark';
-import { collectPosts, extractPost } from '@/lib/post/extract';
+import { collectPosts, extractFocusedPost, extractPost } from '@/lib/post/extract';
 import { shortcutLabelForPlatform } from '@/lib/shortcut';
 import { PUBLIC_KEY, readPublicSettings, SHORTCUT_KEY, siteAllowed, type PublicSettings } from '@/lib/storage/publicSettings';
 
@@ -204,7 +204,7 @@ export default defineContentScript({
 
     const onMessage = (raw: unknown, _sender: unknown, sendResponse: (r: unknown) => void): false => {
       // Only our own extension can message a content script; a plain shape check keeps zod out of every page.
-      const msg = raw as { type?: unknown; srcUrl?: unknown; scroll?: unknown } | null;
+      const msg = raw as { type?: unknown; srcUrl?: unknown; scroll?: unknown; focused?: unknown } | null;
       const type = msg && typeof msg.type === 'string' ? msg.type : '';
       switch (type) {
         case 'wys:get-selection':
@@ -216,7 +216,7 @@ export default defineContentScript({
           return false;
         case 'wys:extract-post':
           try {
-            sendResponse(extractPost(lastContextTarget));
+            sendResponse(msg?.focused === true ? extractFocusedPost() : extractPost(lastContextTarget));
           } catch (e) {
             sendResponse({ ok: false, error: e instanceof Error ? e.message : String(e) });
           }

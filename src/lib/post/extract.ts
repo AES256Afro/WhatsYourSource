@@ -72,10 +72,88 @@ function postMeta(container: Element): { author: string; postedAt: string; perma
   return { author, postedAt, permalink };
 }
 
-export function extractPost(target: Element | null, doc: Document = document): PostInput | null {
+export function extractPost(target: Element | null, doc: Document = document, href: string = location.href): PostInput | null {
   const container = findContainer(target, doc);
   if (!container) return null;
+  const post = postFrom(container, doc);
+  if (!post) return null;
+  // On a single post's own page, the posts above the clicked one are the conversation it answers.
+  const key = postKeyOf(href);
+  if (!key) return post;
+  const items = listItems(doc);
+  const at = items.findIndex((c) => c === container || c.contains(container));
+  const focal = items.findIndex((c) => postKeyOf(postMeta(c).permalink) === key);
+  if (at < 0 || focal < 0) return post;
+  // A reply below the page's own post answers that post, not the replies listed between them.
+  return withThread(post, at <= focal ? items.slice(0, at) : items.slice(0, focal + 1));
+}
 
+/**
+ * The post a single post's address points at (x.com/B/status/2, where B answered A), read from the
+ * page as the post the question is about, with the posts above it as the conversation it answers.
+ * Null on any other page, or when no post on the page carries that address.
+ */
+export function extractFocusedPost(doc: Document = document, href: string = location.href): PostInput | null {
+  const key = postKeyOf(href);
+  if (!key) return null;
+  const items = listItems(doc);
+  const at = items.findIndex((c) => postKeyOf(postMeta(c).permalink) === key);
+  if (at < 0) return null;
+  const post = postFrom(items[at]!, doc);
+  return post ? withThread(post, items.slice(0, at)) : null;
+}
+
+/**
+ * Which post a single-post address names, as "site:id", or null for an address that is not one
+ * post's own page. Two addresses of one post (x.com and twitter.com, a trailing /photo/1) agree.
+ */
+export function postKeyOf(raw: string | null | undefined): string | null {
+  let u: URL;
+  try {
+    u = new URL(raw ?? '');
+  } catch {
+    return null;
+  }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
+  const host = u.hostname.replace(/^(www|mobile|m)\./, '').toLowerCase();
+  const path = u.pathname;
+  if (host === 'x.com' || host === 'twitter.com') {
+    const m = /^\/[A-Za-z0-9_]{1,20}\/status(?:es)?\/(\d{1,25})(?:\/|$)/.exec(path);
+    return m ? `x:${m[1]}` : null;
+  }
+  if (host === 'bsky.app') {
+    const m = /^\/profile\/[^/]+\/post\/([\w-]{1,64})(?:\/|$)/.exec(path);
+    return m ? `bsky:${m[1]}` : null;
+  }
+  if (host === 'threads.net' || host === 'threads.com') {
+    const m = /^\/@[\w.]{1,64}\/post\/([\w-]{1,64})(?:\/|$)/.exec(path);
+    return m ? `threads:${m[1]}` : null;
+  }
+  // Mastodon and the servers that copy its addresses: /@name/123 (or /@name@server/123).
+  const m = /^\/@[\w.-]{1,64}(?:@[\w.-]{1,253})?\/(\d{1,25})\/?$/.exec(path);
+  return m ? `${host}:${m[1]}` : null;
+}
+
+/** How many earlier posts go with a reply: the first of the conversation and the nearest ones before the reply. */
+const THREAD_POSTS = 3;
+const THREAD_TEXT = 1000;
+
+/** The post with the conversation it answers: the first post of it and the nearest ones above, in page order. */
+function withThread(post: PostInput, earlier: Element[]): PostInput {
+  const picked = earlier.length > THREAD_POSTS ? [earlier[0]!, ...earlier.slice(-(THREAD_POSTS - 1))] : earlier;
+  const thread: NonNullable<PostInput['thread']> = [];
+  for (const c of picked) {
+    const body = c.querySelector(BODY_SELECTOR) ?? c.querySelector('[lang]');
+    const text = visibleText(body ?? c).slice(0, THREAD_TEXT);
+    if (text.length < 2) continue;
+    const { author, permalink } = postMeta(c);
+    thread.push({ text, author: author || undefined, permalink });
+  }
+  return thread.length ? { ...post, thread } : post;
+}
+
+/** A post-like block read in full: its words, author, time, images and links. */
+function postFrom(container: Element, doc: Document): PostInput | null {
   const text = visibleText(container);
   if (text.length < 10) return null;
 
@@ -128,6 +206,7 @@ export function extractPost(target: Element | null, doc: Document = document): P
 const LIST_ITEM_SELECTOR = [
   '[data-testid="tweet"]',
   '[data-testid^="feedItem-by-"]',
+  '[data-testid^="postThreadItem-by-"]',
   'shreddit-post',
   'article',
   '[role="article"]',
@@ -148,19 +227,13 @@ export const MAX_COLLECTED_POSTS = 80;
  */
 export function collectPosts(doc: Document = document): CollectedPost[] {
   const out: CollectedPost[] = [];
-  const taken: Element[] = [];
-  for (const container of Array.from(doc.querySelectorAll(LIST_ITEM_SELECTOR))) {
-    // A quoted post inside a post belongs to the outer one.
-    if (taken.some((t) => t.contains(container))) continue;
-    // A feed keeps unseen posts as hidden stand-ins (Mastodon fills them with raw markup); only drawn posts are read.
-    if (hidden(container)) continue;
+  for (const container of listItems(doc)) {
     // Where no site-specific mark exists, the post's words are the part that states its language (X, Mastodon).
     const body = container.querySelector(BODY_SELECTOR) ?? container.querySelector('[lang]');
     // The whole block is read as well: it carries lines the body does not ("Replying to", "reposted").
     const whole = visibleText(container);
     const text = (body ? visibleText(body) : whole).slice(0, LIMITS.postText);
     if (text.length < 2) continue;
-    taken.push(container);
     const { author, postedAt, permalink } = postMeta(container);
     const stats = container.querySelector('[role="group"][aria-label]')?.getAttribute('aria-label')?.replace(/\s+/g, ' ').trim().slice(0, LIMITS.short);
     // The lines above the post's words name who reposted it or whom it answers.
@@ -175,6 +248,18 @@ export function collectPosts(doc: Document = document): CollectedPost[] {
       context: context || undefined,
     });
     if (out.length >= MAX_COLLECTED_POSTS) break;
+  }
+  return out;
+}
+
+/** The posts the page draws, outermost only (a quoted post belongs to the one quoting it), in page order. */
+function listItems(doc: Document): Element[] {
+  const out: Element[] = [];
+  for (const container of Array.from(doc.querySelectorAll(LIST_ITEM_SELECTOR))) {
+    if (out.some((t) => t.contains(container))) continue;
+    // A feed keeps unseen posts as hidden stand-ins (Mastodon fills them with raw markup); only drawn posts are read.
+    if (hidden(container)) continue;
+    out.push(container);
   }
   return out;
 }

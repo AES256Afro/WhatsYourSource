@@ -2,6 +2,7 @@ import { defineBackground } from '#imports';
 import { COMMAND_ID } from '@/lib/shortcut';
 import { browser, type Browser } from 'wxt/browser';
 import { enqueueJob } from '@/lib/jobs';
+import { focusPostOfPage } from '@/lib/post/focus';
 import { openPanel } from '@/lib/panel';
 import { clampSelection, LIMITS, MessageSchema, PostInputSchema, SelectionInfoSchema, type CheckInput, type SelectionInfo } from '@/lib/messaging/protocol';
 import {
@@ -242,7 +243,8 @@ export default defineBackground(() => {
             const reply: unknown = await browser.tabs.sendMessage(tab.id, { type: 'wys:extract-post' });
             const parsed = PostInputSchema.safeParse(reply);
             // The question is the user's, never the page's: drop anything a page-side script put there.
-            return parsed.success ? { ...parsed.data, ask: undefined } : page;
+            // Not on a post (a right-click beside one): on a post's own page, that post.
+            return parsed.success ? { ...parsed.data, ask: undefined } : await focusPostOfPage(page, tab.id);
           } catch {
             return page; // no content script on this page
           }
@@ -251,7 +253,8 @@ export default defineBackground(() => {
       }
       case 'page': {
         if (!/^https?:/i.test(pageUrl)) return; // as for 'post': nothing on the web to check
-        route(tab, pick, { kind: 'page', url: pageUrl, title: pageTitle });
+        const page: CheckInput = { kind: 'page', url: pageUrl, title: pageTitle };
+        route(tab, pick, page, () => focusPostOfPage(page, tab?.id));
         return;
       }
       case 'link': {
@@ -302,7 +305,7 @@ export default defineBackground(() => {
       if (!sel.text && target === 'panel') return;
       const input: CheckInput = sel.text
         ? { kind: 'text', text: sel.text, pageUrl: sel.pageUrl, pageTitle: sel.pageTitle, surrounding: sel.surrounding }
-        : { kind: 'page', url: pageUrl, title: sel.pageTitle || activeTab?.title || '' };
+        : await focusPostOfPage({ kind: 'page', url: pageUrl, title: sel.pageTitle || activeTab?.title || '' }, activeTab?.id);
       if (target === 'webmode') {
         await openWeb(input, activeTab);
       } else {

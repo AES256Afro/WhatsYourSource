@@ -99,6 +99,11 @@ export const PostInputSchema = z.object({
   text: z.string().min(1).max(LIMITS.text),
   images: z.array(httpUrl).max(6),
   links: z.array(httpUrl).max(12),
+  /** On a reply's own page: the posts above it, which it answers (first of the conversation, then the nearest). Context, not the subject. */
+  thread: z
+    .array(z.object({ text: z.string().min(1).max(1000), author: z.string().max(LIMITS.short).optional(), permalink: httpUrl.optional() }))
+    .max(3)
+    .optional(),
   ask,
 });
 
@@ -159,8 +164,8 @@ export const MessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('wys:open-panel') }),
   /** side panel → content: where is this image on screen? */
   z.object({ type: z.literal('wys:locate-image'), srcUrl: z.string() }),
-  /** background → content: extract the post under the last right-click. */
-  z.object({ type: z.literal('wys:extract-post') }),
+  /** background/panel → content: extract the post under the last right-click, or with `focused`, the post the page's address names. */
+  z.object({ type: z.literal('wys:extract-post'), focused: z.boolean().optional() }),
   /** side panel → content: the posts on this page as they stand; with `scroll`, move down afterwards so more load. */
   z.object({ type: z.literal('wys:collect-posts'), scroll: z.boolean().optional() }),
   /** gemini-fill (on gemini.google.com) → background: the question waiting under this one-time token (lib/webTab.ts). */

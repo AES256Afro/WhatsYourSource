@@ -143,8 +143,18 @@ export function webModeQuery(input: CheckInput, variant: WebModeVariant, fallbac
       break;
     case 'post': {
       const question = questionFor(ask, 'post').replace('this post', `this ${input.site} post`);
+      // A reply goes with the post it answers, inside the quoted text, marked as context.
+      const parent = input.thread?.at(-1);
+      const quote = parent
+        ? `${truncate(keepLines(input.text), quoteMax)}\n\n(Context only, the post this replies to${parent.author ? `, by ${oneLine(parent.author)}` : ''}:)\n${truncate(keepLines(parent.text), Math.min(600, quoteMax))}`
+        : truncate(keepLines(input.text), quoteMax);
       q = chat
-        ? chatPrompt(question, truncate(keepLines(input.text), quoteMax), webOnly(input.permalink ?? input.pageUrl), mark)
+        ? chatPrompt(
+            parent ? `${question} It is a reply: check the reply, not the post it answers.` : question,
+            quote,
+            webOnly(input.permalink ?? input.pageUrl),
+            mark,
+          )
         : `${question} "${truncate(oneLine(input.text), GOOGLE_QUOTE.post)}"`;
       break;
     }
