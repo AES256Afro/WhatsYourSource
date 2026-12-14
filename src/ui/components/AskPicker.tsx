@@ -214,7 +214,7 @@ export function AskPicker({
                 value={topic}
                 maxLength={MAX_TOPIC}
                 onChange={(e) => onTopic?.(e.target.value)}
-                placeholder="e.g. rent control"
+                placeholder="e.g. memory"
               />
             </>
           )}

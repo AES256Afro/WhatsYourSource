@@ -748,3 +748,11 @@ Verified: compile, eslint on src/tests/preview/scripts, format:check, 553 unit t
 
 Recorded, not done: not tried on live X (the fix needs the page's own post to link to `/status/ID` through its time; if X stops doing that, checks fall back to page checks). Bluesky thread pages may not link a post to itself, with the same fallback. `npm run lint` (`eslint .`) also scans `.claude/worktrees/` in this checkout and fails there.
 
+
+### 2026-12-14 · Neutral example in the topic box
+
+The owner asked for a neutral example in the "Posts about a topic" box, first on the getnerp.com demo, then in the extension. `AskPicker.tsx` now shows `e.g. memory` instead of `e.g. rent control`; the unit test that finds the box by its placeholder follows it.
+
+Verified: compile, eslint on src/tests/preview, format:check, 553 unit tests, build:all, 20 Playwright tests.
+
+Recorded, not done: the preview harness (`preview/fakes.ts`), the store screenshot `03-account-posts` (`scripts/screenshots.mjs` types "rent control") and several unit tests still use rent control as their sample topic.

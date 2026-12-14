@@ -254,7 +254,7 @@ describe('Home on an account’s page', () => {
     // A question about an account is never offered as the default for other checks.
     expect(el.textContent).not.toContain('Always ask');
     expect(button('Search posts')!.disabled).toBe(true);
-    await setValue(el.querySelector<HTMLInputElement>('input[placeholder="e.g. rent control"]')!, ' rent  "control" ');
+    await setValue(el.querySelector<HTMLInputElement>('input[placeholder="e.g. memory"]')!, ' rent  "control" ');
     await act(async () => button('Search posts')!.click());
     await wait();
     expect(reader.read.mock.calls[0]!.slice(0, 3)).toEqual([expect.objectContaining({ handle: 'ridgeline_rpt' }), 'topic', 'rent control']);
