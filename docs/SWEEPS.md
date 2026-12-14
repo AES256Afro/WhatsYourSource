@@ -704,7 +704,7 @@ Everything on main since 1.5.0: the new icon (PR #24), and the image-to-share sc
 
 Store copy: the description in `CHROME_WEB_STORE_FORM.md` gains an Accounts line under "Check more than text", a line on images sized for posting under "Keep a log", and the privacy paragraph names the posts read for a question about an account among what is sent. The single-purpose sentence and the content-script justification already covered them (#25). Version strings and release links in the store documents say 1.6.0.
 
-Store images regenerated from this commit: the five screenshots now show the "Make image to share" button under a verdict and the two account questions in the dropdown's list. File names and order are unchanged.
+Store images regenerated from this commit: the five screenshots now show the "Make image to share" button under a verdict. File names and order are unchanged. The account questions are in the question dropdown, whose open list a page screenshot does not show.
 
 Verified on main plus this commit: compile, lint, format:check, 542 unit tests, build:all (both manifests say 1.6.0), web-ext lint (0 errors, the same 9 warnings), 20 Playwright tests.
 
