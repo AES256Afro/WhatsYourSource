@@ -1,6 +1,6 @@
-# Chrome Web Store developer dashboard: every field, ready to paste (1.6.1)
+# Chrome Web Store developer dashboard: every field, ready to paste (1.6.2)
 
-Dashboard: https://chrome.google.com/webstore/devconsole → your item → **Package** → *Upload new package* for an update (**New item** the first time). Files come from the [v1.6.1 release](https://github.com/AES256Afro/WhatsYourSource/releases/tag/v1.6.1) and the `store/` folder of this repo. Work through the tabs in the order below; the dashboard will not let you submit until every tab shows a tick.
+Dashboard: https://chrome.google.com/webstore/devconsole → your item → **Package** → *Upload new package* for an update (**New item** the first time). Files come from the [v1.6.2 release](https://github.com/AES256Afro/WhatsYourSource/releases/tag/v1.6.2) and the `store/` folder of this repo. Work through the tabs in the order below; the dashboard will not let you submit until every tab shows a tick.
 
 ---
 
@@ -8,9 +8,9 @@ Dashboard: https://chrome.google.com/webstore/devconsole → your item → **Pac
 
 | Field | Entry |
 |---|---|
-| Upload | `whatsyoursource-1.6.1-chrome.zip` (from the GitHub release, or `npm run zip`) |
+| Upload | `whatsyoursource-1.6.2-chrome.zip` (from the GitHub release, or `npm run zip`) |
 
-The dashboard reads the name, version (1.6.1), description and icon from the manifest inside the zip.
+The dashboard reads the name, version (1.6.2), description and icon from the manifest inside the zip.
 
 ---
 
@@ -52,7 +52,7 @@ Pick one from the list in the side panel for the checks you start there, or set 
 
 CHECK MORE THAN TEXT
 • Images: right-click → Fact-check this image. Metadata (EXIF, Content Credentials, AI-generator hints) is read on your device first, then the image is checked for its earliest appearance. Reverse image search on Google Lens, TinEye, Bing and Yandex. Images you have checked before are recognised.
-• Posts: right-click anywhere in a social post → Fact-check this post. The post's text, links and images are checked together.
+• Posts: right-click anywhere in a social post → Fact-check this post. The post's text, links and images are checked together. On a reply's own page, checking the page checks that reply, with the post it answers as context.
 • Links and pages: right-click a link → Fact-check linked page; check the page you are on; or paste any text or link into the panel.
 • Accounts: on an account's page (X, Bluesky, Reddit, or any site with /@name addresses), ask what it has posted about a topic you type, or which of its recent posts are worth reading. The panel opens the account's page, or the site's search of it, in a tab, reads the posts shown there and closes the tab. These two questions list posts and rate nothing; any post in the list can then be fact-checked on its own.
 
