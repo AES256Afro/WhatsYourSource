@@ -658,6 +658,12 @@ test('Make image to share draws each layout at its own size, on the device', asy
     // The preview is the picture itself; its size on screen follows the layout once it is redrawn.
     await expect(panel.getByRole('img', { name: /^Preview of the image/ })).toHaveJSProperty('naturalWidth', width);
     await expect(panel.getByRole('img', { name: /^Preview of the image/ })).toHaveJSProperty('naturalHeight', height);
+    // And it is shown undistorted, also when the screen is taller than the panel and has to scroll.
+    const shown = await panel.getByRole('img', { name: /^Preview of the image/ }).evaluate((img) => {
+      const r = img.getBoundingClientRect();
+      return r.width / r.height;
+    });
+    expect(Math.abs(shown / (width / height) - 1), `${layout} preview shape`).toBeLessThan(0.01);
     const [download] = await Promise.all([panel.waitForEvent('download'), panel.getByRole('button', { name: 'Save PNG' }).click()]);
     expect(download.suggestedFilename()).toMatch(new RegExp(`^Misattributed-.*-${layout}\\.png$`));
     const file = await readFile(await download.path());

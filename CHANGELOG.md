@@ -2,6 +2,14 @@
 
 All notable changes to WhatsYourSource. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Fixed
+- Image to share: the preview on the screen was squashed whenever the screen was taller than the panel, which is nearly always for the square layouts. It now keeps the picture's shape and the screen scrolls. The saved and copied images were never affected.
+
+### Changed
+- The five store screenshots show the new screens: the Image to share screen and a question about an account each have an image of their own. They no longer show the check while it runs, a saved page, the default-question settings or the first-run screen.
+
 ## [1.6.0] - 2026-12-14
 
 ### Added
