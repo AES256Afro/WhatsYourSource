@@ -337,7 +337,13 @@ export default defineBackground(() => {
     const msg = parsed.data;
     // The question is the user's, never the page's: a content script cannot choose it.
     // Nor can it claim its text is the user's own question.
-    if ('input' in msg) msg.input = { ...msg.input, ask: undefined, ...(msg.input.kind === 'text' ? { question: undefined } : {}) };
+    if ('input' in msg)
+      msg.input = {
+        ...msg.input,
+        ask: undefined,
+        ...(msg.input.kind === 'text' ? { question: undefined } : {}),
+        ...(msg.input.kind === 'page' ? { account: undefined } : {}),
+      };
     switch (msg.type) {
       case 'wys:check': {
         if (!fromChip(sender)) return false;

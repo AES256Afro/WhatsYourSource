@@ -7,9 +7,10 @@
 When you check something, the extension sends to your chosen provider:
 
 - the highlighted text (plus the surrounding paragraph for context), **or** the image bytes (downscaled; an image you paste or choose in the panel is read on your device, its file name is not sent, and History keeps no copy of it unless it is under 2 KB), **or** the page URL and title, **or** a post's text with its links and image addresses;
+- for a question about an account (Posts about a topic, Recent posts worth reading): the account's handle and site, the address of its page, the topic you typed, and the account's own posts that the side panel read from the site (up to 40, each cut at 1,200 characters, with the date, address and count line the page showed). Posts by others on that page are left out before anything is sent, and for recent posts so are replies and posts under 15 words;
 - the address and title of the page it came from;
 - if the first provider fails and you configured a second one, the same content goes to that one instead; "Second opinion" sends it to the provider you pick;
-- an instruction prompt with the question you chose: one of the built-in ones (fact-check, explain it, summarize, timeline, find the flaws, find more sources) or a question you saved or wrote yourself.
+- an instruction prompt with the question you chose: one of the built-in ones (fact-check, find the flaws, spin and tactics, what's left out, who's behind it, find more sources, timeline, explain it, summarize, or one of the two questions about an account) or a question you saved or wrote yourself.
 - when your browser's language is not English and Settings → Answer language is "Your browser's" (the default), the name of that language (for example "German"), so the answer comes back in it.
 
 When you ask a question from the box on the home screen, only that question goes to the provider (there is no page or selection).
@@ -36,6 +37,8 @@ Two optional lookups run beside the AI during a check and can be turned off in S
 
 Outlet reputation ratings are shipped inside the extension (Wikipedia's perennial-sources list, CC BY-SA) and involve no network request.
 
+Pictures of a result (Save as image, Make image to share) are drawn in your browser from the result itself. No model draws them, nothing is fetched or uploaded to make them, and the extension keeps no copy.
+
 The extension never sends data to any other party on its own. Links you click in a result are ordinary browsing: the reverse-image buttons open Google Lens, TinEye, Bing or Yandex with the image's address, and "Archive it now" opens `web.archive.org` with the page's address.
 
 ## What is stored, and where
@@ -47,6 +50,7 @@ The extension never sends data to any other party on its own. Links you click in
 ## What the extension can see
 
 - The content script runs on pages to show the *Check source* chip and read your selection when asked. It does not read or transmit pages on its own. It is declared for all sites so the chip can appear on any page, which is why the browser shows access to all sites at install.
+- For a question about an account, the side panel opens the account's page (on X and Bluesky, the site's own search of that account) in a new tab beside yours, asks the content script for the posts shown there, moves that tab down a few times so more posts load, and closes it. To the site this is an ordinary visit from your browser, signed in or not, as if you had opened the page yourself; the extension makes no request of its own and needs no extra permission for it. The tab stays open when it showed no posts, so you can see why. Nothing is read until you press Search posts or Find posts.
 - The extension itself downloads a page or an image file only from the page you started the check on, or from a site you allowed: per site (asked in a click, for an image on another site), or all sites ("Allow all sites" in the local-model settings, so a local model can read the pages its search finds). You can decline or remove it: an image is then read from a screenshot of the visible tab, and the local model works from search snippets only.
 - `activeTab` lets the extension take a screenshot of the current tab for snapshots, and only after you used the extension's right-click menu, shortcut or toolbar button on that tab. A check started from the on-page chip is saved without a page copy unless you have granted access to that site.
 

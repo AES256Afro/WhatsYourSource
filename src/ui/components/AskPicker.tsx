@@ -1,24 +1,33 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { truncate } from '@/lib/util/url';
 import {
+  ACCOUNT_ASK_IDS,
+  accountAskHint,
   ASK_PRESETS,
   cleanCustomQuestion,
   CUSTOM_ASK_BUTTON,
+  isAccountAskId,
   MAX_CUSTOM_QUESTION,
   MAX_SAVED_QUESTIONS,
+  MAX_TOPIC,
   ASK_GROUPS,
   askIdLabel,
   questionFor,
+  type AccountAskId,
+  type AskId,
   type AskKind,
   type PresetAskId,
 } from '@/lib/pipeline/question';
 
-/** One option in the picker: a preset, one of the saved questions (by its words), or "Ask your own". */
-export type AskChoice = { kind: 'preset'; id: PresetAskId } | { kind: 'saved'; text: string } | { kind: 'own' };
+/**
+ * One option in the picker: a preset, one of the saved questions (by its words), "Ask your own", or
+ * a question about the account whose page is open.
+ */
+export type AskChoice = { kind: 'preset'; id: PresetAskId } | { kind: 'saved'; text: string } | { kind: 'own' } | { kind: 'account'; id: AccountAskId };
 
-/** The option's key in the radio group: the preset id, `saved-<index>`, or `own`. */
+/** The option's key in the radio group: the preset or account question id, `saved-<index>`, or `own`. */
 function keyOf(choice: AskChoice, saved: readonly string[]): string {
-  if (choice.kind === 'preset') return choice.id;
+  if (choice.kind === 'preset' || choice.kind === 'account') return choice.id;
   if (choice.kind === 'saved') {
     const i = saved.indexOf(choice.text);
     return i >= 0 ? `saved-${i}` : 'own';
@@ -29,6 +38,7 @@ function keyOf(choice: AskChoice, saved: readonly string[]): string {
 function choiceOf(key: string, saved: readonly string[]): AskChoice {
   if (key.startsWith('saved-')) return { kind: 'saved', text: saved[Number(key.slice(6))] ?? '' };
   if (key === 'own') return { kind: 'own' };
+  if (isAccountAskId(key as AskId)) return { kind: 'account', id: key as AccountAskId };
   return { kind: 'preset', id: key as PresetAskId };
 }
 
@@ -44,6 +54,9 @@ export function AskPicker({
   onOwn,
   onSave,
   kind = 'text',
+  account,
+  topic = '',
+  onTopic,
 }: {
   selected: AskChoice;
   saved: readonly string[];
@@ -55,6 +68,11 @@ export function AskPicker({
   /** When given, typed words can be kept as a saved question ("Save this question"). */
   onSave?: (text: string) => void;
   kind?: AskKind;
+  /** The account whose page is open, as shown ("@name on x.com"); with it the questions about the account are offered. */
+  account?: string;
+  /** What "Posts about a topic" looks for. */
+  topic?: string;
+  onTopic?: (text: string) => void;
 }) {
   const id = useId();
   // The draft is what is on screen; it is handed up shortly after typing stops, so a click on
@@ -88,8 +106,15 @@ export function AskPicker({
       box.current?.focus();
     }
   }, [current]);
+  const topicBox = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (current === 'account-topic' && focusWanted.current) {
+      focusWanted.current = false;
+      topicBox.current?.focus();
+    }
+  }, [current]);
   const select = (key: string) => {
-    focusWanted.current = key === 'own';
+    focusWanted.current = key === 'own' || key === 'account-topic';
     if (key !== current) onSelect(choiceOf(key, saved));
   };
 
@@ -110,6 +135,16 @@ export function AskPicker({
             ))}
           </optgroup>
         ))}
+        {account && (
+          <optgroup label="About this account">
+            {ACCOUNT_ASK_IDS.map((k) => (
+              <option key={k} value={k}>
+                {askIdLabel(k)}
+                {k === 'account-topic' ? '…' : ''}
+              </option>
+            ))}
+          </optgroup>
+        )}
         <optgroup label="Your questions">
           {saved.map((q, i) => (
             <option key={`saved-${i}`} value={`saved-${i}`}>
@@ -164,6 +199,28 @@ export function AskPicker({
               </span>
             </span>
           )}
+        </>
+      ) : selected.kind === 'account' ? (
+        <>
+          {selected.id === 'account-topic' && (
+            <>
+              <label htmlFor={`${id}-topic`} className="wys-label">
+                Topic
+              </label>
+              <input
+                ref={topicBox}
+                id={`${id}-topic`}
+                className="wys-input h-8 text-[13px]"
+                value={topic}
+                maxLength={MAX_TOPIC}
+                onChange={(e) => onTopic?.(e.target.value)}
+                placeholder="e.g. rent control"
+              />
+            </>
+          )}
+          <span className="text-[12px] leading-4 text-ink-2 wrap-anywhere">
+            {accountAskHint(selected.id)}. About {account}; not a fact-check.
+          </span>
         </>
       ) : selected.kind === 'saved' ? (
         <span className="text-[12px] leading-4 text-ink-2 wrap-anywhere">Asks your saved question: “{selected.text}”</span>

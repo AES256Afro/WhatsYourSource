@@ -1,8 +1,10 @@
 import type { CheckInput } from '../messaging/protocol';
 import { toProviderError, type LlmProvider, type ProviderErrorCode, type RawSource, type Usage } from '../providers/types';
 import type { ProviderId } from '../storage/settings';
-import { buildSources, resolveClaims, resolveOriginal, resolveTimeline } from './merge';
+import { buildSources, resolveClaims, resolveOriginal, resolvePosts, resolveTimeline } from './merge';
 import { buildRepairRequest, buildRequest } from './prompts';
+import { isAccountAskId, normalizeAsk } from './question';
+import { normalizeUrl } from '../util/url';
 import { extractJsonBlock, parseModelResult, type CheckResult, type LocalProvenance, type ModelResult, stripThinking, TOPICS } from './schema';
 
 /** Every way a check can fail, so hints and fallback rules are checked exhaustively by the compiler. */
@@ -111,6 +113,7 @@ export async function* runCheck(input: CheckInput, provider: LlmProvider, signal
     return;
   }
 
+  const accountAsk = isAccountAskId(normalizeAsk(input.ask).id);
   const extracted = extractJsonBlock(text);
   const narrative = extracted.narrative;
   let parsed = parseModelResult(extracted.jsonText);
@@ -119,7 +122,7 @@ export async function* runCheck(input: CheckInput, provider: LlmProvider, signal
     yield { type: 'status', message: 'Tidying up the answer…' };
     try {
       let repairText = '';
-      for await (const ev of provider.generate(buildRepairRequest(text), signal)) {
+      for await (const ev of provider.generate(buildRepairRequest(text, accountAsk), signal)) {
         if (ev.type === 'delta') repairText += ev.text;
       }
       const again = extractJsonBlock(repairText);
@@ -133,6 +136,11 @@ export async function* runCheck(input: CheckInput, provider: LlmProvider, signal
 
   const model: ModelResult | null = parsed.ok ? parsed.value : null;
   const sources = buildSources(model, raw);
+  if (accountAsk && input.kind === 'page') {
+    // A post's address the extension read on the site is no model's invention: it counts as retrieved.
+    const read = new Set((input.account?.posts ?? []).map((p) => (p.permalink ? normalizeUrl(p.permalink) : '')));
+    for (const s of sources) if (read.has(normalizeUrl(s.url))) s.verified = true;
+  }
   const result: CheckResult = {
     id: crypto.randomUUID(),
     createdAt: Date.now(),
@@ -140,7 +148,8 @@ export async function* runCheck(input: CheckInput, provider: LlmProvider, signal
     provider: { id: provider.id, label: provider.label, model: provider.model },
     narrative: narrative || (model ? model.verdict.summary : text.trim()),
     verdict: model
-      ? { ...model.verdict }
+      ? // A search of an account's posts finds or does not find; it never rates anything, whatever the model wrote.
+        { ...model.verdict, ...(accountAsk ? { kind: 'unverified' as const } : {}) }
       : { label: 'See assessment', kind: 'unverified', confidence: 'low', summary: 'The answer could not be structured; read the assessment below.' },
     originalSource: resolveOriginal(model, sources),
     claims: resolveClaims(model, sources),
@@ -152,6 +161,7 @@ export async function* runCheck(input: CheckInput, provider: LlmProvider, signal
     title: model?.title?.replace(/\s+/g, ' ').trim().slice(0, 140) || undefined,
     topic: TOPICS.find((t) => t === model?.topic?.trim().toLowerCase()),
     timeline: resolveTimeline(model, sources),
+    ...(accountAsk ? { posts: resolvePosts(model, sources, input.kind === 'page' ? (input.account?.posts ?? []) : []) } : {}),
     evidence:
       model?.evidence && (model.evidence.for.length || model.evidence.against.length)
         ? { for: model.evidence.for, against: model.evidence.against }

@@ -48,7 +48,9 @@ export function InputCard({ input, when, clamp, deferImages }: { input: CheckInp
         ? 'Checked image'
         : input.kind === 'post'
           ? 'Checked post'
-          : 'Checked page';
+          : input.account
+            ? 'Account'
+            : 'Checked page';
   const meta = [label, site, when].filter(Boolean).join(' · ');
   const long = input.kind === 'text' ? input.text.length > 280 : input.kind === 'post' ? input.text.length > 360 : false;
   const clamped = !expanded && (clamp || long);

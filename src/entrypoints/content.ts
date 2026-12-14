@@ -3,7 +3,7 @@ import { browser } from 'wxt/browser';
 import { clampSelection, INLINE_IMAGE_SENTINEL, LIMITS } from '@/lib/messaging/limits';
 import type { SelectionInfo } from '@/lib/messaging/protocol';
 import { MARK } from '@/lib/mark';
-import { extractPost } from '@/lib/post/extract';
+import { collectPosts, extractPost } from '@/lib/post/extract';
 import { shortcutLabelForPlatform } from '@/lib/shortcut';
 import { PUBLIC_KEY, readPublicSettings, SHORTCUT_KEY, siteAllowed, type PublicSettings } from '@/lib/storage/publicSettings';
 
@@ -204,7 +204,7 @@ export default defineContentScript({
 
     const onMessage = (raw: unknown, _sender: unknown, sendResponse: (r: unknown) => void): false => {
       // Only our own extension can message a content script; a plain shape check keeps zod out of every page.
-      const msg = raw as { type?: unknown; srcUrl?: unknown } | null;
+      const msg = raw as { type?: unknown; srcUrl?: unknown; scroll?: unknown } | null;
       const type = msg && typeof msg.type === 'string' ? msg.type : '';
       switch (type) {
         case 'wys:get-selection':
@@ -219,6 +219,21 @@ export default defineContentScript({
             sendResponse(extractPost(lastContextTarget));
           } catch (e) {
             sendResponse({ ok: false, error: e instanceof Error ? e.message : String(e) });
+          }
+          return false;
+        case 'wys:collect-posts':
+          // For a question about an account, asked in the side panel. The page is only read; with
+          // `scroll` (a tab the panel opened for this) it is moved down one step so more posts load.
+          try {
+            const scroller = document.scrollingElement ?? document.documentElement;
+            sendResponse({
+              pageUrl: location.href.slice(0, LIMITS.url),
+              posts: collectPosts(),
+              more: window.innerHeight + scroller.scrollTop < scroller.scrollHeight - 40,
+            });
+            if (msg?.scroll === true) window.scrollBy({ top: Math.round(window.innerHeight * 1.6), behavior: 'instant' });
+          } catch {
+            sendResponse(null);
           }
           return false;
         case 'wys:locate-image': {

@@ -1,6 +1,8 @@
+import { LIMITS } from '../messaging/limits';
+import type { AccountPost } from '../messaging/protocol';
 import type { RawSource } from '../providers/types';
 import { domainOf, isHttpUrl, normalizeUrl, stripTracking } from '../util/url';
-import type { Claim, ModelResult, OriginalSource, Source, TimelineEvent } from './schema';
+import type { Claim, FoundPost, ModelResult, OriginalSource, Source, TimelineEvent } from './schema';
 
 /**
  * Sources shown to the user = what the search machinery actually touched (verified) + what the
@@ -85,6 +87,49 @@ export function resolveTimeline(model: ModelResult | null, sources: Source[]): T
     sourceId: t.sourceUrl ? findSource(sources, t.sourceUrl)?.id : undefined,
   }));
   return events.length ? events : undefined;
+}
+
+/** How many of an account's posts an answer lists. */
+export const MAX_FOUND_POSTS = 12;
+
+/** Letters and digits only, so a post matches itself whatever the model did to its punctuation and spacing. */
+const wordsOf = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+
+/**
+ * The posts an answer about an account lists. A post the extension itself read on the site (`read`)
+ * is shown in the site's own words, with the address and date the page gave: the model only chose
+ * it. Any other post is the model's account of what it found by search, so it keeps an address only
+ * when the provider's search retrieved that page, and the panel says its wording is unconfirmed.
+ */
+export function resolvePosts(model: ModelResult | null, sources: Source[], read: readonly AccountPost[]): FoundPost[] | undefined {
+  const listed = model?.posts ?? [];
+  if (!listed.length) return undefined;
+  const taken = new Set<AccountPost>();
+  return listed.slice(0, MAX_FOUND_POSTS).map((p): FoundPost => {
+    const url = p.url && isHttpUrl(p.url) ? normalizeUrl(p.url) : '';
+    // The model may shorten a post with an ellipsis; its start is still the post's own.
+    const start = wordsOf(p.text.split(/…|\.{3}/)[0] ?? '').slice(0, 60);
+    const match = read.find(
+      (r) => !taken.has(r) && ((!!url && !!r.permalink && normalizeUrl(r.permalink) === url) || (start.length >= 20 && wordsOf(r.text).includes(start))),
+    );
+    const note = p.note?.trim().slice(0, 400) || undefined;
+    if (match) {
+      taken.add(match);
+      return { text: match.text, date: match.postedAt ?? (p.date?.trim().slice(0, 60) || undefined), url: match.permalink, note, read: true };
+    }
+    const source = p.url ? findSource(sources, p.url, { exact: true }) : undefined;
+    return {
+      text: p.text.trim().slice(0, LIMITS.accountPost),
+      date: p.date?.trim().slice(0, 60) || undefined,
+      url: source?.verified ? source.url : undefined,
+      note,
+      read: false,
+    };
+  });
 }
 
 export function resolveOriginal(model: ModelResult | null, sources: Source[]): OriginalSource | undefined {

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import type { CheckResult, TimelineEvent } from '@/lib/pipeline/schema';
 import { localStamp, resultToTsvRow, TABLE_HEADINGS_TSV } from '@/lib/history/row';
 import { downloadBlob } from '@/lib/history/export';
@@ -12,9 +12,9 @@ import { ratingFor } from '@/lib/lookups/credibility';
 import { requestOrigin } from '@/lib/permissions';
 import { Cite, Count, Label, ProviderBadge, TextAction, formatUsd, timeAgo } from './common';
 import { isDirectQuestion, type CheckInput } from '@/lib/messaging/protocol';
-import { askLabel, normalizeAsk, questionFor, type Ask } from '@/lib/pipeline/question';
+import { askLabel, isAccountAskId, normalizeAsk, questionFor, type Ask } from '@/lib/pipeline/question';
 import { truncate } from '@/lib/util/url';
-import { Check, Copy, External, Logo, Refresh } from './Icons';
+import { Check, Copy, External, Image, Logo, Refresh } from './Icons';
 import { InputCard } from './InputCard';
 import { Narrative } from './Narrative';
 import { ProvenancePanel } from './ProvenancePanel';
@@ -23,10 +23,14 @@ import { useSeenBefore } from '../hooks/useSeenBefore';
 import type { PreviousResult } from '../hooks/useCheckRun';
 import { useFollowUps } from '../hooks/useFollowUps';
 import { FollowUpBox, FollowUpList } from './FollowUps';
+import { FoundPosts } from './FoundPosts';
 import type { FollowUp } from '@/lib/pipeline/schema';
 import { SearchSuggestions } from './SearchSuggestions';
 import { SourceList } from './SourceList';
 import { VerdictBanner } from './VerdictBanner';
+
+// Loaded on first use: most results are read, not shared.
+const ShareImageView = lazy(() => import('./ShareImageView').then((m) => ({ default: m.ShareImageView })));
 
 /**
  * Reading order follows the question that was asked. A fact-check: verdict, original source,
@@ -49,6 +53,7 @@ export function ResultView({
   onSecondOpinion,
   otherAsks,
   onAsk,
+  onCheckPost,
   note,
   previous,
   onOpenDetail,
@@ -80,6 +85,8 @@ export function ResultView({
   /** Other questions the same content could be asked, and the way to ask one. */
   otherAsks?: Ask[];
   onAsk?: (ask: Ask) => void;
+  /** Starts a fact-check of one of the posts an account question found. */
+  onCheckPost?: (input: CheckInput) => void;
   /** The earlier result this one follows: the answer a second opinion responds to, or the answer to the question asked before. */
   previous?: PreviousResult;
   /** Opens a saved check (the previous result, an earlier check of the same image). */
@@ -133,11 +140,22 @@ export function ResultView({
     );
   const usd = formatUsd(result.usage?.estUsd);
   const verdictRef = useRef<HTMLDivElement>(null);
+  // The "Image to share" screen stands in for the result while it is open; a new result closes it.
+  const [sharing, setSharing] = useState<string | null>(null);
+  const shareButton = useRef<HTMLButtonElement>(null);
+  const wasSharing = useRef(false);
   useEffect(() => {
-    if (!embedded) verdictRef.current?.focus();
-  }, [embedded, result.id]);
+    if (sharing === result.id) wasSharing.current = true;
+    else if (wasSharing.current) {
+      wasSharing.current = false;
+      // Back from the image screen: focus returns to the button that opened it.
+      shareButton.current?.focus();
+    } else if (!embedded) verdictRef.current?.focus();
+  }, [embedded, result.id, sharing]);
   const o = result.originalSource;
   const askId = normalizeAsk(result.input.ask).id;
+  // A question about an account: its posts are the answer, and nothing here is rated.
+  const accountAsk = isAccountAskId(askId);
   // A fact-check reads verdict, source, reasoning. Any other question was not "is it true?", so its answer leads.
   const answerFirst = askId !== 'factcheck';
   const answer = (
@@ -154,6 +172,14 @@ export function ResultView({
     </TextAction>
   );
 
+  if (sharing === result.id) {
+    return (
+      <Suspense fallback={<div className="p-4 text-[13px] text-ink-2">Loading…</div>}>
+        <ShareImageView result={result} embedded={embedded} onBack={() => setSharing(null)} />
+      </Suspense>
+    );
+  }
+
   return (
     <div className={embedded ? 'flex flex-col' : 'flex h-full flex-col'}>
       <div className={`flex grow flex-col gap-3.5 p-3.5 ${embedded ? '' : 'overflow-y-auto'}`}>
@@ -165,12 +191,21 @@ export function ResultView({
               <span className="font-semibold text-ink">{askLabel(result.input.ask)}:</span> “{questionFor(result.input.ask, result.input.kind)}”
             </p>
           )}
-          {!direct && otherAsks && otherAsks.length > 0 && onAsk && <AskInstead asks={otherAsks} kind={result.input.kind} onAsk={onAsk} />}
+          {/* The other questions are about a piece of content; an account's page is not one. */}
+          {!direct && !accountAsk && otherAsks && otherAsks.length > 0 && onAsk && <AskInstead asks={otherAsks} kind={result.input.kind} onAsk={onAsk} />}
         </div>
         {/* Published fact-checks lead a fact-check; for any other question they follow the answer. */}
         {!answerFirst && result.factChecks && <FactCheckBanner checks={result.factChecks} />}
-        {answerFirst && <Label>How far to trust it</Label>}
-        <VerdictBanner ref={verdictRef} verdict={result.verdict} />
+        {answerFirst && <Label>{accountAsk ? 'What was found' : 'How far to trust it'}</Label>}
+        <VerdictBanner ref={verdictRef} verdict={result.verdict} plain={accountAsk} />
+        {/* Without a structured answer there is no verdict, point or source to draw. */}
+        {!result.degraded && !accountAsk && (
+          <div className="-mt-1.5 flex">
+            <button ref={shareButton} type="button" className="wys-btn h-8 px-2.5 text-[12px]" onClick={() => setSharing(result.id)}>
+              <Image size={14} /> Make image to share
+            </button>
+          </div>
+        )}
         {previous && (
           <p className="m-0 text-[12px] leading-4 text-ink-2">
             {previous.label}: <span className="font-semibold text-ink">{previous.verdict}</span>
@@ -193,7 +228,8 @@ export function ResultView({
         )}
 
         {/* The answer to the question that was asked comes straight after the verdict. */}
-        {askId === 'timeline' && <Timeline events={result.timeline} />}
+        {accountAsk && <FoundPosts result={result} onCheckPost={onCheckPost} />}
+        {(askId === 'timeline' || accountAsk) && <Timeline events={result.timeline} label={accountAsk ? 'Over time' : undefined} />}
         {answerFirst && answer}
         {answerFirst && result.factChecks && <FactCheckBanner checks={result.factChecks} />}
         {o && (
@@ -239,7 +275,7 @@ export function ResultView({
         )}
 
         {!answerFirst && answer}
-        {askId !== 'timeline' && <Timeline events={result.timeline} />}
+        {askId !== 'timeline' && !accountAsk && <Timeline events={result.timeline} />}
         <EvidencePanel result={result} />
 
         {result.input.kind === 'image' && result.provenance && (
@@ -332,8 +368,9 @@ export function ResultView({
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] text-ink-2">
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             {compare}
-            <TextAction onClick={() => void saveImage()}>Save as image</TextAction>
-            {canCopyImage() && <TextAction onClick={() => void copyImage()}>Copy as image</TextAction>}
+            {/* The card is built around a verdict; an account's posts have none. */}
+            {!accountAsk && <TextAction onClick={() => void saveImage()}>Save as image</TextAction>}
+            {!accountAsk && canCopyImage() && <TextAction onClick={() => void copyImage()}>Copy as image</TextAction>}
             <TextAction onClick={() => void copyRow()}>Copy as spreadsheet row</TextAction>
             <TextAction onClick={() => void copyHeadings()}>Copy column headings</TextAction>
           </span>
@@ -383,12 +420,12 @@ export function ResultView({
 }
 
 /** Dated events, earliest first, as the model ordered them. */
-function Timeline({ events }: { events?: TimelineEvent[] }) {
+function Timeline({ events, label = 'Timeline' }: { events?: TimelineEvent[]; label?: string }) {
   if (!events?.length) return null;
   return (
     <div className="flex flex-col gap-1.5">
       <Label>
-        Timeline <Count n={events.length} />
+        {label} <Count n={events.length} />
       </Label>
       <ol className="wys-card m-0 flex list-none flex-col gap-2 px-3 py-2.5">
         {events.map((t, i) => (
@@ -431,9 +468,18 @@ function toMarkdown(r: CheckResult, followUps: FollowUp[] = r.followUps ?? []): 
         : r.input.kind === 'post'
           ? `Post on ${r.input.site}${r.input.author ? ` by ${r.input.author}` : ''}${r.input.permalink ? ` (${r.input.permalink})` : ''}:\n> ${r.input.text.replace(/\n/g, '\n> ')}`
           : `Page: ${r.input.url}`;
-  lines.push(`**${r.verdict.label}** (${r.verdict.confidence} confidence): ${r.verdict.summary}`, '', subject, '');
+  const accountAsk = isAccountAskId(normalizeAsk(r.input.ask).id);
+  lines.push(`**${r.verdict.label}**${accountAsk ? '' : ` (${r.verdict.confidence} confidence)`}: ${r.verdict.summary}`, '', subject, '');
   if (!direct) lines.push(`Question: ${questionFor(r.input.ask, r.input.kind)}`, '');
   lines.push(r.narrative, '');
+  if (r.posts?.length) {
+    lines.push('**Posts**');
+    for (const p of r.posts)
+      lines.push(
+        `- ${p.date ? `${p.date}: ` : ''}${p.text.replace(/\s+/g, ' ')}${p.url ? ` (${p.url})` : ''}${p.read ? '' : ' [found by search; wording not confirmed]'}`,
+      );
+    lines.push('');
+  }
   if (r.timeline?.length) {
     lines.push('Timeline:');
     for (const t of r.timeline) lines.push(`- ${t.date ? `${t.date}: ` : ''}${t.event}${t.sourceId ? ` [${t.sourceId}]` : ''}`);

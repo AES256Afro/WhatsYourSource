@@ -1,4 +1,4 @@
-import { normalizeAsk } from '@/lib/pipeline/question';
+import { isAccountAskId, normalizeAsk } from '@/lib/pipeline/question';
 import { defaultAsk } from '@/lib/storage/settings';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { enforceSnapshotCap, saveCheck, updateCheckResult } from '@/lib/history/db';
@@ -310,7 +310,8 @@ export function useCheckRun(deps: CheckRunDeps) {
       // Outlet ratings come from a list inside the extension, so they go on screen now instead of
       // waiting for the Wayback Machine (1–6 seconds) with everything else.
       const originalUrl = finished.originalSource?.url;
-      const rated = await sourceRatings(finished.sources, originalUrl, s);
+      // An account's own posts are what was asked for, not sources to weigh: its site gets no outlet rating.
+      const rated = isAccountAskId(input.ask?.id ?? 'factcheck') ? { credibility: {}, mixNotes: [] } : await sourceRatings(finished.sources, originalUrl, s);
       if (Object.keys(rated.credibility).length || rated.mixNotes.length) {
         finished = { ...finished, credibility: rated.credibility, mixNotes: rated.mixNotes.length ? rated.mixNotes : undefined };
         setPhase({ phase: 'result', result: finished, save, previous, rerun }, { quiet: true });

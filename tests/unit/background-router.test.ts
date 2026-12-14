@@ -61,6 +61,19 @@ describe('S5-C1: the background router', () => {
     expect(input.ask).toBeUndefined();
   });
 
+  it('drops account posts a page tries to supply: only the panel reads those', async () => {
+    const page = {
+      kind: 'page',
+      url: 'https://x.com/someone',
+      title: 'Someone',
+      account: { site: 'x.com', handle: 'someone', posts: [{ text: 'A post the page made up for this account.' }] },
+    };
+    expect(await send({ type: 'wys:check', input: page }, { tab: tab(21), frameId: 0 })).toEqual({ ok: true });
+    const [input] = M.enqueueJob.mock.calls[0] as unknown as [{ kind: string; account?: unknown }];
+    expect(input.kind).toBe('page');
+    expect(input.account).toBeUndefined();
+  });
+
   it('refuses a check from a sub-frame, from no tab, or a second one from the same tab within 800 ms', async () => {
     expect(await send({ type: 'wys:check', input: TEXT }, { tab: tab(8), frameId: 3 })).toBe('ignored');
     expect(await send({ type: 'wys:check', input: TEXT }, { frameId: 0 })).toBe('ignored');

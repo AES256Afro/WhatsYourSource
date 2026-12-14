@@ -4,14 +4,48 @@
  * Its own module, with no imports, so the popup and the background can use it cheaply.
  */
 // Stored settings keep the id, so ids are never renamed; new presets go before 'custom'. Display order is ASK_GROUPS.
-export const ASK_IDS = ['factcheck', 'explain', 'summarize', 'timeline', 'flaws', 'sources', 'tactics', 'omitted', 'who', 'custom'] as const;
+export const ASK_IDS = [
+  'factcheck',
+  'explain',
+  'summarize',
+  'timeline',
+  'flaws',
+  'sources',
+  'tactics',
+  'omitted',
+  'who',
+  'account-topic',
+  'account-recent',
+  'custom',
+] as const;
 export type AskId = (typeof ASK_IDS)[number];
-export type PresetAskId = Exclude<AskId, 'custom'>;
+/**
+ * Questions about the account behind a page, not about a piece of content: a search of its own posts.
+ * They are offered only in the side panel, on an account's page, and are never a default, a menu row
+ * or an "Ask instead" choice.
+ */
+export const ACCOUNT_ASK_IDS = ['account-topic', 'account-recent'] as const;
+export type AccountAskId = (typeof ACCOUNT_ASK_IDS)[number];
+export type PresetAskId = Exclude<AskId, 'custom' | AccountAskId>;
 
-/** Which question to ask; `custom` carries the user's own words when `id` is `'custom'`. */
+/**
+ * Which question to ask; `custom` carries the user's own words when `id` is `'custom'`, `topic` what
+ * to look for when it is `'account-topic'`.
+ */
 export interface Ask {
   id: AskId;
   custom?: string;
+  topic?: string;
+}
+
+export function isAccountAskId(id: AskId): id is AccountAskId {
+  return id === 'account-topic' || id === 'account-recent';
+}
+/** A topic is a few words, not a question. */
+export const MAX_TOPIC = 80;
+/** A topic as it will be sent: one line, bounded, without quotation marks of its own. */
+export function cleanTopic(s: string | undefined): string {
+  return (s ?? '').replace(/["“”]/g, '').replace(/\s+/g, ' ').trim().slice(0, MAX_TOPIC);
 }
 
 export const DEFAULT_ASK: Ask = { id: 'factcheck' };
@@ -161,6 +195,24 @@ export const ASK_GROUPS: readonly { label: string; ids: readonly PresetAskId[] }
   { label: 'Understand it', ids: ['explain', 'summarize'] },
 ];
 
+const ACCOUNT_ASKS: Record<AccountAskId, { label: string; hint: string; question: (topic: string) => string; detail: string }> = {
+  'account-topic': {
+    label: 'Posts about a topic',
+    hint: 'Finds what this account has posted about a topic you type, and how its view has changed',
+    // Single marks: the question is itself shown in quotation marks.
+    question: (topic) => `What has this account posted about ‘${topic}’?`,
+    detail:
+      'List the account’s own posts about that topic in the "posts" field, newest first, including posts that are about it without using those exact words. Say in the summary what the account says about it, and in the "timeline" field how that has changed over time if it has. This is a search of the account’s posts, not a fact-check of them.',
+  },
+  'account-recent': {
+    label: 'Recent posts worth reading',
+    hint: 'Picks the account’s recent posts that say the most, leaving out replies, reposts and one-liners',
+    question: () => 'Which of this account’s recent posts are worth reading?',
+    detail:
+      'Pick up to 6 of the account’s own recent posts that say the most: ones that make a specific claim, cite a source, or give detail a reader can use. Leave out replies, reposts, one-line reactions, jokes and promotions. Put them in the "posts" field, newest first, each with one sentence on why it is worth reading. Do not judge here whether what they say is true.',
+  },
+};
+
 const CUSTOM_DETAIL =
   'Answer that question first and directly, from what you can find. Then, as always, say how far the content can be trusted and where it comes from.';
 
@@ -172,6 +224,11 @@ export function cleanCustomQuestion(s: string | undefined): string {
 /** The ask to use: the one given, unless it is a custom ask with no text (then the default). */
 export function normalizeAsk(ask: Ask | undefined | null): Ask {
   if (!ask || !ASK_IDS.includes(ask.id)) return DEFAULT_ASK;
+  if (ask.id === 'account-topic') {
+    const topic = cleanTopic(ask.topic);
+    // A topic search with no topic is the other account question.
+    return topic ? { id: 'account-topic', topic } : { id: 'account-recent' };
+  }
   if (ask.id !== 'custom') return { id: ask.id };
   const custom = cleanCustomQuestion(ask.custom);
   return custom ? { id: 'custom', custom } : DEFAULT_ASK;
@@ -180,13 +237,20 @@ export function normalizeAsk(ask: Ask | undefined | null): Ask {
 /** The question in the user's words, for this kind of content. */
 export function questionFor(ask: Ask | undefined | null, kind: AskKind): string {
   const a = normalizeAsk(ask);
+  if (isAccountAskId(a.id)) return ACCOUNT_ASKS[a.id].question(a.topic ?? '');
   return a.id === 'custom' ? (a.custom ?? '') : ASK_PRESETS[a.id].question[kind];
 }
 
 /** What the model should do beyond answering the question. */
 export function detailFor(ask: Ask | undefined | null, kind: AskKind): string {
   const a = normalizeAsk(ask);
+  if (isAccountAskId(a.id)) return ACCOUNT_ASKS[a.id].detail;
   return a.id === 'custom' ? CUSTOM_DETAIL : ASK_PRESETS[a.id].detail[kind];
+}
+
+/** The line under the picker for an account question. */
+export function accountAskHint(id: AccountAskId): string {
+  return ACCOUNT_ASKS[id].hint;
 }
 
 /** The picker's button for writing a question. An action, so never used as the name of a question that was asked. */
@@ -197,11 +261,13 @@ export const CUSTOM_ASK_NAME = 'Your question';
 /** The name of a question that was or will be asked ("Fact-check", "Timeline", "Your question"). */
 export function askLabel(ask: Ask | undefined | null): string {
   const a = normalizeAsk(ask);
+  if (isAccountAskId(a.id)) return ACCOUNT_ASKS[a.id].label;
   return a.id === 'custom' ? CUSTOM_ASK_NAME : ASK_PRESETS[a.id].label;
 }
 
 /** The label of an option in the picker, where the custom one is an invitation ("Ask your own"). */
 export function askIdLabel(id: AskId): string {
+  if (isAccountAskId(id)) return ACCOUNT_ASKS[id].label;
   return id === 'custom' ? CUSTOM_ASK_BUTTON : ASK_PRESETS[id].label;
 }
 
@@ -239,6 +305,7 @@ export function availableAsks(saved: readonly string[] | string | undefined): As
 
 /** The question settings as kept in storage (`Settings['ask']`), without the schema library. */
 export interface AskSettings {
+  /** Never an account question: those need an account's page, which a default cannot promise. */
   default: AskId;
   /** The custom question used as the default when `default` is `'custom'`; '' otherwise. */
   custom: string;
@@ -254,7 +321,7 @@ export interface AskSettings {
 export function normalizeAskSettings(ask: AskSettings): AskSettings {
   const saved = cleanSavedQuestions(ask.saved);
   let custom = cleanCustomQuestion(ask.custom);
-  let def = ask.default;
+  let def = isAccountAskId(ask.default) ? 'factcheck' : ask.default;
   if (def === 'custom') {
     if (!custom) def = 'factcheck';
     else if (!saved.includes(custom) && saved.length < MAX_SAVED_QUESTIONS) saved.push(custom);

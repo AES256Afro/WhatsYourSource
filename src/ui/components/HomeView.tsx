@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { accountFromUrl } from '@/lib/account/account';
 import type { CheckInput } from '@/lib/messaging/protocol';
 import { PROVIDER_LABELS, providerRunLabel } from '@/lib/providers/registry';
 import { defaultAsk, providerReady, type Settings } from '@/lib/storage/settings';
@@ -6,15 +7,16 @@ import { useShortcutLabel } from '../hooks/useShortcutLabel';
 import { useTargetSelection } from '../hooks/useTargetSelection';
 import { domainOf, truncate } from '@/lib/util/url';
 import { webModeName } from '@/lib/webMode';
-import { askIdLabel, MAX_SAVED_QUESTIONS, normalizeAsk, type Ask, type AskId } from '@/lib/pipeline/question';
+import { askIdLabel, cleanTopic, isAccountAskId, MAX_SAVED_QUESTIONS, normalizeAsk, type Ask, type AskId } from '@/lib/pipeline/question';
+import { AccountCard, type AccountHold } from './AccountCard';
 import { AskModelBox } from './AskModelBox';
 import { AskPicker, type AskChoice } from './AskPicker';
 import { Label, ProviderBadge, TextAction } from './common';
 import { ChevronRight, External, Globe, Image, Logo } from './Icons';
 import { pastedImage, readImageFile } from '../imageFile';
 
-/** Which saved question and which typed words the home view had, kept while the panel page stays open. */
-const homeMemory: { choice: AskChoice | null; own: string } = { choice: null, own: '' };
+/** Which saved question, which typed words and which topic the home view had, kept while the panel page stays open. */
+const homeMemory: { choice: AskChoice | null; own: string; topic: string } = { choice: null, own: '', topic: '' };
 function remember(patch: Partial<typeof homeMemory>) {
   Object.assign(homeMemory, patch);
 }
@@ -76,27 +78,45 @@ export function HomeView({
   };
   // A question saved from here counts as saved before the new list comes back from storage.
   const [justSaved, setJustSaved] = useState('');
+  // The account the tab's page belongs to, if any: its questions are offered only then. The tab the
+  // account card opened to read posts counts as that account's too, whatever page it shows.
+  const [held, setHeld] = useState<AccountHold | null>(null);
+  const onPage = useMemo(() => accountFromUrl(tab?.url), [tab?.url]);
+  const account = onPage ?? (held && (held.tabId === null || held.tabId === tab?.id) ? held.account : null);
+  const [topic, setTopicState] = useState(homeMemory.topic);
+  const setTopic = (t: string) => {
+    remember({ topic: t });
+    setTopicState(t);
+  };
 
   const defaultChoice: AskChoice =
-    settings.ask.default !== 'custom'
-      ? { kind: 'preset', id: settings.ask.default }
-      : saved.includes(settings.ask.custom)
+    settings.ask.default === 'custom'
+      ? saved.includes(settings.ask.custom)
         ? { kind: 'saved', text: settings.ask.custom }
-        : { kind: 'own' };
+        : { kind: 'own' }
+      : // The settings never keep an account question as the default (see normalizeAskSettings).
+        { kind: 'preset', id: isAccountAskId(settings.ask.default) ? 'factcheck' : settings.ask.default };
   const choice: AskChoice =
     pickedHere === null
       ? defaultChoice
-      : pickedHere !== 'custom'
-        ? { kind: 'preset', id: pickedHere }
-        : localChoice?.kind === 'saved' && (saved.includes(localChoice.text) || localChoice.text === justSaved)
-          ? localChoice
-          : { kind: 'own' };
+      : isAccountAskId(pickedHere)
+        ? // On a page that is no account's, the pick has nothing to ask about.
+          account
+          ? { kind: 'account', id: pickedHere }
+          : defaultChoice
+        : pickedHere !== 'custom'
+          ? { kind: 'preset', id: pickedHere }
+          : localChoice?.kind === 'saved' && (saved.includes(localChoice.text) || localChoice.text === justSaved)
+            ? localChoice
+            : { kind: 'own' };
   const ask: Ask =
     choice.kind === 'preset'
       ? { id: choice.id }
-      : choice.kind === 'saved'
-        ? { id: 'custom', custom: choice.text }
-        : normalizeAsk({ id: 'custom', custom: choice === defaultChoice && !ownText ? settings.ask.custom : ownText });
+      : choice.kind === 'account'
+        ? { id: choice.id, ...(choice.id === 'account-topic' ? { topic: cleanTopic(topic) } : {}) }
+        : choice.kind === 'saved'
+          ? { id: 'custom', custom: choice.text }
+          : normalizeAsk({ id: 'custom', custom: choice === defaultChoice && !ownText ? settings.ask.custom : ownText });
   // What the default really asks: a custom default with no words falls back to Fact-check.
   const effectiveDefault = defaultAsk(settings);
   const sameAsk = (a: Ask, b: Ask) => a.id === b.id && (a.id !== 'custom' || a.custom === b.custom);
@@ -187,9 +207,12 @@ export function HomeView({
           own={ownText}
           onSelect={(c) => {
             setMadeDefault(null);
-            setLocalChoice(c.kind === 'preset' ? null : c);
-            onPick(c.kind === 'preset' ? c.id : 'custom');
+            setLocalChoice(c.kind === 'preset' || c.kind === 'account' ? null : c);
+            onPick(c.kind === 'preset' || c.kind === 'account' ? c.id : 'custom');
           }}
+          account={account ? `@${account.handle} on ${account.siteName}` : undefined}
+          topic={topic}
+          onTopic={setTopic}
           onOwn={setOwnText}
           onSave={(text) => {
             if (saved.length >= MAX_SAVED_QUESTIONS || saved.includes(text)) return;
@@ -201,7 +224,8 @@ export function HomeView({
           }}
           kind={selection ? 'text' : 'page'}
         />
-        {pickable && !sameAsk(ask, effectiveDefault) && (
+        {/* A question about an account needs an account's page, so it is never offered as the default. */}
+        {pickable && choice.kind !== 'account' && !sameAsk(ask, effectiveDefault) && (
           <span className="text-[11px] leading-[15px] text-ink-2 wrap-anywhere">
             Only for checks you start in this panel. Highlighting, the shortcut and the address bar still ask {nameOf(effectiveDefault)}.{' '}
             <TextAction onClick={() => makeDefault(ask)}>Always ask {nameOf(ask)}</TextAction>
@@ -217,7 +241,20 @@ export function HomeView({
         </span>
       </div>
 
-      {selection ? (
+      {choice.kind === 'account' && account ? (
+        <AccountCard
+          account={account}
+          ask={ask}
+          tab={tab}
+          providerLabel={providerLabel}
+          ready={ready}
+          webName={webmode ? webName : undefined}
+          onRun={(input) => (webmode ? onWebMode(input) : onCheck(input))}
+          onSettings={onSettings}
+          onHold={setHeld}
+          buttonRef={landing as React.RefObject<HTMLButtonElement>}
+        />
+      ) : selection ? (
         <div className="flex flex-col gap-2 rounded-xl border border-accent-line bg-accent-wash p-3">
           <Label right={<span className="text-[12px] text-ink-2">{domainOf(selection.pageUrl)}</span>}>
             <span className="text-accent">Selected on this page</span>
@@ -294,7 +331,7 @@ export function HomeView({
         </div>
       )}
 
-      <div className="flex flex-col gap-1.5">
+      <div className={`flex-col gap-1.5 ${choice.kind === 'account' ? 'hidden' : 'flex'}`}>
         <Label>Or check</Label>
         <button
           className={`wys-card flex items-center gap-3 px-3 py-2.5 text-left ${pageInput ? 'hover:bg-surface' : 'opacity-60'}`}

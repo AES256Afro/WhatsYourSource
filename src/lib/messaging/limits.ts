@@ -1,5 +1,5 @@
 import { MAX_CUSTOM_QUESTION } from '../pipeline/question';
-import type { CheckInput, SelectionInfo, TextInput } from './protocol';
+import type { AccountPosts, CheckInput, SelectionInfo, TextInput } from './protocol';
 
 /**
  * Size limits and clamps for page-derived input. Kept zod-free so the always-on content script can
@@ -25,6 +25,9 @@ export const LIMITS = {
   excerpt: 4_000,
   /** A social post's body, after extraction. */
   postText: 6_000,
+  /** One of an account's posts, read for a question about the account; and how many of them a check carries. */
+  accountPost: 1_200,
+  accountPosts: 40,
   /** How much of the surrounding paragraph the prompt carries (the job keeps up to `surrounding`). */
   surroundingForPrompt: 1_200,
 } as const;
@@ -87,7 +90,13 @@ export function clampInput(input: CheckInput): CheckInput {
         nearbyText: cut(input.nearbyText, LIMITS.nearby),
       };
     case 'page':
-      return { ...input, url: input.url.slice(0, LIMITS.url), title: input.title.slice(0, LIMITS.title), excerpt: cut(input.excerpt, LIMITS.excerpt) };
+      return {
+        ...input,
+        url: input.url.slice(0, LIMITS.url),
+        title: input.title.slice(0, LIMITS.title),
+        excerpt: cut(input.excerpt, LIMITS.excerpt),
+        account: input.account && clampAccount(input.account),
+      };
     case 'post':
       return {
         ...input,
@@ -102,6 +111,26 @@ export function clampInput(input: CheckInput): CheckInput {
         links: httpOnly(input.links, 12),
       };
   }
+}
+
+const httpOrNothing = (u: string | undefined) => (u && /^https?:\/\//i.test(u) && u.length <= LIMITS.url ? u : undefined);
+
+function clampAccount(a: AccountPosts): AccountPosts {
+  return {
+    ...a,
+    site: a.site.slice(0, LIMITS.short),
+    handle: a.handle.slice(0, LIMITS.short),
+    readFrom: httpOrNothing(a.readFrom),
+    posts: a.posts
+      .filter((p) => p.text.trim())
+      .slice(0, LIMITS.accountPosts)
+      .map((p) => ({
+        text: p.text.slice(0, LIMITS.accountPost),
+        postedAt: cut(p.postedAt, LIMITS.short),
+        permalink: httpOrNothing(p.permalink),
+        stats: cut(p.stats, LIMITS.short),
+      })),
+  };
 }
 
 export function clampSelection(s: SelectionInfo): SelectionInfo {

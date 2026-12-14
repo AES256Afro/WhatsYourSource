@@ -1,4 +1,5 @@
 import type { CheckInput } from '../messaging/protocol';
+import { isAccountAskId, normalizeAsk } from '../pipeline/question';
 import type { CheckResult } from '../pipeline/schema';
 import type { Settings } from '../storage/settings';
 import { isPublicHttpUrl } from '../util/url';
@@ -104,6 +105,10 @@ export function startLookups(
   signal: AbortSignal,
   claims?: Promise<string[]>,
 ): { forPrompt: Promise<string>; all: Promise<PreRunLookups> } {
+  // A search of an account's posts checks no claim and dates no page: there is nothing to look up.
+  if (input.kind === 'page' && isAccountAskId(normalizeAsk(input.ask).id)) {
+    return { forPrompt: Promise.resolve(''), all: Promise.resolve({ factChecks: [], pageCapture: undefined }) };
+  }
   const l = settings.lookups;
   // One query from the content itself, plus one per extracted claim (first three) when a first pass ran.
   // The claims are a bonus: if listing them is slow, the content's own query goes out without them.

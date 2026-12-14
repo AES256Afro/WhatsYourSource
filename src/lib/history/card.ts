@@ -25,6 +25,7 @@ export interface CardPalette {
   ink: string;
   'ink-2': string;
   'ink-3': string;
+  accent: string;
   'accent-line': string;
   'accent-wash': string;
   ok: string;
@@ -51,6 +52,7 @@ export const CARD_PALETTES: Record<'light' | 'dark', CardPalette> = {
     ink: '#15181c',
     'ink-2': '#4b5563',
     'ink-3': '#6b7280',
+    accent: '#0f5fa8',
     'accent-line': '#bfd7f5',
     'accent-wash': '#f2f7fd',
     ok: '#166534',
@@ -75,6 +77,7 @@ export const CARD_PALETTES: Record<'light' | 'dark', CardPalette> = {
     ink: '#e8eaed',
     'ink-2': '#a8b0ba',
     'ink-3': '#8b939e',
+    accent: '#6fb1f0',
     'accent-line': '#2f5478',
     'accent-wash': '#121e2b',
     ok: '#7ed29a',
@@ -288,7 +291,16 @@ export interface CardText {
   color: string;
   align?: 'right';
 }
-export type CardOp = CardBox | CardText;
+/** The extension's own mark (lib/mark.ts), drawn inside a square of `size` at `x`, `y`. */
+export interface CardIcon {
+  kind: 'icon';
+  name: 'lens';
+  x: number;
+  y: number;
+  size: number;
+  color: string;
+}
+export type CardOp = CardBox | CardText | CardIcon;
 export interface CardLayout {
   width: number;
   height: number;
@@ -303,6 +315,7 @@ const PAD = 32;
 const GAP = 20;
 const FAMILY = `system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif`;
 const font = (size: number, weight = 400) => `${weight} ${size}px ${FAMILY}`;
+export { font as cardFont };
 
 function toneColours(p: CardPalette, tone: Tone) {
   switch (tone) {
