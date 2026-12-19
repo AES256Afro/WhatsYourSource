@@ -171,7 +171,7 @@ export async function* runFollowUp(result: CheckResult, question: string, provid
     return;
   }
   if (signal.aborted) {
-    yield { type: 'error', code: 'cancelled', message: 'Cancelled.' };
+    yield { type: 'error', code: 'cancelled', message: 'Canceled.' };
     return;
   }
   // A model that adds a JSON block out of habit: the prose before it is the answer.

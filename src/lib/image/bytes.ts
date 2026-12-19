@@ -132,7 +132,7 @@ export async function fetchImageBytes(
     const host = hostOf(srcUrl) ?? srcUrl;
     throw new ImageFetchError('permission', `The extension has no access to ${host}, so the file is not downloaded.`, host);
   }
-  if (signal?.aborted) throw signal.reason instanceof Error ? signal.reason : new DOMException('Cancelled.', 'AbortError');
+  if (signal?.aborted) throw signal.reason instanceof Error ? signal.reason : new DOMException('Canceled.', 'AbortError');
   const timeout = AbortSignal.timeout(IMAGE_FETCH_TIMEOUT_MS);
   const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
   let res: Response;
@@ -140,7 +140,7 @@ export async function fetchImageBytes(
     // Redirects are not followed: the target cannot be vetted first (it could be inside the LAN).
     res = await fetch(srcUrl, { signal: combined, credentials: 'omit', redirect: 'manual' });
   } catch (e) {
-    if (signal?.aborted) throw signal.reason instanceof Error ? signal.reason : new DOMException('Cancelled.', 'AbortError');
+    if (signal?.aborted) throw signal.reason instanceof Error ? signal.reason : new DOMException('Canceled.', 'AbortError');
     if (timeout.aborted) throw new ImageFetchError('http', 'The image host did not answer in time.');
     // A TypeError here is almost always CORS / missing host permission.
     throw new ImageFetchError('permission', e instanceof Error ? e.message : String(e));
@@ -232,7 +232,7 @@ export function assertDecodable(img: ImageBytes): void {
   const dims = imageDimensions(img.bytes);
   if (!dims) {
     if (img.mime === 'image/svg+xml') return;
-    throw new ImageFetchError('unknown', 'The image format is not recognised, so its size cannot be checked before decoding it.');
+    throw new ImageFetchError('unknown', 'The image format is not recognized, so its size cannot be checked before decoding it.');
   }
   if (dims.width * dims.height > MAX_IMAGE_PIXELS)
     throw new ImageFetchError('unknown', `The image is too large to decode safely (${dims.width}×${dims.height} pixels).`);

@@ -69,7 +69,7 @@ describe('KO-c / P5S6-03: decoded size is checked from the header before decodin
       await expect(prepareForModel({ bytes: b, mime, via: 'fetch' })).rejects.toThrow(/too large to decode/);
     }
     await expect(prepareForModel({ bytes: bytes('II*\0', Array<number>(20).fill(0)), mime: UNRECOGNISED_FORMAT, via: 'fetch' })).rejects.toThrow(
-      /not recognised/,
+      /not recognized/,
     );
     expect(createImageBitmap).not.toHaveBeenCalled();
     expect(20000 * 20000).toBeGreaterThan(MAX_IMAGE_PIXELS);
@@ -101,7 +101,7 @@ describe('S4-01 / P5S6-05: server-written MIME text never reaches the reliable f
     expect(facts).not.toContain('INJ');
     const req = buildRequest({ kind: 'image', srcUrl: 'https://cdn.example/a', pageUrl: 'https://e.com', pageTitle: 't' }, { provenanceFacts: facts });
     const text = req.parts.map((p) => ('text' in p ? p.text : '')).join('');
-    expect(text).toContain('48x48 unrecognised format');
+    expect(text).toContain('48x48 unrecognized format');
     expect((await readProvenance(bytes('xxxx'), hostile)).mime).toBe(UNRECOGNISED_FORMAT);
   });
 });

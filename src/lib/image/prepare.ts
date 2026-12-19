@@ -98,7 +98,7 @@ function hostOf(url: string): string | undefined {
 
 class CancelledError extends Error {
   constructor() {
-    super('Cancelled.');
+    super('Canceled.');
     this.name = 'CancelledError';
   }
 }
@@ -114,14 +114,14 @@ export async function prepareImageForCheck(
   signal: AbortSignal,
 ): Promise<{ ok: true; image: PreparedImage } | { ok: false; error: RunError }> {
   const tab = tabId ?? (await findTabShowing(input.pageUrl));
-  if (signal.aborted) return { ok: false, error: { code: 'cancelled', message: 'Cancelled.' } };
+  if (signal.aborted) return { ok: false, error: { code: 'cancelled', message: 'Canceled.' } };
   // A data: address carries the image itself (pasted or chosen in the panel, or inline on a page).
   if (tab == null && !isHttpUrl(input.srcUrl) && !input.srcUrl.startsWith('data:'))
     return { ok: false, error: { code: 'image-page-closed', message: 'This image lives inside its page, which is not open.' } };
   try {
     return { ok: true, image: await prepareImage(input, tab, status, signal) };
   } catch (e) {
-    if (e instanceof CancelledError || signal.aborted) return { ok: false, error: { code: 'cancelled', message: 'Cancelled.' } };
+    if (e instanceof CancelledError || signal.aborted) return { ok: false, error: { code: 'cancelled', message: 'Canceled.' } };
     const err = e instanceof ImageFetchError ? e : null;
     return {
       ok: false,

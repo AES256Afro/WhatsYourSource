@@ -34,7 +34,7 @@ WhatsYourSource checks what you read online against sources. You pick the questi
 HOW IT WORKS
 1. Highlight a sentence, a quote or a statistic. A small "Check source" chip appears (or press Alt+Shift+S, or right-click).
 2. The side panel opens and the AI you chose searches the web, reads the sources and writes a short answer.
-3. You get a verdict with its confidence, the likely original source (who said it first, where, when), each claim marked supported / disputed / misleading / unverified, and the actual links that were read. Only links the search returned are clickable; anything the model merely "remembers" is labelled as unverified.
+3. You get a verdict with its confidence, the likely original source (who said it first, where, when), each claim marked supported / disputed / misleading / unverified, and the actual links that were read. Only links the search returned are clickable; anything the model merely "remembers" is labeled as unverified.
 
 CHOOSE WHAT TO ASK
 • Fact-check: is it accurate, what context is it missing, where is the original source.
@@ -51,7 +51,7 @@ CHOOSE WHAT TO ASK
 Pick one from the list in the side panel for the checks you start there, or set a default for highlighting, the shortcut and the address bar. The ▾ on the highlight chip opens that list before anything is sent, and the right-click menu names the question on each item. On any result, "Ask instead" puts a different question to the same content.
 
 CHECK MORE THAN TEXT
-• Images: right-click → Fact-check this image. Metadata (EXIF, Content Credentials, AI-generator hints) is read on your device first, then the image is checked for its earliest appearance. Reverse image search on Google Lens, TinEye, Bing and Yandex. Images you have checked before are recognised.
+• Images: right-click → Fact-check this image. Metadata (EXIF, Content Credentials, AI-generator hints) is read on your device first, then the image is checked for its earliest appearance. Reverse image search on Google Lens, TinEye, Bing and Yandex. Images you have checked before are recognized.
 • Posts: right-click anywhere in a social post → Fact-check this post. The post's text, links and images are checked together. On a reply's own page, checking the page checks that reply, with the post it answers as context.
 • Links and pages: right-click a link → Fact-check linked page; check the page you are on; or paste any text or link into the panel.
 • Accounts: on an account's page (X, Bluesky, Reddit, or any site with /@name addresses), ask what it has posted about a topic you type, or which of its recent posts are worth reading. The panel opens the account's page, or the site's search of it, in a tab, reads the posts shown there and closes the tab. These two questions list posts and rate nothing; any post in the list can then be fact-checked on its own.

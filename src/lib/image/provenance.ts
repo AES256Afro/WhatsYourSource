@@ -1,11 +1,11 @@
 import type { LocalProvenance } from '../pipeline/schema';
 
 /** What the prompt's "reliable facts" line and the provenance card say when the format is not one we know. */
-export const UNRECOGNISED_FORMAT = 'unrecognised format';
+export const UNRECOGNISED_FORMAT = 'unrecognized format';
 
 /**
  * Image types by fixed label. A Content-Type header or a data: URL is written by whoever serves the
- * image, so its text is never echoed: it is mapped to one of these, or to "unrecognised format".
+ * image, so its text is never echoed: it is mapped to one of these, or to "unrecognized format".
  */
 const KNOWN_MIMES: Record<string, string> = {
   'image/jpeg': 'image/jpeg',

@@ -1,4 +1,4 @@
-/** Which language answers are written in (Settings → Behaviour → Answer language). */
+/** Which language answers are written in (Settings → Behavior → Answer language). */
 export const ANSWER_LANGUAGES = ['browser', 'content'] as const;
 export type AnswerLanguage = (typeof ANSWER_LANGUAGES)[number];
 

@@ -97,7 +97,7 @@ export const ASK_PRESETS: Record<PresetAskId, Preset> = {
       post: 'What is this post talking about? Explain it in plain terms, with the background needed to follow it.',
     },
     detail: same(
-      'Explain it for someone meeting the topic for the first time: the background, the people and organisations involved, and the primary sources to read. Say plainly if any part of it is inaccurate, but the explanation comes first.',
+      'Explain it for someone meeting the topic for the first time: the background, the people and organizations involved, and the primary sources to read. Say plainly if any part of it is inaccurate, but the explanation comes first.',
     ),
   },
   summarize: {

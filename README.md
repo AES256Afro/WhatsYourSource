@@ -99,4 +99,4 @@ Keys live in the extension's own database (IndexedDB) on your device, which web 
 
 ## License
 
-MIT (see [LICENSE](LICENSE)), except `src/data/reliable-sources.json`: the outlet ratings are adapted from Wikipedia's [Reliable sources/Perennial sources](https://en.wikipedia.org/wiki/Wikipedia:Reliable_sources/Perennial_sources) list and are licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), not MIT. The licences of the bundled third-party packages are in `public/THIRD_PARTY_NOTICES.txt`, which ships in every build.
+MIT (see [LICENSE](LICENSE)), except `src/data/reliable-sources.json`: the outlet ratings are adapted from Wikipedia's [Reliable sources/Perennial sources](https://en.wikipedia.org/wiki/Wikipedia:Reliable_sources/Perennial_sources) list and are licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), not MIT. The licenses of the bundled third-party packages are in `public/THIRD_PARTY_NOTICES.txt`, which ships in every build.

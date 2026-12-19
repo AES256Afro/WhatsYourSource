@@ -118,7 +118,7 @@ export function SettingsView({
         <SavedQuestions settings={settings} update={update} />
 
         <div className="flex flex-col gap-1.5">
-          <Label>Behaviour</Label>
+          <Label>Behavior</Label>
           <div className="wys-card flex flex-col px-3">
             <Row
               label="List the claims first, then check each one"
