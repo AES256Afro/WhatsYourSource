@@ -114,6 +114,6 @@ export async function* runProviders(
   }
   yield {
     type: 'failed',
-    error: signal.aborted ? { code: 'cancelled', message: 'Cancelled.' } : (lastError ?? { code: 'unknown', message: 'Unknown error.' }),
+    error: signal.aborted ? { code: 'cancelled', message: 'Canceled.' } : (lastError ?? { code: 'unknown', message: 'Unknown error.' }),
   };
 }

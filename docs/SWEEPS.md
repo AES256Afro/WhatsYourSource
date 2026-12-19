@@ -768,3 +768,13 @@ Regenerated: `03-account-posts.png`, and `04-timeline-and-questions.png`, whose 
 Verified: compile, eslint on src/tests/preview/scripts, format:check, 553 unit tests, build:all, 20 Playwright tests.
 
 Recorded, not done: unit tests (`account*.test.ts*`) and one e2e test still use rent control or Measure R as sample data; they are not shown to users.
+
+### 2026-12-18 · US spelling in user-facing text
+
+Surface: interface strings, error messages, the saved-page title, the Explain prompt, README and the Chrome Web Store form text.
+
+Fixed: Settings "Behaviour" → "Behavior"; "Check cancelled" → "Check canceled" and the `Cancelled.` messages → `Canceled.` (the error code stays `cancelled`); "not recognised" and the `unrecognised format` label → "recognized"; "organisations" in the Explain prompt; README "licences"; "labelled" and "recognised" in `docs/CHROME_WEB_STORE_FORM.md`. The saved page's tab title had an em dash and is now "WhatsYourSource: saved page". Identifiers (`UNRECOGNISED_FORMAT`, `CancelledError`) and comments are unchanged.
+
+Verified: compile, lint, format:check, 553 unit tests, build. Playwright not run.
+
+Recorded, not done: the model prompts still write number ranges such as "2 to 6 sentences" with an en dash; they are read by the model, not by people.

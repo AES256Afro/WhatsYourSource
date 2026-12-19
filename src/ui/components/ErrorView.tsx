@@ -76,7 +76,7 @@ export function ErrorView({
           role="status"
           className="wys-card flex flex-col gap-1 p-3 outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
         >
-          <h2 className="m-0 text-[14px] leading-[18px] font-semibold">Check cancelled</h2>
+          <h2 className="m-0 text-[14px] leading-[18px] font-semibold">Check canceled</h2>
           <span className="text-[12px] leading-4 text-ink-2">Nothing was saved. Run it again, or start a new check.</span>
         </div>
         <div className="flex gap-2">

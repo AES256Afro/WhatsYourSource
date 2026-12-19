@@ -337,7 +337,7 @@ export function useCheckRun(deps: CheckRunDeps) {
     const cur = currentInput.current;
     if (cur) {
       const { only, previous, incognito, tabId } = cur.opts;
-      const p: PhasePayload = { phase: 'error', input: cur.input, error: { code: 'cancelled', message: 'Cancelled.' }, only, previous, incognito, tabId };
+      const p: PhasePayload = { phase: 'error', input: cur.input, error: { code: 'cancelled', message: 'Canceled.' }, only, previous, incognito, tabId };
       setPhaseState({ ...p, seq: ++seq.current });
       depsRef.current.onPhase(p);
     }

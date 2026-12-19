@@ -98,7 +98,7 @@ export async function* runCheck(input: CheckInput, provider: LlmProvider, signal
   }
 
   if (signal.aborted) {
-    yield { type: 'error', code: 'cancelled', message: 'Cancelled.' };
+    yield { type: 'error', code: 'cancelled', message: 'Canceled.' };
     return;
   }
   // Reasoning first: a local model that spent its whole budget inside <think> has said nothing.
